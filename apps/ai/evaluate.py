@@ -130,6 +130,8 @@ def load_extra_training(path: Path) -> tuple[list[str], list[str]]:
     with path.open("r", encoding="utf-8-sig", newline="") as stream:
         rows = [(row.get("text", "").strip(), row.get("label", "").strip()) for row in csv.DictReader(stream)]
     rows = [row for row in rows if row[0] and row[1]]
+    if not rows:
+        raise ValueError(f"Extra training data has no rows with both text and label: {path}")
     unknown = sorted({label for _, label in rows} - set(TRAINING_EXAMPLES))
     if unknown:
         raise ValueError(f"Unknown labels in extra training data: {', '.join(unknown)}")

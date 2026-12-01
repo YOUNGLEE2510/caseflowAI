@@ -122,6 +122,8 @@ Dòng 0,98 cao vì tập dev và tập kiểm tra dùng chung thẻ tình huốn
 
 Luật được chỉnh chỉ dựa trên lỗi ở tập dev (264 câu; dev từ 0,59 lên 0,95), khóa lại cùng bộ kiểm thử đơn vị, rồi chạy trên tập kiểm tra đúng một lần. Lưu ý trung thực: nhóm đã xem danh sách lỗi của bản luật cũ trên tập kiểm tra trước khi chỉnh, và tập dev dùng chung thẻ với tập kiểm tra, nên mức tăng này phản ánh cách diễn đạt của 30 tình huống đã biết. Luật bổ sung: kẹt thang máy và người lạ bám theo (khẩn cấp); không có giọt nước, cầu dao ngắt, mất mạng hoàn toàn, khóa số hết pin, thẻ từ không quẹt được, bồn cầu sắp tràn, rò nước dưới bồn rửa, điều hòa chảy nước xuống tường (cao); tiếng ồn và rác tồn đọng (bình thường); hỏi thủ tục, đổi mật khẩu Wi-Fi (thấp). Đồng thời bỏ các khớp nhầm "bị chảy" (nước) thành "bị cháy" và "an toàn cháy nổ".
 
+Sau buổi rà soát trước bảo vệ (01/12), luật được sửa thêm cho các ca ngoài cả hai tập dữ liệu: "cả phòng cháy rồi" bị bỏ sót vì luật loại trừ cụm "phòng cháy"; báo cháy viết không dấu ("o dien bi chay"); nút thang máy bị kẹt bị hiểu là người mắc kẹt; báo cháy kèm "báo động giả" xếp mức cao thay vì khẩn cấp. Các ca này có kiểm thử đơn vị riêng. Chạy lại sau khi sửa: tập kiểm tra giữ nguyên 0,85 / recall khẩn cấp 1,00, bộ 60 tình huống giữ 0,92, tập dev 0,95.
+
 18 lỗi còn lại: 8 câu tiếng ồn và rác tồn đọng mà người gán nhãn chọn `high` trong khi hướng dẫn xếp `normal`; còn lại là các ca mất nước, mất mạng, bồn cầu tắc diễn đạt chưa được luật bao phủ. Kết quả lưu ở `docs/study/private/eval/`.
 
 ### 4.4 Gợi ý phản ánh liên quan (7 kịch bản)

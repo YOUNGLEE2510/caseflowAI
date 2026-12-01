@@ -13,6 +13,9 @@ process.env.DEPLOYMENT_MODE = "local";
 process.env.API_RATE_LIMIT_PER_MINUTE = "1000";
 process.env.MONGODB_URI = database.getUri();
 process.env.MONGODB_DB = "caseflow_e2e_isolated";
+// Give the local test worker the disposable database address for persistence assertions.
+const dbInfo = join(tmpdir(), `caseflow-e2e-${process.env.CASEFLOW_E2E_CONTROL_TOKEN}.uri`);
+await writeFile(dbInfo, database.getUri("caseflow_e2e_isolated"), { flag: "wx", mode: 0o600 });
 process.env.JWT_SECRET = "e2e-isolated-secret-not-for-deployment";
 process.env.AUTO_SEED = "false";
 process.env.STORAGE_PROVIDER = "local";
@@ -68,6 +71,7 @@ async function close() {
   await new Promise<void>((done) => api.close(() => done()));
   await mongoose.disconnect();
   await database.stop();
+  await rm(dbInfo, { force: true });
   if (dirname(resolve(uploads)) !== resolve(tmpdir()) || !basename(uploads).startsWith("caseflow-e2e-")) throw new Error("Unexpected E2E cleanup path");
   await rm(uploads, { recursive: true, force: true, maxRetries: 2, retryDelay: 100 });
   await mkdir(resolve("artifacts/e2e-control"), { recursive: true });

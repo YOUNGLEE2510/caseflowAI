@@ -51,6 +51,22 @@ const cases: Array<[string, string, string | undefined, number | undefined]> = [
   ["Bình nóng lạnh bị cháy sợi đốt, không nóng nữa", "normal", "appliances", 0],
   ["Điều hòa bị chảy nước nhỏ ở mặt nạ", "normal", "appliances", 0],
   ["Remote tivi hết pin", "normal", "appliances", 0],
+  // Fire reports, fire-safety topics and false alarms (from the pre-defense review).
+  ["Cả phòng cháy rồi, cứu với", "urgent", undefined, 0],
+  ["ca phong chay roi cuu voi", "urgent", undefined, 0],
+  ["o dien bi chay", "urgent", "electrical", 0],
+  ["o cam chay khet", "urgent", "electrical", 0],
+  ["co khoi trong hanh lang", "urgent", undefined, 0],
+  ["Chuông báo cháy hành lang cứ kêu liên tục", "urgent", "general_support", 0],
+  ["Báo cháy kêu nhưng không thấy khói, chắc báo động giả", "high", "general_support", 0],
+  ["Tòa nhà có diễn tập phòng cháy chữa cháy không?", "low", "general_support", 0],
+  ["Bình chữa cháy ở hành lang hết hạn", "normal", undefined, 0],
+  ["may giat dang chay thi keu to", "normal", "appliances", 0],
+  ["dieu hoa trong phong dang chay nhung khong mat", "normal", "appliances", 0],
+  // A stuck lift button is a fault; a person stuck inside is an emergency.
+  ["Nút gọi thang máy tầng 3 bị kẹt không bấm được", "normal", undefined, 0],
+  ["thang may bi ket nut goi", "normal", undefined, 0],
+  ["Em bị kẹt trong thang máy, bấm nút báo động không ai trả lời", "urgent", "general_support", 0],
   ["Góp ý đặt thêm thùng rác ở sảnh", "low", "general_support", 0]
 ];
 

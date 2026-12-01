@@ -18,16 +18,40 @@ export function normalizePriorityText(value: string) {
 
 // `patterns` run on diacritic-free text; `accented` run on the original lowercase text for words whose
 // unaccented form is ambiguous (e.g. "cháy" = burning vs "chạy" = running both become "chay").
-interface Signal { level: Priority; reason: string; patterns: RegExp[]; accented?: RegExp[] }
+// `plainOnly` patterns run only when the whole message is typed without diacritics: there "chay" can only be read
+// from context, while an accented message already says "cháy" (burning) or "chạy"/"chảy" (running/flowing).
+// `unless` patterns (diacritic-free) cancel a signal, e.g. a stuck lift button is not a trapped person.
+interface Signal { level: Priority; reason: string; patterns: RegExp[]; accented?: RegExp[]; plainOnly?: RegExp[]; unless?: RegExp[] }
+
+// Phrases that contain danger words without describing danger: fire-safety topics, a burnt-out part, a negated sign.
+// "phòng cháy" alone stays, because "cả phòng cháy rồi" is a room on fire.
+const BENIGN_ACCENTED = [
+  /phòng (chống )?cháy,? chữa cháy/g, /phòng chống cháy( nổ)?/g, /(diễn tập|tập huấn|quy định|thiết bị|an toàn) (phòng )?cháy( nổ)?/g,
+  /(bình|vòi|hệ thống) chữa cháy/g, /chữa cháy/g, /(cửa|tường) chống cháy/g, /chống cháy/g,
+  /cháy (sợi đốt|hẳn|bóng|rơ-?le|cầu chì)/g, /không (thấy|có|ngửi thấy) (khói|cháy|lửa|mùi khét)/g,
+];
+const BENIGN_PLAIN = [
+  /phong (chong )?chay,? chua chay/g, /phong chong chay( no)?/g, /(dien tap|tap huan|quy dinh|thiet bi|an toan) (phong )?chay( no)?/g,
+  /(binh|voi|he thong) chua chay/g, /chua chay/g, /(cua|tuong) chong chay/g, /chong chay/g,
+  /chay (soi dot|han|bong|ro-?le|cau chi)/g, /khong (thay|co|ngui thay) (khoi|chay|lua|mui khet)/g,
+];
+// A resident who says the alarm is false still needs a same-day check, but not an emergency dispatch.
+const FALSE_ALARM = /bao (dong|chay) gia|bao nham|khong co (chay|dam chay)/;
+
 const SIGNALS: Signal[] = [
   {
     level: "urgent",
     reason: "Có dấu hiệu nguy hiểm cháy nổ hoặc điện",
     // "chạm ... giật" stays accented: unaccented "cham ... giat" also matches "chậm, bị giật" (slow, laggy).
-    // "cháy" but not "an toàn/phòng/chống cháy" (a topic, not a fire) or a burnt-out part ("cháy sợi đốt", "cháy hẳn").
-    accented: [/(?<!(an toàn|phòng|chống) )cháy(?! (sợi|hẳn|bóng|rơ))/, /khói/, /chạm.{0,30}giật/],
+    accented: [/cháy/, /khói/, /chạm.{0,30}giật/],
+    plainOnly: [
+      // Only places and wiring "bị/đang cháy"; "máy giặt đang chay" is a machine running.
+      /\b(nha|phong|bep|can|can ho|tang|hanh lang|kho|xe)\b[^.!?\n]{0,12}\b(bi|dang|bat) chay\b(?! (nuoc|cham|yeu|on|binh|em|tot|ngam|khong|ko|duoc|dc|bt|lai|thu|vao|qua|tu|het|mat|lien|nhung|ma|re|ri|ra|xuong|thi))/,
+      /\b(o cam|o dien|day dien|cong tac|cau dao|aptomat|tu dien|phich cam)\b[^.!?\n]{0,20}\bchay\b/,
+      /\bchay (lon|bung|lan)\b/, /\bphong chay\b(?! chua)/,
+      /\bkhoi\b/,
+    ],
     patterns: [
-      // Unaccented "bi chay" is also "bị chảy" (water flowing), so only the burning-specific "boc chay" stays here.
       /\bboc chay\b/,
       /\bboc khoi\b/,
       /\bkhoi (den|trang|mu|bay|boc)\b/,
@@ -57,7 +81,10 @@ const SIGNALS: Signal[] = [
       /\bdung (dot ngot |cung |lai )?(o )?giua hai tang\b/,
       /bi thuong/, /cap cuu/, /\bnga\b.*(chay mau|bat tinh)/,
     ],
+    // A stuck call button or door button is a fault, not a person trapped inside.
+    unless: [/\bnut\b[^.!?\n]{0,30}\bket\b/, /\bket\b[^.!?\n]{0,10}\bnut\b/],
   },
+  { level: "high", reason: "Thiết bị báo cháy hoạt động bất thường", patterns: [/\bbao (chay|khoi)\b/, /\bbao dong gia\b/, /bao_thiet_bi/] },
   {
     level: "urgent",
     reason: "Nguy cơ ngập hoặc hư hại kết cấu",
@@ -76,7 +103,7 @@ const SIGNALS: Signal[] = [
   {
     level: "urgent",
     reason: "Người lạ bám theo hoặc dò hỏi cư dân",
-    patterns: [/\b(nguoi|doi tuong) la( mat)?\b[^.!?\n]{0,40}\b(di theo|bam theo|lach|len theo|tra tron|hoi do|hoi tham)\b/, /\bhoi (do |tham )?[^.!?\n]{0,25}\bo can nao\b/],
+    patterns: [/\b(nguoi|doi tuong) la( mat)?\b[^.!?\n]{0,40}\b(di theo|bam theo|lach|len theo|tra tron|hoi do|hoi tham)\b/, /\bhoi (do |tham )?(minh|em|toi|chi|anh|co|chau)\b[^.!?\n]{0,15}\bo can nao\b/],
   },
   {
     level: "high",
@@ -85,9 +112,10 @@ const SIGNALS: Signal[] = [
       /mat (dien|nuoc)/, /(khong|ko|k) co (dien|nuoc)(?! nong)/, /cup (dien|nuoc)/, /cat nuoc/, /mat mang (toan|ca)/,
       /(khong|ko) (co |chay |ra )?(lay )?(mot |1 )?giot( nuoc)? nao/, /\bkho cong\b/,
       /(cau dao|aptomat|\bcb\b)[^.!?\n]{0,30}(nhay|ngat|sap)/,
-      /(khong|ko) (vao|ket noi) (duoc|dc) (mang|internet)/, /den[^.!?\n]{0,40}(mau do|do lom|bao do)/,
+      /(khong|ko) (vao|ket noi) (duoc|dc) (mang|internet)/, // A red light only matters on the network device; "đèn trang trí màu đỏ" is a question about decoration.
+      /(cuc phat|modem|router|wi-?fi|\blos\b|internet|mang)[^.!?\n]{0,40}(mau do|do lom|bao do)/,
       // Toilet blocked with water near the rim: it will overflow on the next flush.
-      /(sat|gan|gan toi|toi|map me) (mep|vanh|mieng)/,
+      /(bon cau|toilet|nuoc)[^.!?\n]{0,60}(sat|gan|gan toi|toi|map me) (mep|vanh|mieng)/,
     ],
   },
   { level: "high", reason: "Ảnh hưởng nhiều căn hoặc khu vực chung", patterns: [/ca (tang|toa|day|khu)/, /toan (bo |)(tang|toa|khu|nha)/, /nhieu (can|phong|ho)/, /cac can (khac|ben canh)/] },
@@ -106,7 +134,8 @@ const SIGNALS: Signal[] = [
     patterns: [
       /(khong|ko) (khoa|vao|mo) duoc (cua|nha|phong)/, /(khoa|cua) (chinh )?(bi )?hong/, /mat (chia )?khoa/, /dot nhap|trom/,
       /cua thoat hiem.*khoa/, /(khoa|xich)[^.!?\n]{0,40}cua thoat hiem/,
-      /\bkhoa\b[^.!?\n]{0,30}\bhet pin\b/, /\bdung (o )?ngoai\b/, /(khong|ko) quet (duoc|dc)/, /(khong|ko) nhan the/,
+      /\bkhoa\b[^.!?\n]{0,30}\bhet pin\b/, // Standing outside or a failed swipe counts only with a door, lock or access card in the message.
+      /\b(khoa|cua|the)\b[^.!?\n]{0,60}\bdung (o )?ngoai\b/, /\bthe\b[^.!?\n]{0,40}(khong|ko) quet (duoc|dc)/, /\b(quet|cham) the\b[^.!?\n]{0,30}(khong|ko) (duoc|dc|an|nhan)/, /(khong|ko) nhan the/,
     ],
   },
   // Shared-living complaints (noise, rubbish) are ordinary work, above the "low" default of general support.
@@ -117,9 +146,22 @@ const SIGNALS: Signal[] = [
 const CATEGORY_BASE: Record<string, Priority> = { general_support: "low" };
 
 export function suggestPriority(input: { text: string; category?: string; relatedOpenCases?: number }): PrioritySuggestion {
-  const text = normalizePriorityText(input.text);
-  const accented = input.text.normalize("NFC").toLowerCase();
-  const matched = SIGNALS.filter(signal => signal.patterns.some(pattern => pattern.test(text)) || signal.accented?.some(pattern => pattern.test(accented)));
+  const raw = normalizePriorityText(input.text);
+  const rawAccented = input.text.normalize("NFC").toLowerCase().replace(/\s+/g, " ");
+  const plain = raw === rawAccented;
+  const falseAlarm = FALSE_ALARM.test(raw);
+  // On a reported false alarm, "báo cháy" names the device, not a fire.
+  let text = BENIGN_PLAIN.reduce((value, pattern) => value.replace(pattern, " "), raw);
+  let accented = BENIGN_ACCENTED.reduce((value, pattern) => value.replace(pattern, " "), rawAccented);
+  if (falseAlarm) {
+    text = text.replace(/bao chay/g, "bao_thiet_bi");
+    accented = accented.replace(/báo cháy/g, "báo_thiết_bị");
+  }
+  const matched = SIGNALS.filter(signal => {
+    const hit = signal.patterns.some(pattern => pattern.test(text)) || signal.accented?.some(pattern => pattern.test(accented))
+      || (plain && signal.plainOnly?.some(pattern => pattern.test(text)));
+    return hit && !signal.unless?.some(pattern => pattern.test(text));
+  });
   const raising = matched.filter(signal => signal.level !== "low");
   let level: Priority = raising.length
     ? raising.reduce<Priority>((top, signal) => ORDER.indexOf(signal.level) > ORDER.indexOf(top) ? signal.level : top, "normal")

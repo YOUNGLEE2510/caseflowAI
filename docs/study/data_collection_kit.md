@@ -10,7 +10,7 @@ Dùng cho việc #10 (tập kiểm tra) và tập dev để sửa luật ưu ti�
 
 ## 2. Câu đồng ý (đặt đầu biểu mẫu, bắt buộc tích)
 
-> Bạn được mời viết vài tin nhắn báo sự cố giống như khi nhắn cho quản lý tòa nhà. Các câu bạn viết được dùng để kiểm tra một hệ thống phân loại yêu cầu trong đồ án tốt nghiệp. Chúng tôi không thu họ tên, số điện thoại hay địa chỉ; nếu bạn lỡ ghi thông tin cá nhân, chúng tôi sẽ xoá trước khi dùng. Câu trả lời chỉ dùng cho đồ án, không chia sẻ cho bên khác. Bạn có thể dừng bất cứ lúc nào và có thể nhờ chúng tôi xoá câu trả lời của mình bằng cách báo mã người viết trước ngày 30/11/2026.
+> Bạn được mời viết vài tin nhắn báo sự cố giống như khi nhắn cho quản lý tòa nhà. Các câu bạn viết được dùng để kiểm tra một hệ thống phân loại yêu cầu trong đồ án tốt nghiệp. Chúng tôi không thu họ tên, số điện thoại hay địa chỉ; nếu bạn lỡ ghi thông tin cá nhân, chúng tôi sẽ xoá trước khi dùng. Câu trả lời chỉ dùng cho đồ án, không chia sẻ cho bên khác. Bạn có thể dừng bất cứ lúc nào và có thể nhờ chúng tôi xoá câu trả lời của mình bằng cách báo mã người viết trước ngày 31/12/2026.
 >
 > ☐ Tôi đồng ý tham gia.
 
