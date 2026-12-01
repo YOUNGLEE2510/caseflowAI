@@ -156,7 +156,9 @@ const CATEGORY_BASE: Record<string, Priority> = { general_support: "low" };
 export function suggestPriority(input: { text: string; category?: string; relatedOpenCases?: number }): PrioritySuggestion {
   const raw = normalizePriorityText(input.text);
   const rawAccented = input.text.normalize("NFC").toLowerCase().replace(/\s+/g, " ");
-  const plain = raw === rawAccented;
+  // The context rules for "chay"/"khoi" also apply when only that word was typed without diacritics,
+  // as in "Ổ điện bị chay": an accented message that writes "cháy" or "chạy" never contains the bare token.
+  const plain = raw === rawAccented || /(^|[^\p{L}])(chay|khoi)(?!\p{L})/u.test(rawAccented);
   const falseAlarm = FALSE_ALARM.test(raw);
   // On a reported false alarm, "báo cháy" names the device, not a fire.
   let text = BENIGN_PLAIN.reduce((value, pattern) => value.replace(pattern, " "), raw);

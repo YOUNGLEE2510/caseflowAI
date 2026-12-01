@@ -5,6 +5,10 @@ describe("Triage of resident reports before a service category is selected", () 
   it.each([
     "Cả phòng cháy rồi, cứu với",
     "O dien dang bi chay",
+    // Mixed spelling: the rest is accented but the danger word is not (PR #27 review).
+    "Ổ điện bị chay",
+    "Phòng em đang chay, cứu với",
+    "Có khoi ở hành lang",
   ])("recognizes an active fire: %s", text => {
     expect(suggestPriority({ text }).priority).toBe("urgent");
   });
@@ -25,6 +29,8 @@ describe("Triage of resident reports before a service category is selected", () 
     "Nhờ cho biết quy định đặt chậu cây sát mép ban công",
     "Tôi đứng ngoài sân chờ nhận thư",
     "Máy quét tài liệu không quét được trang cuối",
+    "Điều hòa trong phòng đang chay nhưng không mát",
+    "Máy giặt đang chay thì kêu to",
   ])("keeps a routine report out of the high and urgent queues: %s", text => {
     expect(["normal", "low"]).toContain(suggestPriority({ text }).priority);
   });
