@@ -21,7 +21,10 @@ export function normalizePriorityText(value: string) {
 // `plainOnly` patterns run only when the whole message is typed without diacritics: there "chay" can only be read
 // from context, while an accented message already says "cháy" (burning) or "chạy"/"chảy" (running/flowing).
 // `unless` patterns (diacritic-free) cancel a signal, e.g. a stuck lift button is not a trapped person.
-interface Signal { level: Priority; reason: string; patterns: RegExp[]; accented?: RegExp[]; plainOnly?: RegExp[]; unless?: RegExp[] }
+// `keepIf` patterns override `unless`: a message that both names a stuck button and says someone is trapped stays urgent.
+interface Signal {
+  level: Priority; reason: string; patterns: RegExp[]; accented?: RegExp[]; plainOnly?: RegExp[]; unless?: RegExp[]; keepIf?: RegExp[];
+}
 
 // Phrases that contain danger words without describing danger: fire-safety topics, a burnt-out part, a negated sign.
 // "phòng cháy" alone stays, because "cả phòng cháy rồi" is a room on fire.
@@ -83,6 +86,11 @@ const SIGNALS: Signal[] = [
     ],
     // A stuck call button or door button is a fault, not a person trapped inside.
     unless: [/\bnut\b[^.!?\n]{0,30}\bket\b/, /\bket\b[^.!?\n]{0,10}\bnut\b/],
+    // Someone inside the car, between floors, or calling for rescue keeps the emergency even when a button is stuck too.
+    keepIf: [
+      /\b(ket|mac ket|mac)\b (ben |o )?trong\b/, /\b(nguoi|em|minh|toi|chung toi|con|be)\b[^.!?\n]{0,20}\b(dang |bi )?(ket|mac ket)\b/,
+      /\bgiua hai tang\b/, /\bcuu\b/, /\bkhong ra duoc\b/,
+    ],
   },
   { level: "high", reason: "Thiết bị báo cháy hoạt động bất thường", patterns: [/\bbao (chay|khoi)\b/, /\bbao dong gia\b/, /bao_thiet_bi/] },
   {
@@ -160,7 +168,8 @@ export function suggestPriority(input: { text: string; category?: string; relate
   const matched = SIGNALS.filter(signal => {
     const hit = signal.patterns.some(pattern => pattern.test(text)) || signal.accented?.some(pattern => pattern.test(accented))
       || (plain && signal.plainOnly?.some(pattern => pattern.test(text)));
-    return hit && !signal.unless?.some(pattern => pattern.test(text));
+    const cancelled = signal.unless?.some(pattern => pattern.test(text)) && !signal.keepIf?.some(pattern => pattern.test(text));
+    return hit && !cancelled;
   });
   const raising = matched.filter(signal => signal.level !== "low");
   let level: Priority = raising.length

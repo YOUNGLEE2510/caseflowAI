@@ -9,6 +9,15 @@ describe("Triage of resident reports before a service category is selected", () 
     expect(suggestPriority({ text }).priority).toBe("urgent");
   });
 
+  // A stuck button mentioned alongside a trapped person must not cancel the emergency (PR #27 review).
+  it.each([
+    "Em đang kẹt trong thang máy, nút gọi cũng bị kẹt",
+    "Có người mắc kẹt trong thang máy, nút báo động bị kẹt không bấm được",
+    "thang may dung giua hai tang, nut mo cua bi ket",
+  ])("keeps a trapped person urgent when a button is also stuck: %s", text => {
+    expect(suggestPriority({ text }).priority).toBe("urgent");
+  });
+
   it.each([
     "Góp ý sửa nút bị kẹt trên bảng điều khiển thang máy",
     "Cho hỏi ban quản lý ở căn nào?",
