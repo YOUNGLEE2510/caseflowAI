@@ -18,7 +18,40 @@ const cases: Array<[string, string, string | undefined, number | undefined]> = [
   ["Wifi trong phòng chập chờn vào buổi tối", "normal", "internet", 0],
   ["Muốn hỏi thông tin gia hạn hợp đồng, không gấp", "low", "general_support", 0],
   ["Đề nghị bổ sung thêm chỗ để xe đạp", "low", "general_support", 0],
-  ["Wifi trong phòng chập chờn vào buổi tối", "high", "internet", 3]
+  ["Wifi trong phòng chập chờn vào buổi tối", "high", "internet", 3],
+  // Held-out wording: these must not be copied from the study writing forms or priority_scenarios.json.
+  ["Ban công tầng 5 có mảng tường bị nứt toác, sợ sập", "urgent", "general_support", 0],
+  ["Sáng nay phát hiện cửa ra vào bị cạy khóa, nghi có trộm", "urgent", "access_security", 0],
+  ["khoi den bay ra tu o dien phong ngu", "urgent", "electrical", 0],
+  ["Sờ vào tay nắm máy giặt bị tê tay", "urgent", "appliances", 0],
+  ["Công tắc đèn hành lang tóe lửa khi bật", "urgent", "electrical", 0],
+  // Ordinary requests that share unaccented words with danger signals (chậm/chạm, sắp/sập, nút/nứt, đánh lửa).
+  ["Mạng wifi chậm, xem video bị giật liên tục", "normal", "internet", 0],
+  ["Máy giặt chạy chậm và rung giật", "normal", "appliances", 0],
+  ["Bếp gas không đánh lửa được", "normal", "appliances", 0],
+  ["Nhờ sơn lại tường vì sắp có khách", "normal", undefined, 0],
+  ["Tranh treo tường bị lỏng đinh, sắp rơi", "normal", undefined, 0],
+  ["Nút bấm chuông cửa gắn trên tường bị kẹt", "normal", undefined, 0],
+  // Rules added after the study dev set; wording here is written for the tests, not copied from the study.
+  ["Con tôi đang mắc trong cabin thang máy tòa B", "urgent", "general_support", 0],
+  ["Thang máy dừng giữa hai tầng, cửa không mở", "urgent", "general_support", 0],
+  ["Có người lạ mặt bám theo chị gái tôi lên tầng 6", "urgent", "access_security", 0],
+  ["Cửa phòng có vết ai cạy ở bản lề", "urgent", "access_security", 0],
+  ["Khóa vân tay hết pin, cả nhà đang đứng ngoài", "high", "access_security", 0],
+  ["Thẻ từ của tôi không quẹt được ở cổng", "high", "access_security", 0],
+  ["Mở vòi lavabo không ra giọt nước nào", "high", "water", 0],
+  ["Từ trưa không vào được mạng, modem báo đèn đỏ", "high", "internet", 0],
+  ["Máy lạnh chảy nước thành vệt dài xuống tường", "high", "appliances", 0],
+  ["Rác ở chân cầu thang hai hôm chưa ai dọn", "normal", "general_support", 0],
+  ["Nhà bên mở nhạc to tới 1 giờ sáng", "normal", "general_support", 0],
+  ["Cho hỏi thủ tục chuyển nhượng hợp đồng thuê", "low", "general_support", 0],
+  ["Nhờ đổi mật khẩu wifi phòng mình", "low", "internet", 0],
+  // Words that look like danger signals but are not.
+  ["Tòa nhà có tập huấn an toàn cháy nổ cuối tuần không?", "low", "general_support", 0],
+  ["Bình nóng lạnh bị cháy sợi đốt, không nóng nữa", "normal", "appliances", 0],
+  ["Điều hòa bị chảy nước nhỏ ở mặt nạ", "normal", "appliances", 0],
+  ["Remote tivi hết pin", "normal", "appliances", 0],
+  ["Góp ý đặt thêm thùng rác ở sảnh", "low", "general_support", 0]
 ];
 
 it.each(cases)("%s → %s", (text, expected, category, related) => {

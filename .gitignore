@@ -39,3 +39,6 @@ apps/web/vite.config.d.ts
 docs/study/pilot_cases.csv
 # Real reports written by people stay out of Git
 docs/study/collected_reports.csv
+
+# Raw study responses and derived sets (participant data, keep out of Git)
+docs/study/private/

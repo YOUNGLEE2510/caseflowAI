@@ -125,9 +125,24 @@ def model_factories() -> dict[str, Callable[[], Pipeline]]:
     }
 
 
-def evaluate(dataset: Path) -> tuple[dict, list[dict[str, str]], list[str]]:
+def load_extra_training(path: Path) -> tuple[list[str], list[str]]:
+    """Extra labelled examples (text,label CSV), e.g. collected messages from writers outside the test set."""
+    with path.open("r", encoding="utf-8-sig", newline="") as stream:
+        rows = [(row.get("text", "").strip(), row.get("label", "").strip()) for row in csv.DictReader(stream)]
+    rows = [row for row in rows if row[0] and row[1]]
+    unknown = sorted({label for _, label in rows} - set(TRAINING_EXAMPLES))
+    if unknown:
+        raise ValueError(f"Unknown labels in extra training data: {', '.join(unknown)}")
+    return [text for text, _ in rows], [label for _, label in rows]
+
+
+def evaluate(dataset: Path, extra_train: Path | None = None) -> tuple[dict, list[dict[str, str]], list[str]]:
     rows = load_evaluation_rows(dataset)
     train_texts, train_labels = training_rows()
+    extra_count = 0
+    if extra_train:
+        extra_texts, extra_labels = load_extra_training(extra_train)
+        train_texts, train_labels, extra_count = train_texts + extra_texts, train_labels + extra_labels, len(extra_texts)
     normalized_train = {" ".join(value.casefold().split()) for value in train_texts}
     normalized_test = [" ".join(row["text"].casefold().split()) for row in rows]
     if normalized_train.intersection(normalized_test):
@@ -176,6 +191,7 @@ def evaluate(dataset: Path) -> tuple[dict, list[dict[str, str]], list[str]]:
         "dataset": str(dataset.resolve()),
         "datasetKind": "sample_holdout" if dataset.resolve() == DEFAULT_DATASET.resolve() else "external",
         "trainingSamples": len(train_texts),
+        "extraTrainingSamples": extra_count,
         "evaluationSamples": len(rows),
         "labelDistribution": dict(Counter(expected)),
         "warning": "Sample holdout metrics validate the evaluation pipeline only; they are not evidence of production quality." if dataset.resolve() == DEFAULT_DATASET.resolve() else "Verify anonymization, labeling protocol, and train/test independence before reporting these metrics.",
@@ -202,8 +218,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Reproducible evaluation for CaseFlow intake classifiers")
     parser.add_argument("--dataset", type=Path, default=DEFAULT_DATASET, help="CSV with text,label columns")
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT, help="Output directory")
+    parser.add_argument("--extra-train", type=Path, help="Optional text,label CSV added to the training examples")
     args = parser.parse_args()
-    report, predictions, labels = evaluate(args.dataset)
+    report, predictions, labels = evaluate(args.dataset, args.extra_train)
     write_outputs(report, predictions, labels, args.output)
     print(json.dumps({name: values for name, values in report["models"].items()}, ensure_ascii=False, indent=2))
     print(f"Reports written to {args.output.resolve()}")
