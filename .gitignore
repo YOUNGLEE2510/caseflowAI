@@ -22,8 +22,12 @@ artifacts/
 exports/
 tmp/
 tools/
-scripts/*
-!scripts/dev-ai.mjs
+
+# Local authoring tools and personal assistant configuration
+.agents/
+.claude/
+skills-lock.json
+.github/copilot-instructions.md
 
 # Office temp files
 ~$*
@@ -42,3 +46,7 @@ docs/study/collected_reports.csv
 
 # Raw study responses and derived sets (participant data, keep out of Git)
 docs/study/private/
+
+# Personal defense and survey materials (slides live in Canva, report in Google Docs, form scripts in Apps Script)
+docs/defense/
+docs/study/forms/

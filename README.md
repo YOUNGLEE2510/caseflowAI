@@ -6,7 +6,7 @@ Bộ phân loại dùng TF-IDF lai (từ + ký tự) + Logistic Regression huấ
 
 ## Giá trị chính
 
-Hệ thống dùng refresh token HttpOnly, MongoDB Atlas cho metadata và Cloudinary cho PDF/ảnh riêng tư. AI local là baseline mẫu; huấn luyện nghiệp vụ đang chờ dữ liệu được duyệt.
+Hệ thống dùng refresh token HttpOnly, MongoDB Atlas cho metadata và Cloudinary cho PDF/ảnh riêng tư. Bộ phân loại đã được đánh giá trên 120 tin nhắn do người viết, đạt macro-F1 0,84 với mô hình huấn luyện trên 300 câu soạn sẵn. Recall thấp nhất theo nhóm là 0,60. Kết quả và giới hạn tổng quát hóa được trình bày trong [hồ sơ thực nghiệm](docs/EXPERIMENT_PROTOCOL.md).
 
 - Một hồ sơ xuyên suốt từ tiếp nhận, phân loại, giao việc, phản hồi đến đóng yêu cầu.
 - Cổng làm việc theo vai trò: người yêu cầu, nhân viên, quản lý và quản trị tổ chức.

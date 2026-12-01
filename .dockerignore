@@ -5,6 +5,13 @@
 **/__pycache__
 **/.pytest_cache
 .git
+.agents
+.claude
+.specify
+.vercel
+.npm-cache
+skills-lock.json
+AGENTS.md
 artifacts
 uploads
 **/uploads
