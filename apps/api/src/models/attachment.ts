@@ -26,4 +26,5 @@ const attachmentSchema = new Schema(
   { timestamps: true }
 );
 
+attachmentSchema.index({ organizationId: 1, caseId: 1, deletedAt: 1, createdAt: -1 });
 export const Attachment = models.Attachment || model("Attachment", attachmentSchema);

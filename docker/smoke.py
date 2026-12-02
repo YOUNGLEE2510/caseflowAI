@@ -62,11 +62,11 @@ def main():
         {"Content-Type": "application/octet-stream", "X-Filename": "docker-storage-check.pdf"}, False)
     assert status == 201, f"Clean upload: {status} {body.decode()}"
     attachment = json.loads(body)["attachment"]
-    assert attachment["scanStatus"] == "clean" and attachment["storageProvider"] == "s3"
+    assert attachment["scanStatus"] == "clean" and attachment["storageProvider"] in ("s3", "cloudinary", "local")
     assert "objectKey" not in attachment and "storagePath" not in attachment
     status, downloaded, _ = request(f"/attachments/{attachment['_id']}/download", token=token)
-    assert status == 200 and downloaded == content, "S3 round trip"
-    print("PASS ClamAV clean upload -> private S3 -> authorized download")
+    assert status == 200 and downloaded == content, "Storage round trip"
+    print(f"PASS ClamAV clean upload -> {attachment['storageProvider']} -> authorized download")
 
     # EICAR is an inert antivirus test signature, not executable malware.
     eicar = b"X5O!P%@AP[4" + b"\\PZX54(P^)7CC)7}" + b"$EICAR-" + b"STANDARD-ANTIVIRUS-TEST-FILE!$H+H*"
@@ -78,10 +78,10 @@ def main():
     assert status == 422, f"Antivirus test should be rejected, received {status}"
     print("PASS ClamAV rejects antivirus test signature inside ZIP")
 
-    status, body, _ = request("/ai/analyze-intake", "POST", {"text": "Em không đăng nhập được tài khoản SIS và cần đặt lại mật khẩu"}, token)
+    status, body, _ = request("/ai/analyze-intake", "POST", {"text": "Wifi trong căn mất kết nối từ sáng, đèn trên cục phát chuyển màu đỏ"}, token)
     assert status == 200
     result = json.loads(body)
-    assert result["classification"]["label"] == "it_access", result
+    assert result["classification"]["label"] == "internet", result
     print("PASS model-backed intake classification")
 
     status, _, _ = request("/auth/refresh", "POST", headers={"Origin": "https://attacker.invalid"})

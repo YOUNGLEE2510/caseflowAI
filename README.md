@@ -6,7 +6,7 @@ Bộ phân loại dùng TF-IDF lai (từ + ký tự) + Logistic Regression huấ
 
 ## Giá trị chính
 
-Hệ thống dùng refresh token HttpOnly, MongoDB Atlas cho metadata và Cloudinary cho PDF/ảnh riêng tư. AI local là baseline mẫu; huấn luyện nghiệp vụ đang chờ dữ liệu được duyệt.
+Hệ thống dùng refresh token HttpOnly, MongoDB Atlas cho metadata và Cloudinary cho PDF/ảnh riêng tư. Bộ phân loại đã được đánh giá trên 120 tin nhắn do người viết, đạt macro-F1 0,84 với mô hình huấn luyện trên 300 câu soạn sẵn. Recall thấp nhất theo nhóm là 0,60. Kết quả và giới hạn tổng quát hóa được trình bày trong [hồ sơ thực nghiệm](docs/EXPERIMENT_PROTOCOL.md).
 
 - Một hồ sơ xuyên suốt từ tiếp nhận, phân loại, giao việc, phản hồi đến đóng yêu cầu.
 - Cổng làm việc theo vai trò: người yêu cầu, nhân viên, quản lý và quản trị tổ chức.
@@ -40,7 +40,7 @@ Yêu cầu Node.js 20+, npm và Python 3.11+.
 
 ```powershell
 npm install
-python -m pip install -r apps/ai/requirements.txt
+python -m pip install -r apps/ai/requirements-research.txt
 if (-not (Test-Path apps/api/.env)) { Copy-Item apps/api/.env.example apps/api/.env }
 npm run seed
 npm run dev
@@ -84,7 +84,7 @@ Khi chưa có `SMTP_PASS`, email service chủ động chạy log-only và khôn
 
 Mã đơn vị căn hộ: `caseflow-rental`. Tổ chức `caseflow-rental-isolation` dùng kiểm tra cách ly, không phải khách hàng thật.
 
-Mật khẩu ngẫu nhiên được giữ trong tệp cục bộ `artifacts/rental-setup/credentials.json`, không được commit hay công khai. Xem [luồng căn hộ](docs/QUICKSTART.md#5-thử-luồng-sự-cố-chung-cho-căn-hộ). Không dùng tài khoản mẫu khi pilot.
+Mật khẩu ngẫu nhiên được giữ trong tệp `caseflow-rental-credentials.json` trong thư mục tạm của hệ điều hành (đổi bằng biến `RENTAL_CREDENTIALS_FILE`), không được commit hay công khai. Xem [luồng căn hộ](docs/QUICKSTART.md#5-thử-luồng-sự-cố-chung-cho-căn-hộ). Không dùng tài khoản mẫu khi pilot.
 
 Nhân sự chia theo 7 bộ phận; email dạng `ho.ten@canho.local` (đuôi `.local` không nhận thư thật), chức vụ và bộ phận nằm trong hồ sơ nhân sự. Danh sách đầy đủ ở `apps/api/src/sampleData/rentalOrg.ts`.
 

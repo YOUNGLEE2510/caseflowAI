@@ -1,3 +1,4 @@
+import { CaseProgress } from "../components/CaseProgress";
 import { useEffect, useState } from "react";
 import { useToast } from "../components/Toast";
 import { useMediaQuery } from "../hooks/useMediaQuery";
@@ -387,6 +388,8 @@ export function CaseDetailPage() {
       {aiHidden && canOperate ? <AiHiddenNotice /> : null}
       {!aiHidden && data?.case.propertyCode && ["manager", "org_admin", "platform_admin"].includes(user?.role || "") ?
         <RelatedIncidentPanel id={data.case._id} code={data.case.code} title={data.case.title} /> : null}
+      <CaseProgress record={record} />
+
       <div className="case-detail-grid">
         <div className="case-main-column">
           <section className="panel case-description">

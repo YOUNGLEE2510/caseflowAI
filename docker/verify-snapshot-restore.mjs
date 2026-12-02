@@ -22,7 +22,8 @@ if (live) {
     await source.connect();
     const data = {};
     const db = source.db(env.MONGODB_DB || "caseflow_ai");
-    for (const collection of ["organizations", "users", "servicedefinitions", "caserecords", "attachments", "knowledgearticles", "incidents", "auditlogs", "notifications"]) {
+    const collections = await db.listCollections({ type: "collection" }, { nameOnly: true }).toArray();
+    for (const { name: collection } of collections.filter(item => !item.name.startsWith("system."))) {
       data[collection] = await db.collection(collection).find({}).toArray();
     }
     const nonce = randomBytes(12), cipher = createCipheriv("aes-256-gcm", key, nonce);

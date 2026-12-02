@@ -2,6 +2,9 @@ import { defineConfig } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 
 process.env.CASEFLOW_E2E_CONTROL_TOKEN ||= randomUUID();
+// A local proxy on Windows can intercept the health probe and make Playwright report the port as taken.
+process.env.NO_PROXY = [process.env.NO_PROXY, process.env.no_proxy, "127.0.0.1", "localhost"].filter(Boolean).join(",");
+process.env.no_proxy = process.env.NO_PROXY;
 
 export default defineConfig({
   testDir: "./tests/e2e",

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, Building2, Check, Eye, EyeOff, QrCode, ShieldCheck, Sparkles, Timer, Wrench } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth";
 import { api, apiUrl } from "../api";
@@ -78,6 +78,10 @@ export function LoginPage() {
     if (!oauthError) return;
     const message = oauthError === "not_configured"
       ? text(`Đăng nhập ${oauthProvider} chưa được cấu hình cho môi trường này.`, `${oauthProvider} sign-in has not been configured for this environment.`)
+      : oauthError === "google_cancelled"
+      ? text("Bạn đã hủy đăng nhập Google.", "You cancelled Google sign-in.")
+      : oauthError === "no_account"
+      ? text("Email Google này chưa được cấp tài khoản CaseFlow, hoặc tài khoản đã liên kết với tài khoản Google khác. Liên hệ ban quản lý.", "This Google email has no CaseFlow account, or the account is linked to another Google account. Contact property management.")
       : text(`Không thể đăng nhập bằng ${oauthProvider}. Vui lòng thử lại hoặc dùng mật khẩu.`, `${oauthProvider} sign-in could not be completed. Please try again or use your password.`);
     setError(message);
   }, [oauthError, oauthProvider, text]);
@@ -117,55 +121,42 @@ export function LoginPage() {
     }
   }
 
+  const steps = [
+    { title: text("Tiếp nhận", "Intake"), detail: text("Qua ứng dụng, mã QR trong căn hoặc lễ tân ghi hộ.", "In the app, by the QR code in the unit, or logged by the front desk.") },
+    { title: text("Phân loại", "Triage"), detail: text("AI gợi ý nhóm dịch vụ và mức ưu tiên, nhân viên xác nhận.", "AI suggests the service group and priority; staff confirm.") },
+    { title: text("Xử lý", "Resolution"), detail: text("Giao đúng bộ phận, hạn tính theo giờ phục vụ.", "Routed to the right team, with deadlines counted in service hours.") },
+    { title: text("Đóng yêu cầu", "Closure"), detail: text("Cư dân xác nhận kết quả và đánh giá.", "The resident confirms the result and rates it.") },
+  ];
+
   function startGoogleLogin() {
     const query = new URLSearchParams({ organization: organizationSlug, remember: String(remember) });
     window.location.assign(apiUrl(`/auth/google?${query.toString()}`));
   }
 
   return (
-    <div className="login-screen auth-screen">
-      <aside className="auth-showcase" aria-label={text("Giới thiệu CaseFlow", "About CaseFlow")}>
-        <BrandLogo tone="inverse" size={40} tagline={text("Vận hành căn hộ", "Apartment operations")} />
-        <div className="auth-showcase-copy">
-          <span className="auth-kicker">{text("Nền tảng vận hành căn hộ cho thuê", "Operations for rental apartments")}</span>
-          <h2>{text("Mọi phản ánh của cư dân,", "Every resident request,")} <em>{text("một luồng xử lý rõ ràng.", "one clear path to done.")}</em></h2>
-          <p>{text("Tiếp nhận qua ứng dụng hoặc mã QR, AI gợi ý phân loại và mức ưu tiên, kỹ thuật viên cập nhật tiến độ cho tới khi hoàn tất.", "Take reports in the app or by QR code, let AI suggest the category and priority, and track technicians until the job is done.")}</p>
+    <div className="signin">
+      <aside className="signin-story" aria-label={text("Giới thiệu CaseFlow", "About CaseFlow")}>
+        <BrandLogo size={38} tagline={text("Vận hành căn hộ", "Apartment operations")} />
+        <div className="signin-lede">
+          <p className="signin-eyebrow">{text("Quản lý yêu cầu dịch vụ cho căn hộ cho thuê", "Service requests for rental apartments")}</p>
+          <h2>{text("Mỗi phản ánh có người nhận, có hạn xử lý và có kết quả.", "Every request gets an owner, a deadline and an outcome.")}</h2>
         </div>
-        <div className="auth-preview" aria-hidden="true">
-          <div className="auth-ticket">
-            <div className="auth-ticket-head">
-              <span className="auth-ticket-unit">A301</span>
-              <span className="auth-chip auth-chip-progress">{text("Đang xử lý", "In progress")}</span>
-            </div>
-            <strong>{text("Điều hòa phòng ngủ không lạnh", "Bedroom air conditioner not cooling")}</strong>
-            <span className="auth-ticket-meta"><Wrench size={14} />{text("Kỹ thuật điện lạnh · hạn 15:00 hôm nay", "HVAC team · due 15:00 today")}</span>
-            <ol className="auth-steps">
-              <li className="done">{text("Tiếp nhận", "Received")}</li>
-              <li className="done">{text("Điều phối", "Assigned")}</li>
-              <li className="current">{text("Sửa chữa", "Repair")}</li>
-              <li>{text("Hoàn tất", "Done")}</li>
-            </ol>
-          </div>
-          <div className="auth-float auth-float-ai"><Sparkles size={16} /><span><small>{text("AI gợi ý", "AI suggestion")}</small>{text("Thiết bị · Ưu tiên cao", "Appliances · High priority")}</span></div>
-          <div className="auth-float auth-float-sla"><Timer size={16} /><span><small>{text("Đúng hạn SLA", "On-time SLA")}</small>94%</span></div>
-        </div>
-        <ul className="auth-points">
-          <li><QrCode size={18} />{text("Cư dân báo sự cố bằng mã QR, không cần tài khoản", "Residents report by QR code, no account needed")}</li>
-          <li><Building2 size={18} />{text("Theo dõi căn hộ, thiết bị và lịch sửa chữa", "Track units, assets and repair schedules")}</li>
-          <li><ShieldCheck size={18} />{text("Phân quyền theo vai trò, nhật ký kiểm toán đầy đủ", "Role-based access with a full audit log")}</li>
-        </ul>
-        <svg className="auth-skyline" viewBox="0 0 640 160" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-          <path d="M0 160V96h52V60h46v36h30V34h64v126m0 0V78h40V48h58v30h34V20h70v140m0 0V88h44V58h52v30h30V44h60v116m0 0V70h40v90" fill="none" stroke="currentColor" strokeWidth="1.5" />
-        </svg>
+        <ol className="signin-steps">
+          {steps.map((step, index) => <li key={step.title}>
+            <span className="signin-step-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+            <span className="signin-step-body"><strong>{step.title}</strong><small>{step.detail}</small></span>
+          </li>)}
+        </ol>
+        <p className="signin-principle">{text("AI gợi ý, con người quyết định.", "AI suggests, people decide.")}</p>
       </aside>
 
-      <main className="login-form-area">
-        <div className="login-locale"><LocaleSwitcher /><ThemeSwitcher /></div>
-        <section className="login-panel">
-          <div className="login-heading">
-            <span className="auth-mobile-logo"><BrandLogo size={36} tagline={text("Vận hành căn hộ", "Apartment operations")} /></span>
-            <h1>{text("Chào mừng trở lại", "Welcome back")}</h1>
-            <p>{text("Đăng nhập để gửi phản ánh và theo dõi việc xử lý tại căn hộ của bạn.", "Sign in to report an issue and track repairs at your apartment.")}</p>
+      <main className="signin-main">
+        <div className="signin-tools"><LocaleSwitcher /><ThemeSwitcher /></div>
+        <section className="login-panel signin-panel">
+          <div className="signin-heading">
+            <span className="signin-mobile-logo"><BrandLogo size={36} tagline={text("Vận hành căn hộ", "Apartment operations")} /></span>
+            <h1>{text("Đăng nhập", "Sign in")}</h1>
+            <p>{text("Dùng tài khoản do đơn vị vận hành cấp cho cư dân và nhân viên.", "Use the account your property operator issued to residents and staff.")}</p>
           </div>
 
           <form onSubmit={handleSubmit} className="form-stack">
@@ -242,23 +233,12 @@ export function LoginPage() {
             <span>{text("Tiếp tục với Google", "Continue with Google")}</span>
           </button> : null}
 
-          <div className="login-security">
-            <ShieldCheck size={19} />
-            <span>
-              <strong>{text("Kết nối được bảo vệ", "Secure connection")}</strong>
-              <small>{text("Phiên đăng nhập có thời hạn và được ghi nhận trong nhật ký kiểm toán.", "Sessions are time-limited and recorded in the audit log.")}</small>
-            </span>
-          </div>
-
-          <div className="login-help">
-            <Check size={18} />
-            <span>
-              <strong>{text("Chưa có tài khoản?", "Need an account?")}</strong>
-              <small>{text("Liên hệ ban quản lý căn hộ để được cấp tài khoản cư dân.", "Contact property management to receive your resident account.")}</small>
-            </span>
-          </div>
+          <p className="signin-note">
+            <ShieldCheck size={16} aria-hidden="true" />
+            <span>{text("Phiên đăng nhập có thời hạn và được ghi vào nhật ký kiểm toán. Chưa có tài khoản? Liên hệ ban quản lý căn hộ.", "Sessions are time-limited and recorded in the audit log. No account yet? Contact property management.")}</span>
+          </p>
         </section>
-        <footer className="login-footer">© 2026 CaseFlow</footer>
+        <footer className="signin-footer">© 2026 CaseFlow</footer>
         {resetOpen ? <Modal title={text("Đặt lại mật khẩu", "Reset password")} onClose={() => setResetOpen(false)}>
           <form className="form-stack" onSubmit={requestPasswordReset}>
             <p className="modal-copy">{text("Nhập mã đơn vị vận hành và email tài khoản. Nếu thông tin hợp lệ, hướng dẫn đặt lại mật khẩu sẽ được gửi qua email.", "Enter your property operator code and account email. If the details are valid, password reset instructions will be emailed to you.")}</p>

@@ -56,6 +56,8 @@ app.use("/api/auth/login", rateLimit({
 app.use("/api/auth/google", rateLimit({
   windowMs: 60_000,
   limit: config.OAUTH_RATE_LIMIT_PER_MINUTE,
+  // Start, callback and exchange count separately: one sign-in uses all three, and a building shares one IP.
+  keyGenerator: req => `google:${req.ip || "unknown"}:${req.path}`,
   standardHeaders: "draft-7",
   legacyHeaders: false,
   message: { message: "Yêu cầu đăng nhập quá nhiều lần. Vui lòng thử lại sau." }

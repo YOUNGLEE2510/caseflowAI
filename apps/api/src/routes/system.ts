@@ -54,7 +54,7 @@ systemRouter.get("/status", async (req, res) => {
     CaseRecord.countDocuments({ ...scope, status: { $nin: ["resolved", "closed"] }, assigneeId: null }),
     KnowledgeArticle.countDocuments({ ...scope, active: true, status: { $ne: "published" } }),
     User.countDocuments({ ...scope, active: true }),
-    Attachment.aggregate([{ $match: { organizationId: new mongoose.Types.ObjectId(req.auth!.organizationId) } }, { $group: { _id: null, bytes: { $sum: "$size" }, files: { $sum: 1 } } }])
+    Attachment.aggregate([{ $match: { organizationId: new mongoose.Types.ObjectId(req.auth!.organizationId), deletedAt: null } }, { $group: { _id: null, bytes: { $sum: "$size" }, files: { $sum: 1 } } }])
   ]);
   res.json({ database: { engine: "MongoDB", connected: mongoose.connection.readyState === 1 }, ai, storage: { provider: config.STORAGE_PROVIDER, bytes: storage[0]?.bytes || 0, files: storage[0]?.files || 0 }, malwareScanner: { mode: config.MALWARE_SCAN_MODE }, counts: { overdueCases, unassignedCases, draftArticles, activeUsers: users }, checkedAt: new Date().toISOString() });
 });

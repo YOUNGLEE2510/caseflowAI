@@ -5,6 +5,12 @@ beforeEach(() => { setToken(null); localStorage.clear(); sessionStorage.clear();
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe("API session handling", () => {
+  it("clears the pending refresh marker after a network failure", async () => {
+    setToken("active-session");
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Network unavailable")));
+    await expect(restoreSession()).rejects.toThrow("Network unavailable");
+    expect(localStorage.getItem("caseflow_refresh_pending")).toBeNull();
+  });
   it("publishes the server AI visibility only for the current authenticated session", async () => {
     setToken("current");
     const listener = vi.fn();

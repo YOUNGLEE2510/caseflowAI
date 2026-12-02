@@ -128,7 +128,7 @@ export async function seedDatabase(force = false) {
       content: "Thẻ mất phải khóa ngay trên hệ thống. Cấp thẻ mới cần xác minh người thuê theo hợp đồng; không cấp thẻ qua điện thoại khi chưa xác minh." },
     { title: "Quy trình trả căn và bàn giao", category: "general_support", tags: ["trả căn", "bàn giao"], sourceLabel: "Quy trình chăm sóc cư dân", version: "1.0",
       content: "Khi khách báo trả căn, chuyển căn sang trạng thái sắp trả căn và hẹn ngày kiểm tra. Sau khi bàn giao, gỡ người thuê khỏi căn và chuyển buồng phòng dọn dẹp." }
-  ].map(article => ({ organizationId, ...article })));
+  ].map(article => ({ organizationId, status: "published", ...article })));
 
   return organization;
 }

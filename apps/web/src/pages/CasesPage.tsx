@@ -5,7 +5,6 @@ import { useAuth } from "../auth";
 import {
   EmptyState,
   ErrorState,
-  formatDate,
   formatRelative,
   LoadingState,
   PageHeader,
@@ -18,6 +17,7 @@ import { useLocale } from "../i18n";
 import type { CaseRecord, CaseStatus } from "../types";
 import { CaseKanbanBoard } from "../components/CaseKanbanBoard";
 import { categoryLabels } from "../utils/labels";
+import { dueInfo } from "../utils/due";
 
 const statusTabs: Array<{ value: string; vi: string; en: string }> = [
   { value: "all", vi: "Tất cả", en: "All" },
@@ -140,6 +140,14 @@ export function CasesPage() {
         </div>}
       />
 
+      {user?.role !== "requester" ? <div className="queue-chips" role="group" aria-label={text("Lọc nhanh", "Quick filters")}>
+        {(["unassigned", "assigned", "overdue", "due_soon", "at_risk"] as const).map(key => (
+          <button key={key} type="button" aria-pressed={queue === key} onClick={() => updateFilter("queue", queue === key ? "all" : key)}>
+            {text(queueLabels[key].vi, queueLabels[key].en)}
+          </button>
+        ))}
+      </div> : null}
+
       <section className="filter-panel">
         <div className="filter-row">
           {user?.role !== "requester" ? <label className="compact-select">
@@ -217,7 +225,9 @@ export function CasesPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {data.cases.map((item) => (
+                  {data.cases.map((item) => {
+                    const due = dueInfo(item, locale, text);
+                    return (
                     <tr key={item._id}>
                       <td className="cell-code">
                         <Link to={`/cases/${item._id}`} className="case-link">{item.code}</Link>
@@ -238,12 +248,13 @@ export function CasesPage() {
                       </td>
                       <td className={`cell-priority ${canUseBoard ? "" : "cell-mobile-only"}`}>
                         <PriorityBadge priority={item.priority} />
-                        {item.dueAt && !["resolved", "closed"].includes(item.status) ? <span className={`case-due ${new Date(item.dueAt).getTime() < Date.now() ? "case-due-overdue" : ""}`}>
-                          {text("Hạn", "Due")} {formatDate(item.dueAt)}</span> : null}
+                        {due ? <span className={`due-cell due-${due.tone}`}>
+                          <b>{due.label}</b>{due.detail ? <small>{due.detail}</small> : null}</span> : null}
                       </td>
                       <td className="cell-updated">{formatRelative(item.updatedAt)}</td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

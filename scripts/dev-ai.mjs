@@ -11,7 +11,7 @@ if (!profile) {
   catch (error) { if (error.code !== "ENOENT") throw error; }
 }
 profile ||= "rental";
-if (!["rental", "education"].includes(profile)) throw new Error("Invalid DOMAIN_PROFILE");
+if (profile !== "rental") throw new Error("Invalid DOMAIN_PROFILE");
 const child = spawn(process.env.PYTHON || "python", ["-m", "uvicorn", "apps.ai.app:app", ...(process.argv.includes("--watch") ? ["--reload"] : []), "--host", "127.0.0.1", "--port", "8001"], {
   cwd: fileURLToPath(root), stdio: "inherit", env: { ...process.env, DOMAIN_PROFILE: profile }
 });

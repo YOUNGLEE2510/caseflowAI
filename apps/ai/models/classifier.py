@@ -76,7 +76,7 @@ def load_or_train(variant: str, directory: Path) -> tuple[Pipeline, dict]:
     return model, {**metadata, "loadedFromCache": False}
 
 
-classifier, MODEL_METADATA = load_or_train(os.getenv("CLASSIFIER_VARIANT", "word"),
+classifier, MODEL_METADATA = load_or_train(os.getenv("CLASSIFIER_VARIANT", "hybrid"),
     Path(os.getenv("MODEL_DIR", str(Path(__file__).resolve().parents[3] / "artifacts" / "models"))))
 
 _registry = Path(os.getenv("MODEL_REGISTRY_DIR", str(Path(os.getenv("MODEL_DIR", "artifacts/models")) / "registry")))

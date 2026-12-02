@@ -1,5 +1,10 @@
 .git
 .claude
+.agents
+.specify
+specs
+skills-lock.json
+AGENTS.md
 apps/api/vercel-build
 .env
 .env.*

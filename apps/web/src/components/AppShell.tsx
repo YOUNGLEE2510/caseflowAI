@@ -22,6 +22,7 @@ import {
   X
 } from "lucide-react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { CommandPalette } from "./CommandPalette";
 import { api } from "../api";
 import { useAuth } from "../auth";
 import { useLocale } from "../i18n";
@@ -140,6 +141,18 @@ export function AppShell() {
     catch { return false; }
   });
   const [globalSearch, setGlobalSearch] = useState("");
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  useEffect(() => {
+    // Ctrl/⌘ K opens the launcher from anywhere in the workspace.
+    function handleShortcut(event: KeyboardEvent) {
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPaletteOpen(value => !value);
+      }
+    }
+    document.addEventListener("keydown", handleShortcut);
+    return () => document.removeEventListener("keydown", handleShortcut);
+  }, []);
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const accountRef = useRef<HTMLDivElement>(null);
@@ -373,6 +386,9 @@ export function AppShell() {
               placeholder={text("Tìm hồ sơ...", "Search cases...")}
               aria-label={text("Tìm hồ sơ", "Search cases")}
             />
+            <button type="button" className="global-search-shortcut" onClick={() => setPaletteOpen(true)} title={text("Đi nhanh tới trang hoặc hồ sơ", "Jump to a page or case")} aria-label={text("Mở bảng đi nhanh (Ctrl K)", "Open quick jump (Ctrl K)")}>
+              <kbd>Ctrl</kbd><kbd>K</kbd>
+            </button>
           </form>
 
           <div className="topbar-actions">
@@ -457,6 +473,10 @@ export function AppShell() {
           </div>
         </header>
 
+        {paletteOpen && !securityLocked ? <CommandPalette
+          destinations={[...workspaceItems, ...adminItems].filter(item => canAccess(item, user?.role, Boolean(user?.personnelManager))).map(item => ({ to: item.to, label: text(item.label.vi, item.label.en), icon: item.icon }))}
+          onClose={() => setPaletteOpen(false)}
+        /> : null}
         <main className="content">
           {securityLocked ? <div className="security-lock-banner" role="status">
             <Lock size={18} aria-hidden="true" />

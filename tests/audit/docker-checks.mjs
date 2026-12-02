@@ -17,7 +17,7 @@ await check('AI classifies authenticated requests', async () => {
   if (!response.ok || (await response.json()).label !== 'internet') throw new Error('ClassificationFailed');
 });
 await check('AI retrieves the supplied source', async () => {
-  const response = await ai('/knowledge/retrieve', { query: 'khôi phục mật khẩu', articles: [{ id: 'audit-fixture', title: 'Khôi phục mật khẩu', content: 'Tài liệu kiểm thử khôi phục mật khẩu bằng xác minh tài khoản.', category: 'it_access', sourceLabel: 'Audit fixture' }], topK: 1 });
+  const response = await ai('/knowledge/retrieve', { query: 'khôi phục mật khẩu', articles: [{ id: 'audit-fixture', title: 'Khôi phục mật khẩu', content: 'Tài liệu kiểm thử khôi phục mật khẩu bằng xác minh tài khoản.', category: 'access_security', sourceLabel: 'Audit fixture' }], topK: 1 });
   if (!response.ok || (await response.json()).citations?.[0]?.id !== 'audit-fixture') throw new Error('RetrievalFailed');
 });
 await check('Deployed AI rejects more than 100 similarity candidates', async () => {
@@ -33,7 +33,8 @@ await check('ClamAV rejects its standard test signature', async () => {
   catch (error) { if (error?.status === 422) return; throw error; }
   throw new Error('SignatureNotRejected');
 });
-await check('S3 application credentials can access the bucket', async () => {
+// Cloudinary is the default store; the S3 bucket only exists with the legacy-s3 profile.
+if (process.env.STORAGE_PROVIDER === 's3') await check('S3 application credentials can access the bucket', async () => {
   const client = new S3Client({ endpoint: process.env.S3_ENDPOINT, region: process.env.S3_REGION || 'us-east-1', forcePathStyle: true, credentials: { accessKeyId: process.env.S3_ACCESS_KEY, secretAccessKey: process.env.S3_SECRET_KEY }, requestHandler: { connectionTimeout: 5000, requestTimeout: 15000 } });
   try { await client.send(new HeadBucketCommand({ Bucket: process.env.S3_BUCKET })); }
   finally { client.destroy(); }

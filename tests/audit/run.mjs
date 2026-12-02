@@ -11,7 +11,7 @@ const npmCli = process.env.npm_execpath;
 if (!npmCli) throw new Error("Run this suite using npm run test:audit");
 const steps = [
   { name: "baseline", command: process.execPath, args: [npmCli, "test"] },
-  { name: "baseline-e2e", command: process.execPath, args: [resolve(root, "node_modules/@playwright/test/cli.js"), "test"] },
+  { name: "baseline-e2e", command: process.execPath, args: [resolve(root, "tests/run-e2e.mjs")] },
   { name: "api-contracts", command: process.execPath, args: [npmCli, "run", "test:audit", "--workspace=@caseflow/api"] },
   { name: "ai-contracts", command: "python", args: ["-m", "pytest", "apps/ai/audits", "-q", "--junitxml=artifacts/product-audit/ai.xml"] },
   { name: "browser-contracts", command: process.execPath, args: [resolve(root, "node_modules/@playwright/test/cli.js"), "test", "--config=playwright.audit.config.ts"] },

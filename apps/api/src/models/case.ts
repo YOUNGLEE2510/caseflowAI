@@ -173,6 +173,8 @@ caseSchema.index({ organizationId: 1, "intakeVerification.reporterPhone": 1, cre
 });
 caseSchema.index({ organizationId: 1, "ai.riskScore": -1 });
 caseSchema.index({ organizationId: 1, assigneeId: 1, status: 1 });
-caseSchema.index({ code: "text", title: "text", description: "text" });
+// Default queue order (updatedAt) and the team queue. Search uses searchTokens, so there is no text index.
+caseSchema.index({ organizationId: 1, updatedAt: -1, _id: 1 });
+caseSchema.index({ organizationId: 1, team: 1, status: 1, dueAt: 1 });
 
 export const CaseRecord = models.CaseRecord || model("CaseRecord", caseSchema);

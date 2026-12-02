@@ -135,12 +135,13 @@ attachmentRouter.post("/cases/:caseId/attachments", uploadLimit, raw({ type: "ap
     attachmentCount: { $lt: 10 }, attachmentBytes: { $lte: 50 * 1024 * 1024 - buffer.length } },
     { $inc: { attachmentCount: 1, attachmentBytes: buffer.length, __v: 1 }, $push: { attachmentReservations: upload } });
   if (!reservation.modifiedCount) {
+    // Check the reservation before the committed record: settling removes it only after commit.
+    if (await CaseRecord.exists({ _id: caseRecord._id, "attachmentReservations._id": attachmentId })) throw new HttpError(409, "Tệp đang được xử lý. Vui lòng thử lại sau.");
     const committed = key ? await Attachment.findOne(replayFilter).select("+uploadFingerprint") : null;
     if (committed) {
       assertReplay(committed, fingerprint);
       res.status(201).json({ attachment: publicFile(committed.toObject()) }); return;
     }
-    if (await CaseRecord.exists({ _id: caseRecord._id, "attachmentReservations._id": attachmentId })) throw new HttpError(409, "Tệp đang được xử lý. Vui lòng thử lại sau.");
     throw new HttpError(422, "Hồ sơ đã đóng hoặc đạt giới hạn 10 tệp / 50 MB.");
   }
   if (key) {
