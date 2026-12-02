@@ -12,6 +12,10 @@ Các ghi chú tạm hoãn bên dưới áp dụng cho dữ liệu nghiệp vụ 
 
 Model phân loại kèm theo chỉ là baseline mẫu 300 mẫu/6 nhãn (macro-F1 0,95 trên 60 câu kiểm tra mô phỏng, xem EXPERIMENT_PROTOCOL.md), không phải bằng chứng chất lượng triển khai thực tế. SLA học từ dữ liệu mô phỏng chỉ là thử nghiệm; hạn xử lý thực tế do lịch phục vụ và quy tắc nghiệp vụ quyết định. Không công bố độ chính xác ngoài miền thành kết quả CaseFlow.
 
+## Kết quả trên tin nhắn do người viết (01/12/2026)
+
+82 người viết 721 tin nhắn theo 30 thẻ tình huống; 120 câu kiểm tra được hai người gán nhãn độc lập (kappa nhóm dịch vụ 0,83; mức ưu tiên 1,00). Mô hình phân loại học 300 câu soạn sẵn đạt accuracy 0,84, macro-F1 0,84, recall thấp nhất 0,60 (thiết bị), so với 0,53 của luật từ khóa. Bộ luật ưu tiên đạt accuracy 0,85 và recall khẩn cấp 1,00 sau khi chỉnh trên tập dev (0,61 và 0,75 trước đó). Tập dev và tập kiểm tra dùng chung thẻ tình huống, nên các số này chưa đo khả năng xử lý loại sự cố mới. Chi tiết và hạn chế: [EXPERIMENT_PROTOCOL.md](EXPERIMENT_PROTOCOL.md), mục 4.5.
+
 ## Thành phần hiện có
 
 - Dịch vụ FastAPI: phân loại bằng TF-IDF lai (từ + ký tự) + Logistic Regression (biến thể `hybrid`), trích xuất có kiểm soát, similarity và truy xuất đoạn tài liệu.
@@ -20,7 +24,7 @@ Model phân loại kèm theo chỉ là baseline mẫu 300 mẫu/6 nhãn (macro-F
 - Dự báo nguy cơ trễ SLA là mô hình thử nghiệm học trên nhãn tổng hợp; không dùng trong kết quả báo cáo.
 - Gợi ý phản ánh căn hộ dùng `hashing-char-context-v1`: HashingVectorizer char_wb không fit IDF trên batch; lọc cơ sở và 48 giờ, kết hợp văn bản với tín hiệu cùng thiết bị/căn. Ngưỡng 0.5 là khởi tạo, chưa được hiệu chỉnh. Mô tả giống nhau không xác minh nguyên nhân chung; chỉ quản lý được liên kết.
 - `python -m apps.ai.evaluate_related` chạy 7 kịch bản mô phỏng và xuất false links/missed cases cùng precision/recall/F1. Có hard negative và ca diễn đạt khác bị bỏ sót; không báo điểm này là độ chính xác vận hành thực tế.
-- Gợi ý mức ưu tiên (`apps/api/src/services/prioritySuggestion.ts`) là lớp luật giải thích được, đặt trên kết quả ML: tín hiệu nguy hiểm (cháy, khói, gas, kẹt thang máy, ngập), mất dịch vụ thiết yếu, phạm vi nhiều căn, rò rỉ, an ninh; cộng thêm số phản ánh tương tự đang mở (≥ 2 → nâng một mức, có thể là sự cố chung). Mỗi gợi ý kèm lý do; chỉ nhân viên áp dụng, mọi thay đổi ghi vào lịch sử hồ sơ (có đánh dấu "theo gợi ý AI"). Chưa có dữ liệu ưu tiên đã gán nhãn nên đây không phải mô hình học máy và chưa được đo độ chính xác vận hành; khi có nhãn từ quyết định của nhân viên có thể huấn luyện và so sánh với baseline luật này.
+- Gợi ý mức ưu tiên (`apps/api/src/services/prioritySuggestion.ts`) là lớp luật giải thích được, đặt trên kết quả ML: tín hiệu nguy hiểm (cháy, khói, gas, kẹt thang máy, ngập), mất dịch vụ thiết yếu, phạm vi nhiều căn, rò rỉ, an ninh; cộng thêm số phản ánh tương tự đang mở (≥ 2 → nâng một mức, có thể là sự cố chung). Mỗi gợi ý kèm lý do; chỉ nhân viên áp dụng, mọi thay đổi ghi vào lịch sử hồ sơ (có đánh dấu "theo gợi ý AI"). Đây không phải mô hình học máy và chưa được đo trên dữ liệu vận hành thật; khi có nhãn từ quyết định của nhân viên có thể huấn luyện và so sánh với baseline luật này.
 - Khi model lỗi, API dùng fallback từ khóa có cờ provider và luôn cần duyệt. Confidence fallback không phải xác suất đã hiệu chỉnh.
 - RAG chỉ dùng tài liệu đã công bố, đang hiệu lực, đúng tổ chức; có trích dẫn và phiên bản. Không có nguồn thì từ chối suy diễn.
 - LLM API là tùy chọn soạn nháp cho nhân viên, chỉ bật theo allowlist tổ chức. Nội dung vẫn cần con người kiểm tra; có trích dẫn không bảo đảm mọi câu đều được nguồn hỗ trợ.

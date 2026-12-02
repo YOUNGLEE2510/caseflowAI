@@ -40,7 +40,7 @@ Yêu cầu Node.js 20+, npm và Python 3.11+.
 
 ```powershell
 npm install
-python -m pip install -r apps/ai/requirements.txt
+python -m pip install -r apps/ai/requirements-research.txt
 if (-not (Test-Path apps/api/.env)) { Copy-Item apps/api/.env.example apps/api/.env }
 npm run seed
 npm run dev
@@ -84,7 +84,7 @@ Khi chưa có `SMTP_PASS`, email service chủ động chạy log-only và khôn
 
 Mã đơn vị căn hộ: `caseflow-rental`. Tổ chức `caseflow-rental-isolation` dùng kiểm tra cách ly, không phải khách hàng thật.
 
-Mật khẩu ngẫu nhiên được giữ trong tệp cục bộ `artifacts/rental-setup/credentials.json`, không được commit hay công khai. Xem [luồng căn hộ](docs/QUICKSTART.md#5-thử-luồng-sự-cố-chung-cho-căn-hộ). Không dùng tài khoản mẫu khi pilot.
+Mật khẩu ngẫu nhiên được giữ trong tệp `caseflow-rental-credentials.json` trong thư mục tạm của hệ điều hành (đổi bằng biến `RENTAL_CREDENTIALS_FILE`), không được commit hay công khai. Xem [luồng căn hộ](docs/QUICKSTART.md#5-thử-luồng-sự-cố-chung-cho-căn-hộ). Không dùng tài khoản mẫu khi pilot.
 
 Nhân sự chia theo 7 bộ phận; email dạng `ho.ten@canho.local` (đuôi `.local` không nhận thư thật), chức vụ và bộ phận nằm trong hồ sơ nhân sự. Danh sách đầy đủ ở `apps/api/src/sampleData/rentalOrg.ts`.
 

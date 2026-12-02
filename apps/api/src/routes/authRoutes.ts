@@ -61,7 +61,7 @@ const googleStartSchema = z.object({
 });
 const googleCallbackSchema = z.object({
   state: z.string().min(20),
-  code: z.string().min(10)
+  code: z.string().min(10).optional()
 });
 const googleExchangeSchema = z.object({
   ticket: z.string().regex(/^[a-f0-9]{64}$/i)
@@ -106,6 +106,11 @@ function readCookie(req: Request, name: string) {
   } catch {
     return "";
   }
+}
+
+const GOOGLE_TICKET_COOKIE = "caseflow_google_ticket";
+function googleTicketCookie() {
+  return { httpOnly: true, sameSite: "strict" as const, secure: new URL(googleRedirectUri()).protocol === "https:", path: "/api/auth/google/exchange" };
 }
 
 function loginRedirect(res: Response, error?: string, organization?: string) {
@@ -229,6 +234,10 @@ authRouter.get("/auth/google/callback", async (req, res) => {
     loginRedirect(res, "google_cancelled", state.organizationSlug);
     return;
   }
+  if (!parsed.data.code) {
+    loginRedirect(res, "invalid_request");
+    return;
+  }
 
   try {
     const client = googleClient();
@@ -264,10 +273,19 @@ authRouter.get("/auth/google/callback", async (req, res) => {
       { $set: { googleSubject: identity.sub, lastLoginAt: new Date() } },
       { new: true }
     ).lean<PublicUserSource>();
-    if (!user) throw new Error("Google account is not linked to an active user");
+    if (!user) {
+      // The person has proven they own this address, so saying it has no account reveals nothing to others.
+      console.warn("[Google OAuth] No active account is linked to the Google identity");
+      loginRedirect(res, "no_account", organization.slug);
+      return;
+    }
 
     const rawTicket = randomBytes(32).toString("hex");
+    // Binds the ticket to this browser, so a link carrying someone else's ticket cannot sign a victim in.
+    const browserKey = randomBytes(32).toString("hex");
+    res.cookie(GOOGLE_TICKET_COOKIE, browserKey, { ...googleTicketCookie(), maxAge: 60_000 });
     await OAuthLoginTicket.create({
+      browserHash: resetTokenHash(browserKey),
       organizationId: organization._id,
       userId: user._id,
       tokenHash: resetTokenHash(rawTicket),
@@ -290,7 +308,10 @@ authRouter.post("/auth/google/exchange", async (req, res) => {
   const ticket = await OAuthLoginTicket.findOneAndUpdate(
     {
       tokenHash: resetTokenHash(input.ticket),
-      $or: [{ provider: "google" }, { provider: { $exists: false } }],
+      $and: [
+        { $or: [{ provider: "google" }, { provider: { $exists: false } }] },
+        { $or: [{ browserHash: { $in: ["", resetTokenHash(readCookie(req, GOOGLE_TICKET_COOKIE))] } }, { browserHash: { $exists: false } }] }
+      ],
       usedAt: null,
       expiresAt: { $gt: new Date() }
     },
@@ -298,6 +319,7 @@ authRouter.post("/auth/google/exchange", async (req, res) => {
     { new: true }
   ).lean<LoginTicket>();
   if (!ticket) throw new HttpError(401, "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.");
+  res.clearCookie(GOOGLE_TICKET_COOKIE, googleTicketCookie());
 
   const [user, organization] = await Promise.all([
     User.findOne({ _id: ticket.userId, organizationId: ticket.organizationId, active: true }).lean<PublicUserSource>(),

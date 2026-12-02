@@ -20,7 +20,7 @@ const auditLogSchema = new Schema(
         "rental.qr.issue", "rental.unit.status", "rental.qr.disable", "case.qr_intake", "case.qr_intake.review",
         "maintenance.create", "maintenance.update",
         "auth.login", "auth.logout", "auth.logout_all", "auth.mfa_enable", "auth.mfa_verify", "auth.microsoft_link", "attachment.download", "attachment.upload", "attachment.delete",
-        "ai.classify", "ai.retrain", "case.export", "ai.training_export",
+        "ai.classify", "ai.retrain", "case.export", "ai.training_export", "system.job_retry",
         "recommendation.created", "recommendation.overview", "recommendation.accepted", "recommendation.dismissed"
       ],
       required: true

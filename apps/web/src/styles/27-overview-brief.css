@@ -1,0 +1,63 @@
+/* Overview header: date, title and a one-sentence briefing built from live counts. */
+.overview-hero {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 24px;
+  flex-wrap: wrap;
+  padding-bottom: 4px;
+}
+
+.overview-hero-copy { min-width: 0; }
+
+.overview-date {
+  margin: 0 0 4px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--subtle);
+}
+
+.overview-hero h1 {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.overview-brief {
+  margin: 8px 0 0;
+  max-width: 72ch;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.overview-brief a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 3px;
+  transition: text-decoration-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease);
+}
+
+.overview-brief a:hover { color: var(--brand-text); text-decoration-color: currentColor; }
+.overview-brief a b { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* Deadline column in the priority table. */
+.due-cell { display: inline-grid; gap: 1px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.due-cell b { font-weight: 600; font-size: 13px; color: var(--ink); }
+.due-cell small { font-size: 12px; color: var(--subtle); }
+.due-cell.due-overdue b { color: var(--danger); }
+.due-cell.due-today b { color: var(--warning); }
+.due-cell.due-paused b { color: var(--subtle); font-weight: 500; }
+
+@media (max-width: 640px) {
+  .overview-hero { align-items: stretch; }
+  .overview-hero .button { width: 100%; justify-content: center; }
+}

@@ -10,6 +10,8 @@ async function login(page: Page, email: string) {
 
 test("U01: CSAT no-data text fits in at most two desktop lines", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
+  // The seed now has ratings, so the empty state is forced here: the test is about its layout, not the data.
+  await page.route("**/api/analytics/csat", route => route.fulfill({ json: { averageScore: null, responses: 0, eligible: 0, responseRate: null } }));
   await login(page, "pham.ha@canho.local");
   const value = page.locator(".progress-widget header strong").filter({ hasText: "Chưa có dữ liệu" });
   await expect(value).toBeVisible();

@@ -21,7 +21,7 @@ const envSchema = z.object({
   LLM_MODEL: z.string().default(""),
   LLM_ALLOWED_ORGANIZATIONS: z.string().default(""),
   API_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(10).max(10000).default(100),
-  OAUTH_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(5).max(10000).default(10),
+  OAUTH_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(5).max(10000).default(30),
   MONGODB_URI: z.string().min(1),
   MONGODB_DB: z.string().default("caseflow_ai"),
   JWT_SECRET: z.string().min(24),

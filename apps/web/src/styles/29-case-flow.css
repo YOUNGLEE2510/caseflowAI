@@ -1,0 +1,100 @@
+/* Case life-cycle strip (detail page) and quick queue chips (list page). */
+.case-progress {
+  display: flex;
+  align-items: center;
+  gap: 16px 28px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.case-progress ol { display: flex; flex: 1 1 480px; min-width: 0; margin: 0; padding: 0; list-style: none; }
+
+.case-step {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--subtle);
+}
+
+/* Connector fills the free space after each label. */
+.case-step:not(:last-child)::after {
+  content: "";
+  flex: 1;
+  min-width: 12px;
+  height: 2px;
+  margin-right: 8px;
+  border-radius: 2px;
+  background: var(--border);
+}
+
+.case-step.case-step-done:not(:last-child)::after { background: var(--brand-solid); }
+.case-step:last-child { flex: 0 0 auto; }
+.case-step-label { white-space: nowrap; }
+
+.case-step-mark {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.case-step-done { color: var(--muted); }
+.case-step-done .case-step-mark { border-color: var(--brand-solid); background: var(--brand-solid); color: var(--on-brand); }
+.case-step-current { color: var(--ink); font-weight: 600; }
+.case-step-current .case-step-mark { border: 2px solid var(--brand-solid); color: var(--brand-text); }
+
+.case-progress-due {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  padding-left: 20px;
+  border-left: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+
+.case-progress-due span, .case-progress-due small { font-size: 12px; color: var(--subtle); }
+.case-progress-due b { font-size: 15px; font-weight: 600; color: var(--ink); }
+.case-progress-due.due-overdue b { color: var(--danger); }
+.case-progress-due.due-today b { color: var(--warning); }
+
+.queue-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.queue-chips button {
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease);
+}
+
+.queue-chips button:hover { border-color: var(--border-strong); color: var(--ink); }
+.queue-chips button[aria-pressed="true"] { border-color: var(--brand-solid); background: var(--selected); color: var(--ink); font-weight: 600; }
+
+@media (max-width: 900px) {
+  .case-progress ol { flex-basis: 100%; }
+  .case-step-label { display: none; }
+  .case-step-current .case-step-label { display: inline; }
+  .case-step.case-step-current { flex: 0 0 auto; }
+  .case-step-current:not(:last-child)::after { width: 20px; }
+  .case-step:not(.case-step-current):not(:last-child) { gap: 6px; }
+  .case-progress-due { padding-left: 0; border-left: 0; }
+  .queue-chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
+  .queue-chips button { flex: none; min-height: 44px; }
+}

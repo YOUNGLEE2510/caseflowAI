@@ -18,6 +18,13 @@ Nếu chưa có credentials, nút Google không hiện ở trang đăng nhập. 
 
 Chạy `npm run release:check -- --require-oauth` để kiểm tra cấu hình và redirect khởi tạo của Google. Lệnh không thay thế đăng nhập thật, không xác nhận secret còn hiệu lực ở bước đổi authorization code và không chứng minh consent của tổ chức đã được cấp.
 
+## Xử lý sự cố
+
+- Màn hình đồng ý OAuth trong Google Cloud Console phải ở trạng thái "In production", hoặc email đăng nhập nằm trong Test users.
+- Chỉ đăng nhập từ tên miền khớp `GOOGLE_OAUTH_REDIRECT_URI`. URL preview hoặc URL deployment không dùng chung cookie nên callback bị từ chối.
+- Giới hạn `OAUTH_RATE_LIMIT_PER_MINUTE` (mặc định 30) tính riêng cho từng bước và từng địa chỉ IP.
+- Vé đăng nhập sống 60 giây và chỉ dùng được ở trình duyệt đã đăng nhập Google.
+
 ## Logo
 
 Logo được lưu cục bộ từ tài nguyên chính thức, không cần truy cập dịch vụ ngoài khi render:

@@ -1,0 +1,8 @@
+/* Phone and tablet: controls are at least 44px tall so they can be tapped reliably. */
+@media (max-width: 900px) {
+  .app-frame .button,
+  .app-frame select,
+  .app-frame input:not([type="checkbox"]):not([type="radio"]),
+  .app-frame button.icon-button { min-height: 44px; }
+  .app-frame button.icon-button { min-width: 44px; }
+}

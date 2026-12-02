@@ -15,9 +15,7 @@ import { lazy, Suspense } from "react";
 import {
   EmptyState,
   ErrorState,
-  formatRelative,
   LoadingState,
-  PageHeader,
   PriorityBadge,
   StatusBadge
 } from "../components/ui";
@@ -28,6 +26,7 @@ import { OperationsProgress } from "../components/OperationsProgress";
 import { RecommendationPanel } from "../components/RecommendationPanel";
 import { AiHiddenNotice } from "../components/AiHiddenNotice";
 import { UnitWorkSummary } from "../components/UnitWorkSummary";
+import { dueInfo } from "../utils/due";
 
 const DashboardCharts = lazy(async () => ({ default: (await import("../components/DashboardCharts")).DashboardCharts }));
 
@@ -165,19 +164,38 @@ export function OverviewPage() {
   // for any staff member whose request queue is empty.
   const housekeeping = /buồng phòng|housekeeping/i.test(user?.team || "");
   const showUnitWork = Boolean(user && (housekeeping || data.metrics.open === 0));
+  const hour = new Date().getHours();
+  const greeting = hour < 11 ? text("Chào buổi sáng", "Good morning") : hour < 14 ? text("Chào buổi trưa", "Good afternoon")
+    : hour < 18 ? text("Chào buổi chiều", "Good afternoon") : text("Chào buổi tối", "Good evening");
+  const givenName = user?.name.trim().split(/\s+/).at(-1) || "";
+  const briefing = [
+    { count: data.metrics.atRisk, to: "/cases?queue=at_risk", label: text("có nguy cơ trễ hạn", "at risk of missing the deadline") },
+    { count: statusCount("new"), to: "/cases?status=new", label: text("chờ tiếp nhận", "awaiting triage") },
+    { count: statusCount("waiting"), to: "/cases?status=waiting", label: text("chờ phản hồi", "waiting for a reply") },
+  ].filter(item => item.count > 0);
 
   return (
     <div className="page-stack operations-overview">
-      <PageHeader
-        title={text("Tổng quan", "Overview")}
-        description={new Intl.DateTimeFormat(locale === "vi" ? "vi-VN" : "en-GB", { dateStyle: "full" }).format(new Date())}
-        actions={
-          <Link to="/cases/new" className="button button-primary">
-            <Plus size={17} />
-            {text("Tạo yêu cầu", "New request")}
-          </Link>
-        }
-      />
+      <header className="overview-hero">
+        <div className="overview-hero-copy">
+          <p className="overview-date">{new Intl.DateTimeFormat(locale === "vi" ? "vi-VN" : "en-GB", { dateStyle: "full" }).format(new Date())}</p>
+          <h1>{text("Tổng quan", "Overview")}</h1>
+          <p className="overview-brief">
+            {greeting}{givenName ? `, ${givenName}` : ""}.{" "}
+            {briefing.length ? <>
+              {text("Hôm nay có", "Today there are")}{" "}
+              {briefing.map((item, index) => <span key={item.to}>
+                {index > 0 ? (index === briefing.length - 1 ? text(" và ", " and ") : ", ") : ""}
+                <Link to={item.to}><b>{item.count}</b> {text("hồ sơ", item.count === 1 ? "case" : "cases")} {item.label}</Link>
+              </span>)}.
+            </> : text("Không có hồ sơ nào cần xử lý gấp.", "Nothing needs urgent attention.")}
+          </p>
+        </div>
+        <Link to="/cases/new" className="button button-primary">
+          <Plus size={17} />
+          {text("Tạo yêu cầu", "New request")}
+        </Link>
+      </header>
 
       {showUnitWork && housekeeping ? <UnitWorkSummary /> : null}
       <section className="metric-grid" aria-label={text("Chỉ số tổng quan", "Overview metrics")}>
@@ -231,12 +249,13 @@ export function OverviewPage() {
                   <th>{text("Người yêu cầu", "Requester")}</th>
                   <th>{text("Trạng thái", "Status")}</th>
                   <th>{text("Ưu tiên", "Priority")}</th>
-                  <th>{text("Cập nhật", "Updated")}</th>
+                  <th>{text("Hạn xử lý", "Due")}</th>
                 </tr>
               </thead>
               <tbody>
                 {priorityCases.map((item) => {
                   const location = [item.propertyCode, item.unitCode].filter(Boolean).join(" · ");
+                  const due = dueInfo(item, locale, text);
                   return (
                     <tr key={item._id}>
                       <td><Link to={`/cases/${item._id}`} className="case-link">{item.code}</Link></td>
@@ -252,7 +271,7 @@ export function OverviewPage() {
                       <td>{item.requesterName}</td>
                       <td><StatusBadge status={item.status} /></td>
                       <td><PriorityBadge priority={item.priority} /></td>
-                      <td>{formatRelative(item.updatedAt)}</td>
+                      <td>{due ? <span className={`due-cell due-${due.tone}`}><b>{due.label}</b>{due.detail ? <small>{due.detail}</small> : null}</span> : "—"}</td>
                     </tr>
                   );
                 })}

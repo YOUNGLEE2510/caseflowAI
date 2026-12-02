@@ -75,7 +75,7 @@ services:
       context: .
       dockerfile: Dockerfile.ai
     environment:
-      CLASSIFIER_VARIANT: word
+      CLASSIFIER_VARIANT: hybrid
       DOMAIN_PROFILE: ${DOMAIN_PROFILE:-rental}
       MODEL_REGISTRY_DIR: /app/model-store/registry/${DOMAIN_PROFILE:-rental}
       AI_INTERNAL_TOKEN: ${AI_INTERNAL_TOKEN:?Run npm run docker:up to generate internal credentials}

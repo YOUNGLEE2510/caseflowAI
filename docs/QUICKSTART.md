@@ -8,7 +8,7 @@ Yêu cầu Node.js 22+, Python 3.11+ và npm.
 
 ```powershell
 npm install
-python -m pip install -r apps/ai/requirements.txt
+python -m pip install -r apps/ai/requirements-research.txt
 if (-not (Test-Path apps/api/.env)) { Copy-Item apps/api/.env.example apps/api/.env }
 ```
 
@@ -52,7 +52,7 @@ npm run test:e2e
 
 `npm run test:e2e` tự dựng MongoDB tạm, API và web server; không chạy `seed:force` với cơ sở dữ liệu đang dùng. `evaluate:ai` và `evaluate:retrieval` dùng fixture mẫu để kiểm thử tính tái lập của pipeline, không phải kết quả chất lượng triển khai thực tế.
 
-Với bản Docker đã cấu hình Atlas/Cloudinary, chạy `npm run release:check -- --smtp` trước buổi trình bày. Có thể kiểm thử snapshot metadata hiện tại bằng `npm run docker:verify-snapshot -- --live`; thao tác đọc Atlas rồi khôi phục vào Mongo tạm, không ghi đè dữ liệu thật. Cloudinary và consent OAuth thật được kiểm tra riêng theo [DEPLOYMENT.md](DEPLOYMENT.md) và [OAUTH_SETUP.md](OAUTH_SETUP.md).
+Với bản Docker đã cấu hình Atlas/Cloudinary, chạy `npm run release:check -- --smtp` trước buổi trình bày. Có thể kiểm thử snapshot metadata hiện tại bằng `npm run docker:verify-snapshot -- --live`; thao tác đọc Atlas rồi khôi phục vào Mongo tạm, không ghi đè dữ liệu thật. Cloudinary và consent OAuth thật được kiểm tra riêng theo [DEPLOYMENT.md](archive/DEPLOYMENT.md) và [OAUTH_SETUP.md](OAUTH_SETUP.md).
 
 ## 5. Thử luồng sự cố chung cho căn hộ
 

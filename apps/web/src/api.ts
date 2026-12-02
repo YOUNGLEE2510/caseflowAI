@@ -8,6 +8,10 @@ const LOGGED_OUT_KEY = "caseflow_logged_out";
 // A browser with no marker yet (first visit, or signed in before the marker existed) is asked
 // once; after a 401 it is "0", so later visits to /login do not log a red 401 again.
 const SESSION_HINT_KEY = "caseflow_session_hint";
+// Set while a refresh is in flight. If the page is left before the answer arrives, the next page sees it
+// and waits: sending the old cookie again would be rejected as token reuse and sign the user out.
+const REFRESH_PENDING_KEY = "caseflow_refresh_pending";
+const REFRESH_SETTLE_MS = 1500;
 let sessionGeneration = 0;
 let refreshing: Promise<boolean> | null = null;
 let lastRenewal: { from: string | null; to: string } | null = null;
@@ -42,9 +46,15 @@ export async function restoreSession(): Promise<boolean> {
   const generation = sessionGeneration;
   const previousToken = getToken();
   const renew = async () => {
+    // We hold the lock, so a leftover mark belongs to a page that went away mid-refresh.
+    const wait = Number(localStorage.getItem(REFRESH_PENDING_KEY)) + REFRESH_SETTLE_MS - Date.now();
+    if (wait > 0 && wait <= REFRESH_SETTLE_MS) await new Promise(resolve => setTimeout(resolve, wait));
+    localStorage.setItem(REFRESH_PENDING_KEY, String(Date.now()));
+    // keepalive lets the request finish, and the new cookie be stored, even if the page is left.
     const response = await fetch(apiUrl("/auth/refresh"), {
-      method: "POST", credentials: "include", signal: AbortSignal.timeout(30000)
+      method: "POST", credentials: "include", keepalive: true, signal: AbortSignal.timeout(30000)
     });
+    localStorage.removeItem(REFRESH_PENDING_KEY);
     if (response.status === 401) { localStorage.setItem(SESSION_HINT_KEY, "0"); return false; }
     if (!response.ok) throw new Error(getStoredLocale() === "en" ? "Unable to renew session." : "Không thể gia hạn phiên đăng nhập.");
     const data = await response.json();
