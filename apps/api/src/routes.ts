@@ -18,6 +18,7 @@ import { systemRouter } from "./routes/system.js";
 import { recommendationsRouter } from "./routes/recommendations.js";
 import { authenticatedRateLimit } from "./middleware/userRateLimit.js";
 import { publicIntakeRouter } from "./routes/publicIntake.js";
+import { pushRouter } from "./routes/push.js";
 
 export const apiRouter = Router();
 
@@ -53,6 +54,7 @@ apiRouter.use(caseActionsRouter);
 apiRouter.use(caseMergeRouter);
 apiRouter.use(knowledgeRouter);
 apiRouter.use(profileRouter);
+apiRouter.use(pushRouter);
 apiRouter.use(mfaRouter);
 apiRouter.use(adminRouter);
 apiRouter.use("/notifications", notificationRouter);
