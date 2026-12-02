@@ -15,6 +15,8 @@ import { logAudit } from "../services/helpers.js";
 import { addBusinessHours, organizationCalendar } from "../services/workingHours.js";
 import { normalizePhone, parseQrToken, verifyQrSignature } from "../services/qrIntake.js";
 import { processCaseTriage } from "../jobs/caseTriage.js";
+import { suggestPriority } from "../services/prioritySuggestion.js";
+import { pushUrgentCase } from "../services/push.js";
 
 export const publicIntakeRouter = Router();
 const CATEGORIES = ["water", "electrical", "internet", "appliances", "access_security", "general_support"] as const;
@@ -154,6 +156,9 @@ publicIntakeRouter.post("/public/qr/:token/reports", async (req, res) => {
   await logAudit({ organizationId: String(organizationId), actorId: String(requesterId), actorName: "Mã QR căn hộ", actorRole: "requester",
     action: "case.qr_intake", resource: "case", resourceId: String(record._id),
     changes: { unitCode: unit.code, propertyCode: unit.propertyCode, reporter: createHash("sha256").update(input.phone).digest("hex").slice(0, 12) } }, req);
+  if (suggestPriority({ text: input.description, category: classification.label }).priority === "urgent") await pushUrgentCase({
+    organizationId: String(organizationId), caseId: String(record._id), code: record.code, team: service.team, suggested: true, viaQr: true
+  });
   res.status(201).json({ code: record.code, duplicate: false,
     message: "Ban quản lý sẽ gọi lại số điện thoại bạn cung cấp để xác nhận trước khi cử kỹ thuật lên căn." });
 });

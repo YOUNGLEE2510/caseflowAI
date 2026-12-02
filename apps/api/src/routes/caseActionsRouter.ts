@@ -8,6 +8,7 @@ import { HttpError } from "../middleware/error.js";
 import { validateObjectId } from "../middleware/validateId.js";
 import { CaseRecord, Organization, ServiceDefinition, User } from "../models.js";
 import { auditFromReq, logAudit, notify, notifyMany } from "../services/helpers.js";
+import { pushUrgentCase } from "../services/push.js";
 import { updateSlaPause } from "../services/slaPause.js";
 import { enqueueEmail } from "../services/emailOutbox.js";
 import { emailCaseResolved } from "../services/emailService.js";
@@ -111,6 +112,7 @@ caseActionsRouter.patch(
     const record = await CaseRecord.findOne({ _id: req.params.id, ...caseScope(req.auth!) });
     if (!record) throw new HttpError(404, "Không tìm thấy hồ sơ.");
     const previousStatus = record.status;
+    const previousPriority = record.priority;
     if (record.mergedIntoId) throw new HttpError(409, "Hồ sơ đã gộp. Vui lòng thao tác trên hồ sơ chính.");
     if (req.auth!.role === "agent" && record.assigneeId && String(record.assigneeId) !== req.auth!.id) {
       throw new HttpError(403, "Chỉ người phụ trách hoặc quản lý được đổi trạng thái hồ sơ đã phân công.");
@@ -273,6 +275,10 @@ caseActionsRouter.patch(
         actionUrl: `/cases/${record._id}`
       });
     }
+
+    if (input.priority === "urgent" && previousPriority !== "urgent") await pushUrgentCase({
+      organizationId: req.auth!.organizationId, caseId: String(record._id), code: record.code, team: record.team, actorId: req.auth!.id
+    });
 
     if (input.status === "resolved" && String(record.requesterId) !== req.auth!.id) {
       await notify({

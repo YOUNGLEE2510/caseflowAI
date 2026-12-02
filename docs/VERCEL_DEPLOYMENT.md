@@ -60,3 +60,7 @@ Nếu `MFA_ENCRYPTION_KEY` trước đây vắng mặt, ứng dụng local dùng
 - [Express](https://vercel.com/docs/frameworks/backend/express)
 - [FastAPI](https://vercel.com/docs/frameworks/backend/fastapi)
 - [Functions limitations](https://vercel.com/docs/functions/limitations)
+
+## Thông báo đẩy
+
+Tùy chọn, bật bằng năm biến `FIREBASE_*`. Cách tạo dự án Firebase và đặt biến: [PUSH_NOTIFICATIONS.md](PUSH_NOTIFICATIONS.md).

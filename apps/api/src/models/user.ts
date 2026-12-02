@@ -37,6 +37,8 @@ const userSchema = new Schema(
     lastLoginAt: { type: Date, default: null },
     tokenVersion: { type: Number, default: 0 },
     mustChangePassword: { type: Boolean, default: false },
+    // Browser push registrations; each is only used while the sign-in session that created it is valid.
+    pushDevices: { type: [{ _id: false, token: String, sessionId: String, createdAt: Date }], select: false, default: undefined },
     mfaEnabled: { type: Boolean, default: false },
     mfaSecret: { type: String, select: false },
     mfaPendingSecret: { type: String, select: false },
@@ -58,6 +60,7 @@ userSchema.index(
   { unique: true, partialFilterExpression: { googleSubject: { $type: "string" } } }
 );
 userSchema.index({ organizationId: 1, role: 1, team: 1, active: 1 });
+userSchema.index({ "pushDevices.token": 1 }, { sparse: true });
 userSchema.index({ organizationId: 1, studyCode: 1 }, { unique: true, partialFilterExpression: { studyCode: { $type: "string" } } });
 userSchema.index({ organizationId: 1, microsoftTenantId: 1, microsoftObjectId: 1 }, {
   unique: true,

@@ -23,6 +23,8 @@ import {
 } from "lucide-react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { CommandPalette } from "./CommandPalette";
+import { PushToggle } from "./PushToggle";
+import { syncPush } from "../push";
 import { api } from "../api";
 import { useAuth } from "../auth";
 import { useLocale } from "../i18n";
@@ -210,6 +212,12 @@ export function AppShell() {
     document.addEventListener("visibilitychange", refresh);
     return () => { window.clearInterval(interval); document.removeEventListener("visibilitychange", refresh); };
   }, [loadNotifications, user?.id, securityLocked]);
+
+  useEffect(() => {
+    if (securityLocked || !user?.id || user.role === "requester") return;
+    // A failed refresh only means no alerts until the switch in the popover is used again.
+    void syncPush(user.id).catch(() => undefined);
+  }, [user?.id, user?.role, securityLocked]);
 
   useEffect(() => {
     function closeOnOutsideClick(event: MouseEvent) {
@@ -451,6 +459,7 @@ export function AppShell() {
                       </button>
                     ))}
                   </div>
+                  {user && user.role !== "requester" && !securityLocked ? <PushToggle userId={user.id} /> : null}
                 </section>
               ) : null}
             </div>

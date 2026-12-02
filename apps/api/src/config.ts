@@ -33,6 +33,12 @@ const envSchema = z.object({
   CLOUDINARY_CLOUD_NAME: z.preprocess(value => value === "" ? undefined : value, z.string().regex(/^[a-zA-Z0-9_-]+$/).optional()),
   CLOUDINARY_API_KEY: z.string().optional(),
   CLOUDINARY_API_SECRET: z.string().optional(),
+  // Web push (Firebase Cloud Messaging). Off unless all five are set. Only the service account is a secret.
+  FIREBASE_SERVICE_ACCOUNT: z.string().trim().default(""),
+  FIREBASE_WEB_API_KEY: z.string().trim().default(""),
+  FIREBASE_APP_ID: z.string().trim().default(""),
+  FIREBASE_MESSAGING_SENDER_ID: z.string().trim().default(""),
+  FIREBASE_VAPID_KEY: z.string().trim().default(""),
   S3_ENDPOINT: z.string().url().optional(),
   S3_REGION: z.string().default("us-east-1"),
   S3_BUCKET: z.string().default("caseflow-files"),

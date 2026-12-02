@@ -4,6 +4,7 @@ import { recordStudyOpen } from "../services/studyHandling.js";
 import { config } from "../config.js";
 import { processCaseTriage } from "../jobs/caseTriage.js";
 import { suggestPriority } from "../services/prioritySuggestion.js";
+import { pushUrgentCase } from "../services/push.js";
 import { publicUser, type PublicUserSource } from "../services/publicUser.js";
 import { createHash, randomUUID } from "node:crypto";
 import mongoose from "mongoose";
@@ -383,6 +384,11 @@ casesRouter.post("/cases", (_req, _res, next) => withAiBudget(config.CASE_TRIAGE
       actionUrl: `/cases/${record._id}`
     }
   );
+  const ruledUrgent = suggestPriority({ text: `${title}. ${input.description}`, category: classification.label, relatedOpenCases: similar.length }).priority === "urgent";
+  if (input.priority === "urgent" || ruledUrgent) await pushUrgentCase({
+    organizationId: req.auth!.organizationId, caseId: String(record._id), code: record.code, team: service.team,
+    actorId: req.auth!.id, suggested: input.priority !== "urgent"
+  });
 
   res.status(201).json({ case: presentCase(record, req.auth!), similar: isAiHidden(req.auth) ? [] : similar });
 });

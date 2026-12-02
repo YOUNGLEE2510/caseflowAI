@@ -2,6 +2,7 @@ import type { Request } from "express";
 import { config } from "../config.js";
 import { AuditLog, Notification, CaseRecord } from "../models.js";
 import type { UserRole } from "../models.js";
+import { queuePush } from "./push.js";
 
 /* ── Audit Log Helper ── */
 
@@ -57,8 +58,12 @@ export async function notify(params: NotifyParams) {
     const event = record?.deliveryEvents?.at(-1);
     if (event) {
       const deliveryKey = `${params.organizationId}:${event._id}:${params.userId}:${params.type}`;
-      await Notification.updateOne({ deliveryKey }, { $setOnInsert: { ...params, deliveryKey } }, { upsert: true });
+      const result = await Notification.updateOne({ deliveryKey }, { $setOnInsert: { ...params, deliveryKey } }, { upsert: true });
+      if (!result.upsertedCount) return;
     } else await Notification.create(params);
+    // A new assignment also reaches the assignee's phone or desktop; the title holds only the case code.
+    if (params.type === "case_assigned") queuePush(params.organizationId, [params.userId],
+      { title: params.title, body: "Mở CaseFlow để xem chi tiết.", url: params.actionUrl || "/cases" });
   } catch (error) {
     console.error("Notification create failed:", error);
   }
