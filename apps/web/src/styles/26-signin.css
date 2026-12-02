@@ -252,6 +252,41 @@
   .signin-step-body { grid-template-columns: minmax(0, 1fr); }
 }
 
+/*
+ * Laptop viewports (a 1080p screen at 125% leaves about 690px): the whole form, including
+ * Google sign-in, fits without a page scrollbar. The tools sit in the corner beside the heading.
+ */
+@media (max-height: 820px) and (min-width: 901px) {
+  .signin-main { padding-top: clamp(18px, 3.4vh, 40px); padding-bottom: 10px; }
+  .signin-heading { margin-bottom: 14px; }
+  .signin-heading h1 { margin-bottom: 4px; font-size: 28px; }
+  .signin .signin-panel .form-stack { gap: 10px; }
+  .signin .signin-panel .field { gap: 5px; }
+  .signin .signin-panel .field input,
+  .signin .signin-panel .field select,
+  .signin .signin-panel .password-field { min-height: 42px; }
+  .signin .signin-panel .password-field input { min-height: 40px; }
+  .signin .signin-panel .login-button { min-height: 44px; }
+  .signin .signin-panel .login-provider-separator { margin: 12px 0 10px; }
+  .signin .signin-panel .login-google { min-height: 42px; margin-top: 0; }
+  .signin-note { margin-top: 12px; padding-top: 10px; font-size: 12.5px; line-height: 1.45; }
+  .signin-footer { padding-top: 8px; }
+  .signin-story { gap: clamp(14px, 3vh, 28px); padding-block: clamp(18px, 3.4vh, 32px); }
+  .signin-lede h2 { font-size: clamp(28px, min(3.1vw, 5.8vh), 44px); }
+  .signin-steps li { padding-block: clamp(7px, 1.3vh, 11px); }
+}
+
+/* Short windows: drop the copyright line, then the note, before letting the page scroll. */
+@media (max-height: 660px) and (min-width: 901px) {
+  .signin-footer { display: none; }
+}
+
+@media (max-height: 620px) and (min-width: 901px) {
+  .signin-note,
+  .signin-principle { display: none; }
+  .signin-step-body small { display: none; }
+}
+
 /* Tablet and phone: the form comes first; the story collapses to the logo. */
 @media (max-width: 900px) {
   .signin { grid-template-columns: minmax(0, 1fr); }
