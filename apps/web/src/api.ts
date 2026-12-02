@@ -51,10 +51,14 @@ export async function restoreSession(): Promise<boolean> {
     if (wait > 0 && wait <= REFRESH_SETTLE_MS) await new Promise(resolve => setTimeout(resolve, wait));
     localStorage.setItem(REFRESH_PENDING_KEY, String(Date.now()));
     // keepalive lets the request finish, and the new cookie be stored, even if the page is left.
-    const response = await fetch(apiUrl("/auth/refresh"), {
-      method: "POST", credentials: "include", keepalive: true, signal: AbortSignal.timeout(30000)
-    });
-    localStorage.removeItem(REFRESH_PENDING_KEY);
+    let response: Response;
+    try {
+      response = await fetch(apiUrl("/auth/refresh"), {
+        method: "POST", credentials: "include", keepalive: true, signal: AbortSignal.timeout(30000)
+      });
+    } finally {
+      localStorage.removeItem(REFRESH_PENDING_KEY);
+    }
     if (response.status === 401) { localStorage.setItem(SESSION_HINT_KEY, "0"); return false; }
     if (!response.ok) throw new Error(getStoredLocale() === "en" ? "Unable to renew session." : "Không thể gia hạn phiên đăng nhập.");
     const data = await response.json();

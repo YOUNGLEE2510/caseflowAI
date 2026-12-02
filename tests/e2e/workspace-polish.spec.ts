@@ -105,9 +105,20 @@ test("cancelled create has no side effects and confirmation supports keyboard", 
 });
 
 test("failed attachment upload retains file for retry and successful retry survives reload", async ({ page }) => {
+  const session = await page.request.post("/api/auth/login", { data: {
+    organizationSlug: "caseflow-rental-local", email: "nguyen.anh@cudan.canho.local", password: "Canho123!",
+  } });
+  expect(session.ok()).toBeTruthy();
+  const created = await page.request.post("/api/cases", {
+    headers: { Authorization: `Bearer ${(await session.json()).token}` },
+    data: { title: "Kiểm tra thử lại tệp đính kèm", description: "Tay nắm cửa phòng ngủ cần được kiểm tra.",
+      propertyCode: "TOWER-A", unitCode: "A301" },
+  });
+  expect(created.ok()).toBeTruthy();
+  const caseId = (await created.json()).case._id;
+  await page.context().clearCookies();
   await login(page, "nguyen.anh@cudan.canho.local");
-  await page.goto("/cases");
-  await page.locator(".case-link").first().click();
+  await page.goto(`/cases/${caseId}`);
   const endpoint = "**/api/cases/*/attachments";
   await page.route(endpoint, route => route.request().method() === "POST" ? route.fulfill({ status: 503, json: { message: "Temporary storage failure" } }) : route.continue());
   await page.locator('input[type="file"]').setInputFiles({ name: "retry.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\nRetry test\n%%EOF") });

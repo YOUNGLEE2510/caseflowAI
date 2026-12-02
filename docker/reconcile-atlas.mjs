@@ -12,7 +12,7 @@ const env = dotenv.parse(readFileSync(resolve(root, ".env.docker")));
 const dockerPath = resolve(process.env.LOCALAPPDATA || "", "Programs/DockerDesktop/resources/bin/docker.exe");
 const docker = existsSync(dockerPath) ? dockerPath : "docker";
 const collections = ["organizations", "users", "servicedefinitions", "caserecords", "attachments", "knowledgearticles", "incidents", "auditlogs", "notifications"];
-const extract = `const {MongoClient,BSON}=require('mongodb');(async()=>{if(process.env.MONGODB_URI.startsWith('mongodb+srv://'))throw new Error('Source already uses Atlas');const c=new MongoClient(process.env.MONGODB_URI);try{await c.connect();const db=c.db(process.env.MONGODB_DB);const data={};for(const name of ${JSON.stringify(collections)})data[name]=await db.collection(name).find({}).toArray();process.stdout.write(BSON.EJSON.stringify(data,{relaxed:false}));}finally{await c.close()}})().catch(()=>process.exit(1));`;
+const extract = `const {MongoClient,BSON}=require('mongodb');(async()=>{if(process.env.MONGODB_URI.startsWith('mongodb+srv://'))throw new Error('Source already uses Atlas');const c=new MongoClient(process.env.MONGODB_URI);try{await c.connect();const db=c.db(process.env.MONGODB_DB);const data={};for(const {name} of await db.listCollections({type:'collection'},{nameOnly:true}).toArray()){if(!name.startsWith('system.'))data[name]=await db.collection(name).find({}).toArray();}process.stdout.write(BSON.EJSON.stringify(data,{relaxed:false}));}finally{await c.close()}})().catch(()=>process.exit(1));`;
 const sourceProcess = spawnSync(docker, ["compose", "--env-file", ".env.docker", "exec", "-T", "api", "node", "-e", extract], { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 if (sourceProcess.status !== 0) throw new Error("Cannot read the existing API database; source must remain available.");
 const source = BSON.EJSON.parse(sourceProcess.stdout, { relaxed: true });
@@ -21,9 +21,15 @@ try {
   await client.connect();
   const db = client.db(env.MONGODB_DB || "caseflow_ai");
   const target = {};
-  for (const name of collections) target[name] = await db.collection(name).find({}).toArray();
+  const targetCollections = await db.listCollections({ type: "collection" }, { nameOnly: true }).toArray();
+  const inventoryCollections = [...new Set([...collections, ...Object.keys(source),
+    ...targetCollections.map(item => item.name).filter(name => !name.startsWith("system."))])];
+  for (const name of inventoryCollections) {
+    source[name] ||= [];
+    target[name] = await db.collection(name).find({}).toArray();
+  }
   const report = {};
-  for (const name of collections) {
+  for (const name of inventoryCollections) {
     const sourceIds = new Set(source[name].map(row => String(row._id)));
     report[name] = { source: source[name].length, target: target[name].length, sameIds: target[name].filter(row => sourceIds.has(String(row._id))).length };
   }

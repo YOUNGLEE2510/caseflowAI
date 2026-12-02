@@ -60,8 +60,9 @@ dashboardRouter.get("/dashboard", async (req, res) => {
           { $sort: { open: -1 } }
         ])
       : Promise.resolve([]),
-    CaseRecord.find(scope).sort({ updatedAt: -1 }).limit(8).lean(),
+    CaseRecord.find(scope).select("-deliveryEvents").sort({ updatedAt: -1 }).limit(8).lean(),
     CaseRecord.find(riskScope)
+      .select("-deliveryEvents")
       .sort(aiHidden ? { dueAt: 1 } : { "ai.riskScore": -1, dueAt: 1 })
       .limit(8)
       .lean(),
