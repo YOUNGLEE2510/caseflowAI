@@ -47,10 +47,7 @@ export function CasesPage() {
   const priority = user?.role === "requester" ? "all" : searchParams.get("priority") || "all";
   const search = searchParams.get("search") || "";
   const page = searchParams.get("page") || "1";
-  // Team leads opening the plain queue start on their own team's work; any search or filter link
-  // (and the operations head and admins) start on everything.
-  const plainQueue = ![...searchParams.keys()].some(key => key !== "page");
-  const defaultQueue = user?.role === "manager" && user.team && !user.personnelManager && plainQueue ? "team" : "all";
+  const defaultQueue = "all";
   const queue = user?.role === "requester" ? "all" : searchParams.get("queue") || defaultQueue;
   const propertyCode = searchParams.get("propertyCode") || "";
   const unitCode = propertyCode ? searchParams.get("unitCode") || "" : "";
@@ -83,8 +80,7 @@ export function CasesPage() {
 
   function updateFilter(key: string, value: string) {
     const next = new URLSearchParams(searchParams);
-    // The queue keeps an explicit "all": for team leads an absent queue means "my team".
-    if (value && (value !== "all" || (key === "queue" && defaultQueue !== "all"))) next.set(key, value);
+    if (value && value !== "all") next.set(key, value);
     else next.delete(key);
     if (key !== "page") next.delete("page");
     setSearchParams(next);

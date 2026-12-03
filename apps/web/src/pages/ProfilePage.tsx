@@ -31,8 +31,8 @@ const roleLabels: Record<string, { vi: string; en: string }> = {
   requester: { vi: "Người yêu cầu", en: "Requester" },
   agent: { vi: "Nhân viên xử lý", en: "Agent" },
   manager: { vi: "Quản lý", en: "Manager" },
-  org_admin: { vi: "Quản trị tổ chức", en: "Organization Admin" },
-  platform_admin: { vi: "Quản trị nền tảng", en: "Platform Admin" }
+  org_admin: { vi: "Quản lý", en: "Manager" },
+  platform_admin: { vi: "Quản lý", en: "Manager" }
 };
 
 export function ProfilePage() {

@@ -9,7 +9,7 @@ import { publicUser, type PublicUserSource } from "../services/publicUser.js";
 import { createHash, randomUUID } from "node:crypto";
 import mongoose from "mongoose";
 import { z } from "zod";
-import { requireRoles } from "../middleware/auth.js";
+import { requireRoles, isAdmin } from "../middleware/auth.js";
 import { HttpError } from "../middleware/error.js";
 import { validateObjectId } from "../middleware/validateId.js";
 import {
@@ -442,7 +442,7 @@ casesRouter.use(rentalRouter);
 /* ── Services (read) ── */
 
 casesRouter.get("/services", async (req, res) => {
-  const includeInactive = ["org_admin", "platform_admin"].includes(req.auth!.role) && req.query.includeInactive === "true";
+  const includeInactive = isAdmin(req.auth) && req.query.includeInactive === "true";
   const services = await ServiceDefinition.find({
     organizationId: req.auth!.organizationId,
     ...(includeInactive ? {} : { active: true })
@@ -458,7 +458,7 @@ casesRouter.get(
   "/users",
   requireRoles("agent", "manager", "org_admin", "platform_admin"),
   async (req, res) => {
-    const includeInactive = ["org_admin", "platform_admin"].includes(req.auth!.role) && req.query.includeInactive === "true";
+    const includeInactive = isAdmin(req.auth) && req.query.includeInactive === "true";
     // Optional role filter, so pages that only need agents do not download every resident.
     const role = z.enum(USER_ROLES).optional().parse(req.query.role);
     const users = await User.find({ organizationId: req.auth!.organizationId, ...(includeInactive ? {} : { active: true }),
@@ -468,7 +468,7 @@ casesRouter.get(
       .lean<PublicUserSource[]>();
     // Study assignment (participant code, AI condition) is for the facilitating admin only: peers
     // must not be able to link a colleague's identity to a pseudonymous code or condition.
-    const seesStudy = ["org_admin", "platform_admin"].includes(req.auth!.role);
+    const seesStudy = isAdmin(req.auth);
     res.json({ users: users.map((user) => {
       const value = publicUser(user);
       if (seesStudy || value.id === req.auth!.id) return value;

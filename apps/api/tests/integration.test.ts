@@ -361,13 +361,11 @@ describe("personnel boundaries and leave workflow", () => {
     expect((await request(`/system/jobs/${record._id}/retry`, admin, "POST", { kind: "triage" })).status).toBe(200);
     expect((await request(`/system/jobs/${record._id}/retry`, admin, "POST", { kind: "triage" })).status).toBe(409);
   });
-  it("lets delegated HR manage personnel without provisioning accounts or escalating access", async () => {
+  it("no longer grants personnel rights through the former delegation flag", async () => {
     await models.User.updateOne({ _id: agent._id }, { $set: { personnelManager: true } });
-    expect((await request(`/personnel/${admin._id}`, agent, "PATCH", { title: "Updated job title" })).status).toBe(200);
+    expect((await request(`/personnel/${admin._id}`, agent, "PATCH", { title: "Updated job title" })).status).toBe(403);
     expect((await request("/users", agent, "POST", { name: "Forbidden" })).status).toBe(403);
-    expect((await request(`/users/${agent._id}`, agent, "PATCH", { role: "org_admin" })).status).toBe(403);
-    expect((await request(`/personnel/${outsider._id}`, agent, "PATCH", { title: "Forbidden" })).status).toBe(404);
-    expect((await request(`/personnel/${agent._id}`, agent, "PATCH", { personnelManager: true })).status).toBe(400);
+    expect((await request(`/users/${agent._id}`, agent, "PATCH", { role: "manager" })).status).toBe(403);
   });
   it("does not expose future or expired published versions to requesters", async () => {
     for (const expired of [false, true]) {
@@ -405,10 +403,10 @@ describe("personnel boundaries and leave workflow", () => {
     expect(pending.status).toBe(201);
     expect((await request(`/personnel/${agent._id}/leaves/${pending.body.id}`, agent, "PATCH", { status: "cancelled" })).status).toBe(200);
   });
-  it("only lets a manager change staff schedules within their own team", async () => {
+  it("lets any manager, but no agent, change staff schedules", async () => {
     const manager = await models.User.create({ organizationId: org._id, name: "Manager", email: "manager@test.local", passwordHash: "unused", role: "manager", team: "Other" });
     const schedule = { workingDays: [1, 3, 5], workStart: "09:00", workEnd: "16:00" };
-    expect((await request(`/personnel/${agent._id}/schedule`, manager, "PATCH", schedule)).status).toBe(404);
+    expect((await request(`/personnel/${agent._id}/schedule`, manager, "PATCH", schedule)).status).toBe(200);
     expect((await request(`/personnel/${agent._id}/schedule`, agent, "PATCH", schedule)).status).toBe(403);
     expect((await request(`/personnel/${agent._id}/schedule`, admin, "PATCH", schedule)).status).toBe(200);
     expect((await models.User.findById(agent._id)).workingDays).toEqual([1,3,5]);
@@ -1424,10 +1422,10 @@ describe("security audit and distributed jobs", () => {
     expect(saved.slaBreachedAt).toBeNull();
     expect(saved.dueAt.getTime()).toBeGreaterThan(Date.now());
   });
-  it("limits System to admins and the operations head, and offers team leads a My team queue", async () => {
+  it("opens System to every manager and offers a My team queue", async () => {
     const lead = await models.User.create({ organizationId: org._id, name: "IT lead", email: "it-lead@test.local", passwordHash: "unused", role: "manager", team: "IT" });
     const head = await models.User.create({ organizationId: org._id, name: "Ops head", email: "ops-head@test.local", passwordHash: "unused", role: "manager", team: "Ops", personnelManager: true });
-    expect((await request("/system/status", lead)).status).toBe(403);
+    expect((await request("/system/status", lead)).status).toBe(200);
     expect((await request("/system/status", head)).status).toBe(200);
     expect((await request("/system/status", admin)).status).toBe(200);
     const teamQueue = await request("/cases?queue=team&limit=100", lead);

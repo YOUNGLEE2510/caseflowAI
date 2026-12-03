@@ -1,3 +1,4 @@
+import { isAdmin } from "../middleware/auth.js";
 import { raw, Router } from "express";
 import { existsSync, mkdirSync } from "fs";
 import { realpath, unlink, writeFile } from "fs/promises";
@@ -279,7 +280,7 @@ attachmentRouter.get("/attachments/:id/download", async (req, res) => {
 attachmentRouter.delete("/attachments/:id", validateObjectId("id"), async (req, res) => {
   const { reason } = z.object({ reason: z.enum(["uploaded_by_mistake", "personal_data", "obsolete"]) }).strict().parse(req.body);
   const filter = { _id: req.params.id, organizationId: req.auth!.organizationId,
-    ...(!["org_admin", "platform_admin"].includes(req.auth!.role) ? { uploaderId: req.auth!.id } : {}) };
+    ...(!isAdmin(req.auth) ? { uploaderId: req.auth!.id } : {}) };
   const attachment = await Attachment.findOne(filter);
   if (!attachment || !await CaseRecord.exists({ _id: attachment.caseId, ...caseScope(req.auth!) })) throw new HttpError(404, "Không tìm thấy tệp đính kèm.");
   if (attachment.deletedAt) { res.json({ deleted: true }); return; }

@@ -226,7 +226,7 @@ export function SystemPage() {
           <h2>
             <ShieldCheck size={18} /> {text("Đánh giá phân luồng AI", "AI routing review")}
           </h2>
-          {["org_admin", "platform_admin"].includes(user?.role || "") ? <button className="button button-secondary" type="button" disabled={exporting} onClick={() => void exportTraining()}><Download size={16} />{text("Tải dữ liệu huấn luyện CSV", "Download training CSV")}</button> : null}
+          {user?.role === "manager" && !user.studyCode ? <button className="button button-secondary" type="button" disabled={exporting} onClick={() => void exportTraining()}><Download size={16} />{text("Tải dữ liệu huấn luyện CSV", "Download training CSV")}</button> : null}
           {exportError ? <ErrorState message={exportError} onRetry={exportTraining} /> : null}
           <dl className="system-counters">
             <div>

@@ -529,7 +529,7 @@ export function CaseDetailPage() {
                     >
                       <Download size={17} />
                     </button>
-                    {(attachment.uploaderId === user?.id || ["org_admin", "platform_admin"].includes(user?.role || "")) && <button type="button" className="icon-button" disabled={saving} title={text("Xóa tệp", "Delete file")} aria-label={`${text("Xóa tệp", "Delete file")}: ${attachment.originalName}`} onClick={async () => {
+                    {(attachment.uploaderId === user?.id || (user?.role === "manager" && !user.studyCode)) && <button type="button" className="icon-button" disabled={saving} title={text("Xóa tệp", "Delete file")} aria-label={`${text("Xóa tệp", "Delete file")}: ${attachment.originalName}`} onClick={async () => {
                       if (!await confirm({ title: text("Xóa vĩnh viễn tệp đính kèm?", "Permanently delete attachment?"), message: attachment.originalName })) return;
                       setSaving(true); setAttachmentError("");
                       try { await api(`/attachments/${attachment._id}`, { method: "DELETE", body: JSON.stringify({ reason: "uploaded_by_mistake" }) }); reloadAttachments(); reload(); }
