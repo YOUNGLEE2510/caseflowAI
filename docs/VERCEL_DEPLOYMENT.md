@@ -78,4 +78,4 @@ Không đặt các biến này thì hệ thống chỉ dùng bộ phân loại v
 | `LLM_USER_LIMIT_PER_MINUTE` | Mặc định 5 lượt phân tích mỗi người mỗi phút | Không |
 | `LLM_DAILY_LIMIT_PER_ORG` | Mặc định 200 lượt phân tích mỗi tổ chức mỗi ngày | Không |
 
-Mô tả gửi đi được che email, số điện thoại và số giấy tờ; tên riêng và địa chỉ viết trong câu vẫn có thể lọt. Hai hạn mức trên tính cho phân tích tiếp nhận; soạn trả lời từ kho tri thức dùng giới hạn riêng sẵn có.
+Mô tả gửi đi được che email, số điện thoại và số giấy tờ; tên riêng và địa chỉ viết trong câu vẫn có thể lọt. Hai hạn mức trên tính chung cho phân tích tiếp nhận và soạn trả lời từ kho tri thức. Nháp trả lời nằm ở khung “Gợi ý xử lý” trên hồ sơ: bấm “Lấy gợi ý”, rồi “Chấp nhận” để đưa vào ô phản hồi và sửa trước khi gửi.

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { completeJson, llmEnabled } from "./llmClient.js";
+import { reserveLlmCall } from "./llmQuota.js";
 import { redactTrainingText } from "./trainingDataset.js";
 
 type Citation = { id: string; title: string; excerpt: string; sourceLabel: string; score: number };
@@ -15,10 +16,12 @@ const answerSchema = z.object({
   sourceIds: z.array(z.string()).min(1).max(4)
 });
 
-export async function groundedAnswer(organizationId: string, query: string, retrieval: Retrieval) {
+/** `userId` charges the call to the same per-user and per-organisation limits as intake analysis. */
+export async function groundedAnswer(organizationId: string, query: string, retrieval: Retrieval, userId?: string) {
   const fallback = (reason: string) => ({ ...retrieval, generation: { mode: "retrieval", reason } });
   if (!generationEnabled(organizationId)) return fallback("disabled");
   if (!retrieval.citations.length) return fallback("no_sources");
+  if (userId && !await reserveLlmCall(organizationId, userId).catch(() => false)) return fallback("quota_exhausted");
   const sources = retrieval.citations.slice(0, 4).map((source, index) => ({
     id: `S${index + 1}`, text: redactCommonIdentifiers(source.excerpt.slice(0, 2000))
   }));
