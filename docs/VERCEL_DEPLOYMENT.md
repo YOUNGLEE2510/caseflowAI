@@ -64,3 +64,18 @@ Nếu `MFA_ENCRYPTION_KEY` trước đây vắng mặt, ứng dụng local dùng
 ## Thông báo đẩy
 
 Tùy chọn, bật bằng năm biến `FIREBASE_*`. Cách tạo dự án Firebase và đặt biến: [PUSH_NOTIFICATIONS.md](PUSH_NOTIFICATIONS.md).
+
+## Trợ lý tiếp nhận và soạn trả lời bằng mô hình ngôn ngữ (tùy chọn)
+
+Không đặt các biến này thì hệ thống chỉ dùng bộ phân loại và luật tại chỗ. API cần hỗ trợ chuẩn "chat completions" của OpenAI, qua HTTPS.
+
+| Biến | Giá trị | Bí mật |
+|---|---|---|
+| `LLM_API_KEY` | Khóa của bên cung cấp | Có |
+| `LLM_MODEL` | Tên mô hình | Không |
+| `LLM_BASE_URL` | Mặc định `https://api.openai.com/v1` | Không |
+| `LLM_ALLOWED_ORGANIZATIONS` | ID tổ chức được phép gửi dữ liệu, cách nhau bằng dấu phẩy | Không |
+| `LLM_USER_LIMIT_PER_MINUTE` | Mặc định 5 lượt phân tích mỗi người mỗi phút | Không |
+| `LLM_DAILY_LIMIT_PER_ORG` | Mặc định 200 lượt phân tích mỗi tổ chức mỗi ngày | Không |
+
+Mô tả gửi đi được che email, số điện thoại và số giấy tờ; tên riêng và địa chỉ viết trong câu vẫn có thể lọt. Hai hạn mức trên tính cho phân tích tiếp nhận; soạn trả lời từ kho tri thức dùng giới hạn riêng sẵn có.

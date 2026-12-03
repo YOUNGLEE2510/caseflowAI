@@ -20,6 +20,8 @@ const envSchema = z.object({
   LLM_API_KEY: z.string().default(""),
   LLM_MODEL: z.string().default(""),
   LLM_ALLOWED_ORGANIZATIONS: z.string().default(""),
+  LLM_USER_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).max(100).default(5),
+  LLM_DAILY_LIMIT_PER_ORG: z.coerce.number().int().min(1).max(100000).default(200),
   API_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(10).max(10000).default(100),
   OAUTH_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(5).max(10000).default(30),
   MONGODB_URI: z.string().min(1),

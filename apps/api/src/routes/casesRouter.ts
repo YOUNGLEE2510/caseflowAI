@@ -29,6 +29,7 @@ import {
 } from "../services/aiClient.js";
 import { auditFromReq, logAudit, notify, notifyMany } from "../services/helpers.js";
 import { canUseAiRouting } from "../services/routing.js";
+import { assistIntake } from "../services/intakeAssistant.js";
 import { caseScope, pageNumber, presentCase, validateStatusTransition } from "../services/casePolicy.js";
 import { addBusinessHours, organizationCalendar } from "../services/workingHours.js";
 import { searchTerms } from "../services/caseSearch.js";
@@ -51,6 +52,18 @@ function activeCaseFilter(organizationId: string) {
     organizationId,
     status: { $nin: ["resolved", "closed"] }
   };
+}
+
+/** What the assistant may choose from: this organisation's services and the assets of the stated location. */
+async function intakeOptions(auth: { id: string; organizationId: string; role: string }, propertyCode?: string, unitCode?: string) {
+  const services = await ServiceDefinition.find({ organizationId: auth.organizationId, active: true })
+    .select("key name description").sort({ sortOrder: 1 }).limit(30).lean<Array<{ key: string; name: string; description?: string }>>();
+  // A resident only gets the assets of a unit they live in.
+  const allowed = propertyCode && (auth.role !== "requester" || (unitCode && await RentalUnit.exists({
+    organizationId: auth.organizationId, propertyCode, code: unitCode, residentIds: auth.id })));
+  const assets = allowed ? await RentalAsset.find({ organizationId: auth.organizationId, propertyCode, active: true,
+    $or: [{ unitCode: "" }, { unitCode: unitCode || "" }] }).select("code name").limit(40).lean<Array<{ code: string; name: string }>>() : [];
+  return { services, assets };
 }
 
 function nextCaseCode() {
@@ -165,7 +178,8 @@ casesRouter.get("/cases", async (req, res) => {
 /* ── AI Analyze Intake (pre-submit) ── */
 
 casesRouter.post("/ai/analyze-intake", requireAiVisible(hiddenShapes.analysis), async (req, res) => {
-  const input = z.object({ text: z.string().min(12).max(5_000) }).parse(req.body);
+  const code = z.string().trim().regex(/^[a-z\d-]{1,32}$/i).transform(value => value.toUpperCase()).optional();
+  const input = z.object({ text: z.string().min(12).max(5_000), propertyCode: code, unitCode: code }).parse(req.body);
   const [classification, openCases] = await Promise.all([
     classifyText(input.text),
     CaseRecord.find({ ...activeCaseFilter(req.auth!.organizationId), ...caseScope(req.auth!) })
@@ -189,10 +203,20 @@ casesRouter.post("/ai/analyze-intake", requireAiVisible(hiddenShapes.analysis), 
     active: true
   }).lean();
 
+  const prioritySuggestion = suggestPriority({ text: input.text, category: classification.label, relatedOpenCases: similar.length });
+  const assistance = await assistIntake({
+    organizationId: req.auth!.organizationId,
+    userId: req.auth!.id,
+    text: input.text,
+    local: { serviceKey: (service as { key?: string } | null)?.key ?? null, priority: prioritySuggestion },
+    options: await intakeOptions(req.auth!, input.propertyCode, input.unitCode)
+  });
+
   res.json({
+    ...assistance,
     classification,
     similar,
-    prioritySuggestion: suggestPriority({ text: input.text, category: classification.label, relatedOpenCases: similar.length }),
+    prioritySuggestion,
     service,
     needsReview: !service || !canUseAiRouting(classification.confidence, classification.provider)
   });
