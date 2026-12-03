@@ -103,7 +103,7 @@ knowledgeRouter.post("/knowledge/search", requireAiVisible(hiddenShapes.knowledg
   const result = { ...retrieved, citations: retrieved.citations.map(citation => ({ ...citation,
     version: articles.find(article => String(article._id) === citation.id)?.version })) };
   if (input.generate && req.auth!.role !== "requester") {
-    const response = await groundedAnswer(req.auth!.organizationId, input.query, result);
+    const response = await groundedAnswer(req.auth!.organizationId, input.query, result, req.auth!.id);
     await logAudit({ ...auditFromReq(req), action: "knowledge.draft", resource: "KnowledgeArticle",
       changes: { mode: response.generation.mode, sourceIds: response.citations.map((citation) => citation.id), requestId: req.requestId } }, req);
     res.json(response);

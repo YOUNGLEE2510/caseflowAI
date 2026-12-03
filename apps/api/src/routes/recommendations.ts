@@ -146,7 +146,7 @@ recommendationsRouter.post("/recommendations", requireAiVisible(hiddenShapes.rec
   else items.push({ action: "seek_support", reason: "Chưa tìm thấy tài liệu phù hợp; cần người phụ trách xác minh, không suy diễn quy định." });
   let generationMode = "retrieval";
   if (staff && record && !["resolved", "closed"].includes(record.status) && citations.length) {
-    const draft = await groundedAnswer(auth.organizationId, text.slice(0, 5000), { ...retrieval, citations });
+    const draft = await groundedAnswer(auth.organizationId, text.slice(0, 5000), { ...retrieval, citations }, auth.id);
     generationMode = draft.generation.mode;
     if (generationMode === "generated") items.push({ action: "draft_reply", reason: "Bản nháp dựa trên trích dẫn, cần nhân viên kiểm tra trước khi gửi.", content: draft.answer });
   }
