@@ -102,6 +102,9 @@ export function CaseDetailPage() {
   const [uploading, setUploading] = useState(false);
   const [attachmentError, setAttachmentError] = useState("");
   const [actionError, setActionError] = useState("");
+  // A change that needs a written reason waits here until the reason is given.
+  const [needsReason, setNeedsReason] = useState<{ field: "waitingReason" | "priorityReason" | "closureNote"; payload: Record<string, unknown>; label: string } | null>(null);
+  const [reason, setReason] = useState("");
   const [satisfactionComment, setSatisfactionComment] = useState("");
   const canOperate = user?.role !== "requester";
   const toast = useToast();
@@ -151,12 +154,32 @@ export function CaseDetailPage() {
         body: JSON.stringify(payload)
       });
       setData(response);
+      setNeedsReason(null);
+      setReason("");
       toast.success(text("Đã lưu thay đổi.", "Changes saved."));
     } catch (requestError) {
       setActionError(requestError instanceof Error ? requestError.message : text("Không thể cập nhật hồ sơ.", "We could not update this request."));
     } finally {
       setSaving(false);
     }
+  }
+
+  function askReason(field: "waitingReason" | "priorityReason" | "closureNote", payload: Record<string, unknown>, label: string) {
+    setActionError("");
+    setReason("");
+    setNeedsReason({ field, payload, label });
+  }
+
+  function changeStatus(status: string) {
+    if (status === "waiting") askReason("waitingReason", { status }, text("Đang chờ điều gì? Người gửi sẽ thấy, đồng hồ SLA tạm dừng.", "What are you waiting for? The requester sees this and the SLA clock pauses."));
+    else if (status === "closed") askReason("closureNote", { status }, text("Ghi chú đóng thay người yêu cầu", "Why are you closing on the requester's behalf?"));
+    else { setNeedsReason(null); void updateCase({ status }); }
+  }
+
+  function changePriority(priority: string) {
+    const order = ["low", "normal", "high", "urgent"];
+    if (order.indexOf(priority) < order.indexOf(record.priority)) askReason("priorityReason", { priority }, text("Lý do hạ mức ưu tiên", "Why lower the priority?"));
+    else { setNeedsReason(null); void updateCase({ priority }); }
   }
 
   async function addComment(event: React.FormEvent) {
@@ -263,7 +286,7 @@ export function CaseDetailPage() {
   const nextStatuses = statusOptions.filter((option) => option.value !== record.status && transitions[record.status].includes(option.value));
   // Explain why the status list is short instead of silently hiding the next steps.
   const statusHint = !nextStatuses.length ? ""
-    : aiReviewPending ? text("Bấm \"Xác nhận phân luồng\" để mở các trạng thái tiếp theo.", "Confirm routing to unlock the next statuses.")
+    : aiReviewPending ? text("Bấm \"Xác nhận phân luồng\" để giao việc và mở các trạng thái tiếp theo.", "Confirm routing to assign and unlock the next statuses.")
       : !record.assigneeId && nextStatuses.some(option => ["in_progress", "resolved"].includes(option.value))
         ? text("Chọn người xử lý để chuyển sang Đang xử lý.", "Choose an assignee to move to In progress.") : "";
   const actionBar = canOperate && !record.mergedIntoId ? (
@@ -277,10 +300,10 @@ export function CaseDetailPage() {
             <select
               value={record.status}
               aria-label={text("Trạng thái", "Status")}
-              onChange={(event) => updateCase({ status: event.target.value })}
+              onChange={(event) => changeStatus(event.target.value)}
               disabled={saving}
             >
-              {statusOptions.filter((option) => option.value === record.status || (!aiReviewPending && transitions[record.status].includes(option.value) && (!["in_progress", "resolved"].includes(option.value) || Boolean(record.assigneeId)))).map((option) => (
+              {statusOptions.filter((option) => option.value === record.status || (!(option.value === "closed" && user?.role === "agent") && !aiReviewPending && transitions[record.status].includes(option.value) && (!["in_progress", "resolved"].includes(option.value) || Boolean(record.assigneeId)))).map((option) => (
                 <option key={option.value} value={option.value}>
                   {option[locale]}
                 </option>
@@ -292,7 +315,7 @@ export function CaseDetailPage() {
             <select
               value={record.priority}
               aria-label={text("Mức ưu tiên", "Priority")}
-              onChange={(event) => updateCase({ priority: event.target.value })}
+              onChange={(event) => changePriority(event.target.value)}
               disabled={saving}
             >
               {([["low", "Thấp", "Low"], ["normal", "Bình thường", "Normal"], ["high", "Cao", "High"], ["urgent", "Khẩn cấp", "Urgent"]] as const).map(([value, vi, en]) => (
@@ -321,7 +344,7 @@ export function CaseDetailPage() {
               value={record.assigneeId || ""}
               aria-label={text("Người xử lý", "Assignee")}
               onChange={(event) => updateCase({ assigneeId: event.target.value || null })}
-              disabled={saving}
+              disabled={saving || aiReviewPending}
             >
               <option value="">{text("Chưa phân công", "Unassigned")}</option>
               {agents
@@ -348,6 +371,16 @@ export function CaseDetailPage() {
           {saving ? <span className="saving-label"><span className="spinner" /> {text("Đang lưu", "Saving")}</span> : null}
           {/* Below the whole bar, so the controls stay on one row. */}
           {statusHint ? <p className="action-hint" role="note">{statusHint}</p> : null}
+          {needsReason ? <form className="reason-row" onSubmit={event => {
+            event.preventDefault();
+            if (reason.trim().length >= 5) void updateCase({ ...needsReason.payload, [needsReason.field]: reason.trim() });
+          }}>
+            <label className="field"><span>{needsReason.label}</span>
+              <input autoFocus value={reason} minLength={5} maxLength={500} required onChange={event => setReason(event.target.value)} />
+            </label>
+            <button type="submit" className="button button-primary button-small" disabled={saving || reason.trim().length < 5}>{text("Lưu thay đổi", "Save change")}</button>
+            <button type="button" className="button button-secondary button-small" onClick={() => setNeedsReason(null)}>{text("Hủy", "Cancel")}</button>
+          </form> : null}
         </section>
   ) : null;
 

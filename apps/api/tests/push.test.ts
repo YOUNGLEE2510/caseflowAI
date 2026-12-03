@@ -139,7 +139,7 @@ describe("web push", () => {
     await call("/push/devices", staff.token, "PUT", { token: deviceB });
     const record = await models.CaseRecord.create({ organizationId: org._id, code: "PUSH-01", title: "Số điện thoại riêng 0912", description: "Nội dung riêng của cư dân", serviceKey: "internet", category: "internet", requesterId: resident._id, requesterName: "Tenant", team: "IT", dueAt: new Date(Date.now() + 3600000) });
     sent.length = 0;
-    const result = await call(`/cases/${record._id}`, manager.token, "PATCH", { assigneeId: String(agent._id) });
+    const result = await call(`/cases/${record._id}`, manager.token, "PATCH", { confirmAi: true, assigneeId: String(agent._id) });
     expect(result.status).toBe(200);
     await vi.waitFor(() => expect(sent.map(item => item.token)).toContain(deviceB));
     expect(JSON.stringify(sent)).toContain("PUSH-01");
