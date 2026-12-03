@@ -80,6 +80,17 @@ Mỗi người chỉ viết 8 thẻ để không mệt và để mỗi thẻ có
 
 T03 và T26 xuất hiện hai lần để đủ 8 thẻ/bản. Mỗi bản cộng thêm F1, F2.
 
+## Giữ nguồn gốc (bắt buộc)
+
+Kết quả chỉ được gọi là "do người thật viết" khi chứng minh được. Vì vậy:
+
+- Mỗi người **tự** gửi biểu mẫu từ máy của mình, một lần. Không dùng script gửi hộ, không để thành viên nhóm gõ thay, không dùng mô hình ngôn ngữ viết hay sửa câu.
+- Giữ nguyên tệp xuất từ Google Forms (còn dấu thời gian) trong `docs/study/private/raw/`. Không sửa tệp này; mọi bước làm sạch tạo ra tệp mới.
+- Ghi một nhật ký ngắn: ngày gửi lời mời, mời ai qua kênh nào (theo mã), số người đồng ý, số người trả lời.
+- Câu nhận qua kênh khác chỉ dùng khi người viết tự gửi và bạn giữ được tin nhắn gốc; đánh dấu riêng và báo cáo cả hai cách tính.
+- Không đủ người thì báo cáo đúng số đã có. Không bù cho đủ.
+- Dữ liệu thu trước ngày 03/12/2026 trong `docs/study/private/` không dùng được làm dữ liệu người thật.
+
 ## 7. Sau khi thu
 
 1. Xuất câu trả lời về `docs/study/collected_reports.csv` theo mẫu `collected_reports_template.csv` (**không đưa vào Git**). Xoá mọi tên, số điện thoại, địa chỉ lỡ có trong câu, giữ nguyên lỗi chính tả và không dấu.
