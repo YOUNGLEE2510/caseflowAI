@@ -141,6 +141,37 @@ describe("intake assistant", () => {
     expect(prompts).toHaveLength(0);
   });
 
+  async function api(who: "tenant" | "agent", path: string, method = "GET", body?: unknown) {
+    const response = await fetch(`${base}${path}`, { method, headers: { "Content-Type": "application/json", Authorization: `Bearer ${tokens[who]}` }, body: body ? JSON.stringify(body) : undefined });
+    return { status: response.status, body: await response.json() as any };
+  }
+  async function pendingCase(code: string) {
+    const tenant = await models.User.findOne({ email: "tenant@intake.test" });
+    return models.CaseRecord.create({ organizationId, code, title: "Báo khói", description: smoke, serviceKey: "water", category: "water",
+      requesterId: tenant!._id, requesterName: "Tenant", team: "Điện", propertyCode: "TOWER-A", unitCode: "A301", status: "new", priority: "normal",
+      dueAt: new Date(Date.now() + 3_600_000), ai: { classification: "electrical", reviewStatus: "pending" } });
+  }
+
+  it("prepares a pending case once, for staff only", async () => {
+    const record = await pendingCase("INTAKE-1");
+    expect((await api("tenant", `/cases/${record._id}/assistant`, "POST")).status).toBe(403);
+    expect((await api("agent", `/cases/${record._id}/assistant`, "POST")).body.assistant).toMatchObject({ serviceKey: "electrical", priority: "urgent" });
+    expect((await api("agent", `/cases/${record._id}/assistant`, "POST")).body.assistant.title).toBe(goodReply.title);
+    expect(prompts).toHaveLength(1);
+    expect((await api("agent", `/cases/${record._id}`)).body.case.ai.assistant.title).toBe(goodReply.title);
+    expect((await api("tenant", `/cases/${record._id}`)).body.case.ai.assistant).toBeUndefined();
+  });
+
+  it("records which proposed values the reviewer replaced", async () => {
+    const record = await pendingCase("INTAKE-2");
+    await api("agent", `/cases/${record._id}/assistant`, "POST");
+    const approved = await api("agent", `/cases/${record._id}`, "PATCH", { title: goodReply.title, serviceKey: "electrical", priority: "high", confirmAi: true });
+    expect(approved.status).toBe(200);
+    expect(approved.body.case).toMatchObject({ title: goodReply.title, serviceKey: "electrical", priority: "high", status: "triaged" });
+    expect(approved.body.case.ai.assistantReview.changed).toEqual(["priority"]);
+    expect((await api("agent", `/cases/${record._id}/assistant`, "POST")).body).toEqual({ assistant: null, assistantReason: "reviewed" });
+  });
+
   it("sends nothing for staff whose AI suggestions are hidden", async () => {
     await models.User.updateOne({ _id: agentId }, { $set: { aiSuggestionsHidden: true } });
     try {

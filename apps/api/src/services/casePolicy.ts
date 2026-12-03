@@ -47,7 +47,7 @@ export function presentCase(record: any, viewer: Pick<AuthUser, "role" | "aiHidd
       const { metadata: _metadata, ...publicEvent } = event;
       return publicEvent;
     }),
-    ai: { ...value.ai, similarCaseIds: [], suggestedResponse: "" }
+    ai: { ...value.ai, similarCaseIds: [], suggestedResponse: "", assistant: undefined, assistantReview: undefined }
   };
 }
 

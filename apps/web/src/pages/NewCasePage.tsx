@@ -5,7 +5,7 @@ import { api } from "../api";
 import { ErrorState, FileUploadArea, PageHeader } from "../components/ui";
 import { useApiData } from "../hooks/useApiData";
 import { useLocale } from "../i18n";
-import type { ServiceDefinition } from "../types";
+import type { IntakeSuggestion, ServiceDefinition } from "../types";
 import { useAuth } from "../auth";
 import { useConfirmation } from "../components/ConfirmationProvider";
 import { categoryLabels } from "../utils/labels";
@@ -26,6 +26,7 @@ interface IntakeAnalysis {
   prioritySuggestion?: { priority: "low" | "normal" | "high" | "urgent"; reasons: string[] };
   service?: ServiceDefinition;
   needsReview: boolean;
+  assistant?: IntakeSuggestion | null;
 }
 
 type CaseDraft = { title: string; description: string; serviceKey: string; customFields: Record<string, string>; propertyCode: string;
@@ -124,7 +125,10 @@ export function NewCasePage() {
   const [analysis, setAnalysis] = useState<IntakeAnalysis | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const analysisRequest = useRef<AbortController | null>(null);
+  // Taking the proposed title must not discard the panel that proposed it.
+  const keptTitle = useRef<string | null>(null);
   useEffect(() => {
+    if (keptTitle.current === title) { keptTitle.current = null; return; }
     analysisRequest.current?.abort();
     setAnalysis(null);
     setAnalyzing(false);
@@ -147,7 +151,8 @@ export function NewCasePage() {
       const result = await api<IntakeAnalysis>("/ai/analyze-intake", {
         method: "POST",
         signal: controller.signal,
-        body: JSON.stringify({ text: `${title}. ${description}` })
+        body: JSON.stringify({ text: `${title}. ${description}`,
+          ...(propertyCode.trim() ? { propertyCode: propertyCode.trim() } : {}), ...(unitCode.trim() ? { unitCode: unitCode.trim() } : {}) })
       });
       if (controller.signal.aborted) return;
       setAnalysis(result);
@@ -373,6 +378,25 @@ export function NewCasePage() {
               <div className="confidence-track">
                 <span style={{ width: `${analysis.classification.confidence * 100}%` }} />
               </div>
+              {analysis.assistant ? (
+                <div className="analysis-item">
+                  <Sparkles size={17} />
+                  <div>
+                    {analysis.assistant.title ? <>
+                      <strong>{text("Tiêu đề đề xuất", "Suggested title")}</strong>
+                      <span>{analysis.assistant.title}</span>
+                      {analysis.assistant.title !== title ? <button type="button" className="text-link" onClick={() => {
+                        keptTitle.current = analysis.assistant!.title; setTitle(analysis.assistant!.title);
+                      }}>{text("Dùng tiêu đề này", "Use this title")}</button> : null}
+                    </> : null}
+                    {analysis.assistant.needsServiceChoice ? <span role="note">{text("Chưa chắc nên gửi đến dịch vụ nào, nhân viên sẽ xác nhận.", "The right service is unclear; staff will confirm it.")}</span> : null}
+                    {analysis.assistant.questions.length ? <>
+                      <strong>{text("Bổ sung vào mô tả nếu bạn biết", "Add to the description if you know")}</strong>
+                      {analysis.assistant.questions.map(question => <span key={question}>• {question}</span>)}
+                    </> : null}
+                  </div>
+                </div>
+              ) : null}
               <div className="analysis-item">
                 <CheckCircle2 size={17} />
                 <div>

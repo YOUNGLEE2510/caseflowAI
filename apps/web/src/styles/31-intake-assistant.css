@@ -1,0 +1,46 @@
+/* Intake assistant: the review form on the case page and the hints on the new-request page. */
+.intake-assistant-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 14px;
+  padding: 14px 18px 18px;
+}
+
+.intake-assistant-wide { grid-column: 1 / -1; }
+.intake-assistant-form .field { min-width: 0; margin: 0; }
+.intake-assistant-form select,
+.intake-assistant-form input { width: 100%; min-width: 0; }
+
+.intake-assistant-flag {
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface-muted);
+  font-size: 13px;
+}
+
+.intake-assistant-facts { display: grid; gap: 8px; margin: 0; font-size: 13px; }
+.intake-assistant-facts div { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 10px; }
+.intake-assistant-facts dt { color: var(--muted); }
+.intake-assistant-facts dd { margin: 0; overflow-wrap: anywhere; }
+.intake-assistant-facts ul { margin: 0 0 4px; padding-left: 18px; }
+
+.intake-assistant-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.intake-assistant-actions p { flex: 1 1 280px; margin: 0; color: var(--muted); font-size: 13px; }
+.intake-assistant-note { margin: 0; color: var(--muted); font-size: 13px; }
+
+@media (max-width: 760px) {
+  .intake-assistant-form { grid-template-columns: minmax(0, 1fr); padding: 12px 14px 16px; }
+  .intake-assistant-facts div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .intake-assistant-actions .button { width: 100%; justify-content: center; }
+}

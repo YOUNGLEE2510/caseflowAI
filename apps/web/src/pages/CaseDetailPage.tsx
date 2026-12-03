@@ -77,6 +77,7 @@ function formatFileSize(bytes: number) {
 import { RelatedIncidentPanel } from "../components/RelatedIncidentPanel";
 import { IntakeVerificationPanel } from "../components/IntakeVerificationPanel";
 import { AiHiddenNotice } from "../components/AiHiddenNotice";
+import { IntakeAssistantPanel } from "../components/IntakeAssistantPanel";
 
 export function CaseDetailPage() {
   const { id } = useParams();
@@ -389,6 +390,14 @@ export function CaseDetailPage() {
       {!aiHidden && data?.case.propertyCode && ["manager", "org_admin", "platform_admin"].includes(user?.role || "") ?
         <RelatedIncidentPanel id={data.case._id} code={data.case.code} title={data.case.title} /> : null}
       <CaseProgress record={record} />
+
+      {canOperate && !aiHidden && aiReviewPending && !record.mergedIntoId && user &&
+        <IntakeAssistantPanel key={record._id} record={record} services={services} agents={agents} viewer={user} saving={saving}
+          onApprove={updateCase}
+          onAsk={message => {
+            setComment(message); setInternal(false);
+            const target = document.getElementById("case-conversation"); target?.scrollIntoView({ block: "center" }); target?.focus({ preventScroll: true });
+          }} />}
 
       <div className="case-detail-grid">
         <div className="case-main-column">
