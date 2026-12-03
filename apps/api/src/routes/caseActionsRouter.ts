@@ -49,6 +49,14 @@ async function restartSla(record: any) {
 caseActionsRouter.get("/cases/:id/assignment-options", validateObjectId("id"), requireRoles("agent", "manager", "org_admin", "platform_admin"), async (req, res) => {
   const record = await CaseRecord.findOne({ _id: req.params.id, ...caseScope(req.auth!) }).lean<{ team: string; serviceKey: string; category: string }>();
   if (!record) throw new HttpError(404, "Không tìm thấy hồ sơ.");
+  // Reviewers can preview who would suit another service before moving the case there.
+  const serviceKey = z.string().trim().min(2).max(50).optional().parse(req.query.serviceKey);
+  if (serviceKey && serviceKey !== record.serviceKey) {
+    const service = await ServiceDefinition.findOne({ organizationId: req.auth!.organizationId, key: serviceKey, active: true }).lean<LeanService>();
+    if (!service) throw new HttpError(422, "Dịch vụ được chọn không hợp lệ.");
+    if (req.auth!.role === "agent" && service.team !== req.auth!.team) throw new HttpError(403, "Nhân viên chỉ có thể phân luồng hồ sơ trong đơn vị phụ trách.");
+    Object.assign(record, { team: service.team, serviceKey: service.key, category: service.category });
+  }
   const [agents, workloads] = await Promise.all([
     User.find({ organizationId: req.auth!.organizationId, role: "agent", active: true, ...availablePersonnelFilter(), team: record.team })
       .select("name skills maxCaseload workingDays workStart workEnd").lean<Array<{ _id: mongoose.Types.ObjectId; name: string; skills: string[]; maxCaseload: number; workingDays?: number[]; workStart?: string; workEnd?: string }>>(),
@@ -95,6 +103,7 @@ const updateCaseSchema = z.object({
   team: z.string().trim().min(2).optional(),
   serviceKey: z.string().trim().min(2).max(50).optional(),
   confirmAi: z.boolean().optional(),
+  title: z.string().trim().min(3).max(160).optional(),
   resolutionNote: z.string().trim().min(10).max(2000).optional()
 });
 
@@ -150,6 +159,12 @@ caseActionsRouter.patch(
         actorName: req.auth!.name
       });
     };
+
+    if (input.title && input.title !== record.title) {
+      if (["resolved", "closed"].includes(record.status)) throw new HttpError(422, "Hãy mở lại hồ sơ trước khi đổi tiêu đề.");
+      events.push({ type: "title_changed", label: "Đổi tiêu đề hồ sơ", actorId: req.auth!.id, actorName: req.auth!.name });
+      record.title = input.title;
+    }
 
     if (input.serviceKey) {
       const serviceChanged = input.serviceKey !== record.serviceKey;
@@ -245,6 +260,16 @@ caseActionsRouter.patch(
     const calendarOrganization = await Organization.findById(req.auth!.organizationId).select("settings.holidayDates").lean<{ settings?: { holidayDates?: string[] } }>();
     updateSlaPause(record, previousStatus, new Date(), organizationCalendar(calendarOrganization?.settings));
     record.events.push(...events);
+    // First confirmation of a prepared case: note which proposed values the reviewer replaced.
+    const proposed = record.ai.assistant;
+    if (routingConfirmed && proposed && !record.ai.assistantReview && !isAiHidden(req.auth)) {
+      const changed = [
+        proposed.title && record.title !== proposed.title ? "title" : "",
+        (proposed.serviceKey || proposed.modelServiceKey) && record.serviceKey !== (proposed.serviceKey || proposed.modelServiceKey) ? "service" : "",
+        record.priority !== proposed.priority ? "priority" : ""
+      ].filter(Boolean);
+      record.set("ai.assistantReview", { changed, reviewedById: req.auth!.id, reviewedAt: new Date() });
+    }
     await record.save();
     if (routingConfirmed) {
       await recordStudyConfirmation(req.auth!, String(record._id), record.category, record.priority);

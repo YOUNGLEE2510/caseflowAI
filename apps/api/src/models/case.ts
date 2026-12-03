@@ -128,7 +128,26 @@ const caseSchema = new Schema(
       reviewedAt: { type: Date, default: null },
       reviewedById: { type: Schema.Types.ObjectId, ref: "User", default: null },
       reviewedByName: { type: String, default: "" },
-      humanCorrectedLabel: { type: String, default: null }
+      humanCorrectedLabel: { type: String, default: null },
+      // What the intake assistant proposed for this case, kept so the reviewer's changes can be measured.
+      assistant: { type: new Schema({
+        title: { type: String, default: "" },
+        serviceKey: { type: String, default: null },
+        modelServiceKey: { type: String, default: null },
+        needsServiceChoice: { type: Boolean, default: false },
+        assetCode: { type: String, default: null },
+        priority: { type: String, enum: ["low", "normal", "high", "urgent"], default: "normal" },
+        priorityReasons: [{ type: String }],
+        priorityDisagreement: { type: Boolean, default: false },
+        questions: [{ type: String }],
+        model: { type: String, default: "" },
+        createdAt: { type: Date, default: Date.now }
+      }, { _id: false }), default: undefined },
+      assistantReview: { type: new Schema({
+        changed: [{ type: String }],
+        reviewedById: { type: Schema.Types.ObjectId, ref: "User" },
+        reviewedAt: { type: Date, default: Date.now }
+      }, { _id: false }), default: undefined }
     },
     events: { type: [timelineEventSchema], validate: { validator: (events: unknown[]) => events.length <= 5000, message: "Hồ sơ đã đạt giới hạn lịch sử xử lý." } },
     comments: { type: [commentSchema], validate: { validator: (comments: unknown[]) => comments.length <= 500, message: "Hồ sơ đã đạt giới hạn trao đổi." } }

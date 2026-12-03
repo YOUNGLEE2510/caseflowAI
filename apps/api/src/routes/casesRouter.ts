@@ -30,6 +30,7 @@ import {
 import { auditFromReq, logAudit, notify, notifyMany } from "../services/helpers.js";
 import { canUseAiRouting } from "../services/routing.js";
 import { assistIntake } from "../services/intakeAssistant.js";
+import { intakeOptions } from "../services/intakeOptions.js";
 import { caseScope, pageNumber, presentCase, validateStatusTransition } from "../services/casePolicy.js";
 import { addBusinessHours, organizationCalendar } from "../services/workingHours.js";
 import { searchTerms } from "../services/caseSearch.js";
@@ -52,18 +53,6 @@ function activeCaseFilter(organizationId: string) {
     organizationId,
     status: { $nin: ["resolved", "closed"] }
   };
-}
-
-/** What the assistant may choose from: this organisation's services and the assets of the stated location. */
-async function intakeOptions(auth: { id: string; organizationId: string; role: string }, propertyCode?: string, unitCode?: string) {
-  const services = await ServiceDefinition.find({ organizationId: auth.organizationId, active: true })
-    .select("key name description").sort({ sortOrder: 1 }).limit(30).lean<Array<{ key: string; name: string; description?: string }>>();
-  // A resident only gets the assets of a unit they live in.
-  const allowed = propertyCode && (auth.role !== "requester" || (unitCode && await RentalUnit.exists({
-    organizationId: auth.organizationId, propertyCode, code: unitCode, residentIds: auth.id })));
-  const assets = allowed ? await RentalAsset.find({ organizationId: auth.organizationId, propertyCode, active: true,
-    $or: [{ unitCode: "" }, { unitCode: unitCode || "" }] }).select("code name").limit(40).lean<Array<{ code: string; name: string }>>() : [];
-  return { services, assets };
 }
 
 function nextCaseCode() {

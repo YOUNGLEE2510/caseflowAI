@@ -95,9 +95,24 @@ export interface CaseRecord {
     reviewedAt?: string;
     reviewedByName?: string;
     humanCorrectedLabel?: string;
+    assistant?: IntakeSuggestion;
+    assistantReview?: { changed: string[]; reviewedAt: string };
   };
   events: TimelineEvent[];
   comments: CaseComment[];
+}
+
+/** What the intake assistant proposes. Staff confirm or change every value. */
+export interface IntakeSuggestion {
+  title: string;
+  serviceKey: string | null;
+  modelServiceKey: string | null;
+  needsServiceChoice: boolean;
+  assetCode: string | null;
+  priority: Priority;
+  priorityReasons: string[];
+  priorityDisagreement: boolean;
+  questions: string[];
 }
 
 export interface ServiceDefinition {

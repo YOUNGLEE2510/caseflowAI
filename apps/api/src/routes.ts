@@ -19,6 +19,7 @@ import { recommendationsRouter } from "./routes/recommendations.js";
 import { authenticatedRateLimit } from "./middleware/userRateLimit.js";
 import { publicIntakeRouter } from "./routes/publicIntake.js";
 import { pushRouter } from "./routes/push.js";
+import { caseAssistantRouter } from "./routes/caseAssistant.js";
 
 export const apiRouter = Router();
 
@@ -48,6 +49,7 @@ apiRouter.use(authenticate);
 apiRouter.use(authenticatedRateLimit);
 apiRouter.use(personnelRouter);
 apiRouter.use(recommendationsRouter);
+apiRouter.use(caseAssistantRouter);
 apiRouter.use(casesRouter);
 apiRouter.use(dashboardRouter);
 apiRouter.use(caseActionsRouter);
