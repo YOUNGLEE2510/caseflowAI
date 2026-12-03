@@ -6,7 +6,7 @@ import { z } from "zod";
 import { requireRoles } from "../middleware/auth.js";
 import { HttpError } from "../middleware/error.js";
 import { validateObjectId } from "../middleware/validateId.js";
-import { CaseRecord, Organization, ServiceDefinition, User } from "../models.js";
+import { CaseRecord, Organization, PRIORITIES, ServiceDefinition, User } from "../models.js";
 import { auditFromReq, logAudit, notify, notifyMany } from "../services/helpers.js";
 import { pushUrgentCase } from "../services/push.js";
 import { updateSlaPause } from "../services/slaPause.js";
@@ -104,7 +104,10 @@ const updateCaseSchema = z.object({
   serviceKey: z.string().trim().min(2).max(50).optional(),
   confirmAi: z.boolean().optional(),
   title: z.string().trim().min(3).max(160).optional(),
-  resolutionNote: z.string().trim().min(10).max(2000).optional()
+  resolutionNote: z.string().trim().min(10).max(2000).optional(),
+  waitingReason: z.string().trim().min(5).max(500).optional(),
+  priorityReason: z.string().trim().min(5).max(500).optional(),
+  closureNote: z.string().trim().min(5).max(500).optional()
 });
 
 const commentSchema = z.object({
@@ -201,6 +204,11 @@ caseActionsRouter.patch(
     }
 
     if (input.priority && input.priority !== record.priority) {
+      // Raising is cheap to undo; lowering can hide an emergency, so it has to be explained.
+      const lowering = PRIORITIES.indexOf(input.priority) < PRIORITIES.indexOf(record.priority);
+      if (lowering && record.priority === "urgent" && req.auth!.role === "agent") throw new HttpError(403, "Chỉ quản lý được hạ mức khẩn cấp.");
+      if (lowering && !input.priorityReason) throw new HttpError(422, "Cần ghi lý do khi hạ mức ưu tiên.");
+      if (lowering) events.push({ type: "priority_reason", label: `Lý do hạ ưu tiên: ${input.priorityReason}`, internal: true, actorId: req.auth!.id, actorName: req.auth!.name });
       const labels = { low: "Thấp", normal: "Bình thường", high: "Cao", urgent: "Khẩn cấp" } as const;
       const followsAi = record.ai.suggestedPriority === input.priority;
       events.push({
@@ -225,9 +233,9 @@ caseActionsRouter.patch(
           active: true
         }).lean()) as LeanAssignee | null;
         if (!assignee) throw new HttpError(422, "Nhân viên được chọn không hợp lệ.");
+        if (record.ai.reviewStatus === "pending") throw new HttpError(422, "Cần xác nhận phân luồng trước khi giao việc.");
         record.assigneeId = assignee._id;
         record.assigneeName = assignee.name;
-        if (record.ai.reviewStatus === "pending") markAiReviewed(record.category);
         events.push({
           type: "assigned",
           label: `Đã giao cho ${assignee.name}`,
@@ -254,7 +262,21 @@ caseActionsRouter.patch(
         record.comments.push({ authorId: req.auth!.id, authorName: req.auth!.name, body: input.resolutionNote, internal: false, createdAt: new Date() });
         record.resolvedAt = new Date();
       }
-      if (input.status === "closed") record.closedAt = new Date();
+      if (input.status === "waiting") {
+        if (!input.waitingReason) throw new HttpError(422, "Cần ghi lý do chờ; đồng hồ SLA sẽ tạm dừng.");
+        if (record.comments.length >= 500) throw new HttpError(422, "Hồ sơ đã đạt giới hạn trao đổi.");
+        // Visible to the resident: the clock is stopped, so they should know what is awaited.
+        record.comments.push({ authorId: req.auth!.id, authorName: req.auth!.name, body: `Đang chờ: ${input.waitingReason}`, internal: false, createdAt: new Date() });
+      }
+      if (input.status === "closed") {
+        if (await User.exists({ _id: record.requesterId, organizationId: req.auth!.organizationId, role: "requester", active: true })) {
+          throw new HttpError(422, "Cư dân là người xác nhận đóng hồ sơ; không có phản hồi thì hồ sơ tự đóng sau 3 ngày.");
+        }
+        if (req.auth!.role === "agent") throw new HttpError(403, "Chỉ quản lý được đóng hồ sơ không có tài khoản cư dân.");
+        if (!input.closureNote) throw new HttpError(422, "Cần ghi chú khi đóng thay người yêu cầu.");
+        events.push({ type: "closed_by_staff", label: `Đóng thay người yêu cầu: ${input.closureNote}`, internal: true, actorId: req.auth!.id, actorName: req.auth!.name });
+        record.closedAt = new Date();
+      }
       record.status = input.status;
     }
     const calendarOrganization = await Organization.findById(req.auth!.organizationId).select("settings.holidayDates").lean<{ settings?: { holidayDates?: string[] } }>();
@@ -275,7 +297,8 @@ caseActionsRouter.patch(
       await recordStudyConfirmation(req.auth!, String(record._id), record.category, record.priority);
     }
 
-    const { resolutionNote: _resolutionNote, ...auditChanges } = input;
+    // Free text stays on the case; the audit log records only which fields changed.
+    const { resolutionNote: _resolutionNote, waitingReason: _waitingReason, priorityReason: _priorityReason, closureNote: _closureNote, ...auditChanges } = input;
     await logAudit({
       ...auditFromReq(req),
       action:

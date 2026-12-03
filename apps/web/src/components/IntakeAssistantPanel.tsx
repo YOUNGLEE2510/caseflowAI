@@ -27,6 +27,7 @@ export function IntakeAssistantPanel({ record, services, agents, viewer, saving,
   const [priority, setPriority] = useState<Priority>(record.ai.assistant?.priority || record.priority);
   const [assigneeId, setAssigneeId] = useState<string | null>(null);
   const [recommended, setRecommended] = useState("");
+  const [reason, setReason] = useState("");
   const preset = useRef(false);
 
   useEffect(() => {
@@ -87,14 +88,18 @@ export function IntakeAssistantPanel({ record, services, agents, viewer, saving,
   const serviceNames = (key: string | null) => services.find(item => item.key === key)?.name;
   const localName = serviceNames(record.serviceKey), modelName = serviceNames(suggestion.modelServiceKey);
 
+  const order: Priority[] = ["low", "normal", "high", "urgent"];
+  const lowering = order.indexOf(priority) < order.indexOf(record.priority);
+
   function approve(event: React.FormEvent) {
     event.preventDefault();
-    if (saving || !service) return;
+    if (saving || !service || (lowering && reason.trim().length < 5)) return;
     const nextTitle = title.trim();
     onApprove({
       confirmAi: true,
       serviceKey: service.key,
       priority,
+      ...(lowering ? { priorityReason: reason.trim() } : {}),
       ...(nextTitle.length >= 3 && nextTitle !== record.title ? { title: nextTitle } : {}),
       ...(assignee && assignee.id !== record.assigneeId ? { assigneeId: assignee.id } : {})
     });
@@ -129,6 +134,9 @@ export function IntakeAssistantPanel({ record, services, agents, viewer, saving,
           {candidates.map(agent => <option key={agent.id} value={agent.id}>{agent.name}{agent.id === recommended ? text(" (đề xuất)", " (suggested)") : ""}</option>)}
         </select>
       </label>
+      {lowering && <label className="field intake-assistant-wide"><span>{text("Lý do hạ mức ưu tiên", "Why lower the priority?")}</span>
+        <input value={reason} minLength={5} maxLength={500} required onChange={event => setReason(event.target.value)} />
+      </label>}
       {suggestion.needsServiceChoice && <p className="intake-assistant-flag intake-assistant-wide" role="note">
         {localName && modelName && localName !== modelName
           ? text(`Hai cách phân loại không khớp: hồ sơ đang ở "${localName}", AI đề xuất "${modelName}". Hãy chọn.`, `The two opinions differ: the case is in "${localName}", the assistant proposes "${modelName}". Please choose.`)

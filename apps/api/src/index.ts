@@ -3,6 +3,7 @@ import { app } from "./app.js";
 import { config } from "./config.js";
 import { connectDatabase } from "./db.js";
 import { runSlaCheck } from "./jobs/slaChecker.js";
+import { autoCloseResolved } from "./jobs/autoClose.js";
 import { createSlaScheduler } from "./jobs/slaScheduler.js";
 import { seedDatabase } from "./seed.js";
 import { initializeObjectStorage } from "./services/objectStorage.js";
@@ -23,7 +24,7 @@ async function bootstrap() {
     console.log(`CaseFlow API listening on http://localhost:${config.PORT}`);
   });
   const slaScheduler = createSlaScheduler(
-    runSlaCheck,
+    () => runSlaCheck().then(() => autoCloseResolved()),
     config.SLA_CHECK_INTERVAL_MINUTES * 60_000,
     config.SLA_CHECK_ON_START
   );

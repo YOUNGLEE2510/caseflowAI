@@ -965,7 +965,8 @@ describe("case workflow and validation", () => {
   it("preserves resolution time at closure and clears it on reopening", async () => {
     await request(`/cases/${record._id}`, agent, "PATCH", { confirmAi: true, assigneeId: String(agent._id), status: "in_progress" });
     const resolved = await request(`/cases/${record._id}`, agent, "PATCH", { status: "resolved", resolutionNote: "Completed account support and verified access." });
-    const closed = await request(`/cases/${record._id}`, agent, "PATCH", { status: "closed" });
+    expect((await request(`/cases/${record._id}`, agent, "PATCH", { status: "closed" })).status).toBe(422);
+    const closed = await request(`/cases/${record._id}/close`, requester, "POST");
     expect(closed.body.case.resolvedAt).toBe(resolved.body.case.resolvedAt);
     expect(closed.body.case.closedAt).toBeTruthy();
     const reopened = await request(`/cases/${record._id}`, agent, "PATCH", { status: "in_progress" });

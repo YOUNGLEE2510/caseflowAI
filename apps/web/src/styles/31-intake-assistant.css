@@ -44,3 +44,8 @@
   .intake-assistant-facts div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .intake-assistant-actions .button { width: 100%; justify-content: center; }
 }
+
+/* A change to the case that needs a written reason. */
+.reason-row { display: flex; flex: 1 0 100%; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.reason-row .field { flex: 1 1 280px; min-width: 0; margin: 0; }
+.reason-row input { width: 100%; }
