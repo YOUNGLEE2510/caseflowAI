@@ -15,6 +15,7 @@
     "db:restore-test": "tsx src/scripts/databaseBackup.ts restore-test",
     "rental:dataset": "tsx src/rentalDatasetSetup.ts",
     "evaluate:priority": "tsx src/evaluation/evaluatePriority.ts",
+    "evaluate:intake": "tsx src/evaluation/evaluateIntake.ts",
     "test": "vitest run",
     "test:audit": "vitest run --config vitest.audit.config.ts"
   },
