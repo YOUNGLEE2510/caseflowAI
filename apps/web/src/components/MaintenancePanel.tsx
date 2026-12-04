@@ -11,7 +11,7 @@ export function MaintenancePanel({ assets }: { assets: { code: string; name: str
   const { data, error, reload } = useApiData<{ tasks: Task[]; owners: { _id: string; name: string }[] }>("/rental/tasks");
   const { user } = useAuth();
   const manage = user?.role !== "agent";
-  const { text } = useLocale();
+  const { locale, text } = useLocale();
   const confirm = useConfirmation();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
@@ -32,12 +32,15 @@ export function MaintenancePanel({ assets }: { assets: { code: string; name: str
   const openTasks = tasks.filter(task => ["planned", "in_progress"].includes(task.status));
   const closedTasks = tasks.filter(task => !["planned", "in_progress"].includes(task.status));
   const tone: Record<string, string> = { planned: "badge-triaged", in_progress: "badge-waiting", completed: "badge-resolved", cancelled: "badge-closed" };
+  const when = (value: string) => new Intl.DateTimeFormat(locale === "vi" ? "vi-VN" : "en-GB", { dateStyle: "short", timeStyle: "short" }).format(new Date(value));
+  const assetName = (code: string) => assets.find(asset => asset.code === code)?.name;
+  const late = (task: Task) => ["planned", "in_progress"].includes(task.status) && new Date(task.dueAt).getTime() < Date.now();
   const renderTask = (task: Task) => <article key={task._id} className={`repair-task repair-task-${task.status}`}>
     <div className="repair-task-head">
-      <div><span className="repair-task-asset">{task.assetCode}</span><h3>{task.title}</h3></div>
+      <div><span className="repair-task-asset">{task.assetCode}{assetName(task.assetCode) ? ` · ${assetName(task.assetCode)}` : ""}</span><h3>{task.title}</h3></div>
       <span className={`badge badge-status ${tone[task.status] || "badge-closed"}`}>{statusLabel[task.status]}</span>
     </div>
-    <p className="repair-task-due"><CalendarClock size={14} aria-hidden="true" />{text("Hạn", "Due")} {new Date(task.dueAt).toLocaleString()}</p>
+    <p className="repair-task-due"><CalendarClock size={14} aria-hidden="true" />{text("Hạn", "Due")} {when(task.dueAt)}{late(task) ? <strong className="repair-task-late"> · {text("Quá hạn", "Overdue")}</strong> : null}</p>
     {task.result ? <p className="repair-task-result">{task.result}</p> : null}
     {["planned", "in_progress"].includes(task.status) ? <>
       <label className="field"><span>{text("Kết quả / Lý do", "Outcome / Reason")}</span><textarea rows={2} maxLength={2000} value={results[task._id] || ""} onChange={event => setResults({ ...results, [task._id]: event.target.value })} /></label>

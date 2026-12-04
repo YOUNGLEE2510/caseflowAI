@@ -32,7 +32,8 @@ import { canUseAiRouting } from "../services/routing.js";
 import { assistIntake } from "../services/intakeAssistant.js";
 import { intakeOptions } from "../services/intakeOptions.js";
 import { caseScope, pageNumber, presentCase, validateStatusTransition } from "../services/casePolicy.js";
-import { addBusinessHours, organizationCalendar } from "../services/workingHours.js";
+import { organizationCalendar } from "../services/workingHours.js";
+import { caseDueAt } from "../services/caseDeadline.js";
 import { searchTerms } from "../services/caseSearch.js";
 import { incidentActions } from "./incidentActions.js";
 import { rentalRouter } from "./rental.js";
@@ -291,8 +292,9 @@ casesRouter.post("/cases", (_req, _res, next) => withAiBudget(config.CASE_TRIAGE
 
   const similar: Array<{ id: string; title: string; score: number }> = [];
   const sla = { riskScore: 0, factors: [] as string[] };
-  const dueAt = addBusinessHours(
+  const dueAt = caseDueAt(
     new Date(),
+    input.priority || "normal",
     service.slaHours,
     organizationCalendar((organization as { settings?: { holidayDates?: string[] } } | null)?.settings)
   );
@@ -415,7 +417,10 @@ casesRouter.get("/cases/:id", validateObjectId("id"), async (req, res) => {
   await recordStudyOpen(req.auth!, String(record._id));
   const mergedCases = await CaseRecord.find({ ...caseScope(req.auth!), mergedIntoId: record._id })
     .select("code title status mergedAt").sort({ mergedAt: -1 }).limit(100).lean();
-  res.json({ case: presentCase({ ...record, mergedCases }, req.auth!) });
+  // Staff need a way to call the person who reported; residents never see anyone's number here.
+  const requester = req.auth!.role === "requester" ? null : await User.findOne({ _id: record.requesterId, organizationId: req.auth!.organizationId, role: "requester" })
+    .select("phone").lean<{ phone?: string }>();
+  res.json({ case: presentCase({ ...record, mergedCases }, req.auth!), requesterPhone: requester?.phone || "" });
 });
 
 /* ── Update Case ── */

@@ -53,7 +53,9 @@ export function OverviewPage() {
 
   if (user?.role === "requester") {
     const recentCases = data.recentCases.slice(0, 6);
-    const waitingCount = data.statusDistribution.find((item) => item.name === "waiting")?.value || 0;
+    // A resolved request is also waiting for the resident: they confirm or reopen it.
+    const count = (name: string) => data.statusDistribution.find((item) => item.name === name)?.value || 0;
+    const waitingCount = count("waiting") + count("resolved");
     const displayName = user.name.split(" ").at(-1);
 
     return (
@@ -89,7 +91,7 @@ export function OverviewPage() {
                 <span>{text("Yêu cầu chưa hoàn tất", "Open requests")}</span>
               </Link>
             </article>
-            <Link to="/cases?status=waiting" className="requester-summary-warning">
+            <Link to={count("waiting") || !count("resolved") ? "/cases?status=waiting" : "/cases?status=resolved"} className="requester-summary-warning">
               <strong>{waitingCount}</strong>
               <span>{text("Chờ bạn phản hồi", "Waiting for you")}</span>
             </Link>

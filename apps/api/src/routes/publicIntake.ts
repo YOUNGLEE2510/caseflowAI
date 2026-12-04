@@ -12,7 +12,8 @@ import { CaseRecord, Organization, QrIntakeGuard, ServiceDefinition, User } from
 import { RentalProperty, RentalUnit } from "../models/rental.js";
 import { fallbackClassify } from "../services/aiClient.js";
 import { logAudit } from "../services/helpers.js";
-import { addBusinessHours, organizationCalendar } from "../services/workingHours.js";
+import { organizationCalendar } from "../services/workingHours.js";
+import { caseDueAt } from "../services/caseDeadline.js";
 import { normalizePhone, parseQrToken, verifyQrSignature } from "../services/qrIntake.js";
 import { processCaseTriage } from "../jobs/caseTriage.js";
 import { suggestPriority } from "../services/prioritySuggestion.js";
@@ -127,7 +128,7 @@ publicIntakeRouter.post("/public/qr/:token/reports", async (req, res) => {
   const requesterId = await qrRequester(organizationId);
   const classification = fallbackClassify(input.description);
   const title = input.description.split(/[.!?\n]/)[0].trim().slice(0, 120) || "Phản ánh qua mã QR";
-  const dueAt = addBusinessHours(new Date(), service.slaHours, organizationCalendar(organization.settings));
+  const dueAt = caseDueAt(new Date(), "normal", service.slaHours, organizationCalendar(organization.settings));
   let record: any;
   try {
       record = await CaseRecord.create({

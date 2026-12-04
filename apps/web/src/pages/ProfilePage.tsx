@@ -1,3 +1,4 @@
+import { actionLabels } from "../utils/auditLabels";
 import { useState } from "react";
 import { Eye, EyeOff, Save, Shield, User as UserIcon } from "lucide-react";
 import { api } from "../api";
@@ -28,7 +29,7 @@ const AVATAR_COLORS = [
 ];
 
 const roleLabels: Record<string, { vi: string; en: string }> = {
-  requester: { vi: "Người yêu cầu", en: "Requester" },
+  requester: { vi: "Người thuê", en: "Resident" },
   agent: { vi: "Nhân viên xử lý", en: "Agent" },
   manager: { vi: "Quản lý", en: "Manager" },
   org_admin: { vi: "Quản trị tổ chức", en: "Organization Admin" },
@@ -245,7 +246,7 @@ export function ProfilePage() {
                   }).format(new Date(item.createdAt))}
                 </time>
                 {" · "}
-                {item.action} · {item.resource}
+                {actionLabels[item.action]?.[locale] || item.action}
               </li>
             ))}
           </ul>
