@@ -69,6 +69,7 @@ export function NewCasePage() {
     properties: { code: string; name: string }[];
     units: { propertyCode: string; code: string }[];
     assets: { propertyCode: string; unitCode: string; code: string; name: string }[];
+    emergencyPhone?: string;
   }>("/rental/catalog");
   // A resident linked to exactly one unit does not need to pick it every time.
   useEffect(() => {
@@ -217,7 +218,7 @@ export function NewCasePage() {
   return (
     <div className="page-stack">
       <PageHeader
-        title={text("Tiếp nhận yêu cầu mới", "Create a new request")}
+        title={user?.role === "requester" ? text("Báo sự cố mới", "Report a problem") : text("Tiếp nhận yêu cầu mới", "Create a new request")}
         description={text(
           "Ghi lại vấn đề như cách bạn vẫn trao đổi. Hệ thống sẽ gợi ý nơi tiếp nhận phù hợp.",
           "Describe the issue in your own words. The system will suggest the right service team."
@@ -314,11 +315,16 @@ export function NewCasePage() {
                 <option value="">{text("Khu vực chung / Chọn căn", "Common area / Select unit")}</option>
                 {catalog.units.filter(item => item.propertyCode === propertyCode).map(item => <option key={item.code} value={item.code}>{item.code}</option>)}
               </select> : <input maxLength={32} pattern="[A-Za-z0-9\-]{1,32}" value={unitCode} onChange={event => setUnitCode(event.target.value)} />}</label>
-            {catalog?.properties.length ? <p className="field-wide" role="note">{text("Có nguy hiểm trực tiếp: liên hệ đầu mối khẩn cấp của cơ sở; không chờ phản hồi trên web. Có cháy: gọi 114 từ nơi an toàn.", "Immediate danger: contact the property's emergency contact; do not wait for a web response. In a fire, call 114 from a safe location.")}</p> : null}
+            {catalog?.properties.length ? <p className="field-wide" role="note">{text("Có nguy hiểm trực tiếp: liên hệ đầu mối khẩn cấp của cơ sở; không chờ phản hồi trên web. Có cháy: gọi 114 từ nơi an toàn.", "Immediate danger: contact the property's emergency contact; do not wait for a web response. In a fire, call 114 from a safe location.")}
+              {catalog.emergencyPhone ? <> <a className="text-link" href={`tel:${catalog.emergencyPhone.replace(/[^+\d]/g, "")}`}>{text("Gọi khẩn cấp", "Emergency line")}: {catalog.emergencyPhone}</a></> : null}</p> : null}
             {catalog?.properties.length ? <label className="field field-wide"><span>{text("Thiết bị liên quan", "Related asset")}</span>
               <select value={assetCode} onChange={event => setAssetCode(event.target.value)}><option value="">{text("Không rõ / Không áp dụng", "Unknown / Not applicable")}</option>
-                {catalog.assets.filter(item => item.propertyCode === propertyCode && (!item.unitCode || item.unitCode === unitCode))
-                  .map(item => <option key={item.code} value={item.code}>{item.name} · {item.code}</option>)}</select></label> : null}
+                {[{ label: text("Trong căn hộ", "In the unit"), inUnit: true }, { label: text("Khu vực chung", "Shared areas"), inUnit: false }].map(group => {
+                  const items = catalog.assets.filter(item => item.propertyCode === propertyCode && (group.inUnit ? Boolean(unitCode) && item.unitCode === unitCode : !item.unitCode))
+                    .sort((a, b) => a.name.localeCompare(b.name, "vi"));
+                  return items.length ? <optgroup key={group.label} label={group.label}>
+                    {items.map(item => <option key={item.code} value={item.code}>{item.name} · {item.code}</option>)}</optgroup> : null;
+                })}</select></label> : null}
             {selectedService?.requiredFields.map((field) => <label className="field" key={field}><span>{field}</span><input required maxLength={2000} value={customFields[field] || ""} onChange={(event) => setCustomFields({ ...customFields, [field]: event.target.value })} /></label>)}
           </div>
           <FileUploadArea

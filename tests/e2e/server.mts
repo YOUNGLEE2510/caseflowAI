@@ -37,7 +37,7 @@ await User.create({ organizationId: organization!._id, name: "Platform test admi
 // Approved fixture only in this disposable database; never publish production drafts.
 await KnowledgeArticle.create({ organizationId: organization!._id, title: "Kiểm thử cấp lại thẻ ra vào",
   content: "Tài liệu kiểm thử: người thuê mất thẻ ra vào liên hệ lễ tân để khóa thẻ cũ và xác minh trước khi cấp thẻ mới.",
-  category: "access_security", sourceLabel: "Fixture E2E, không phải quy trình thực tế", status: "published", effectiveAt: new Date(), reviewedByName: "E2E reviewer", reviewedAt: new Date() });
+  category: "access_security", sourceLabel: "Fixture E2E, không phải quy trình thực tế", status: "published", audience: "all", effectiveAt: new Date(), reviewedByName: "E2E reviewer", reviewedAt: new Date() });
 const api = app.listen(0, "127.0.0.1");
 await new Promise<void>((done) => api.once("listening", done));
 const address = api.address();

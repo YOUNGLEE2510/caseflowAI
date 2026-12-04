@@ -73,7 +73,8 @@ export async function runSlaCheck() {
       // Re-predict SLA risk
       const sla = await predictSla({
         elapsedHours,
-        dueHours,
+        // An urgent deadline can fall wholly outside working hours.
+        dueHours: Math.max(1, dueHours),
         transfers: caseDoc.transferCount || 0,
         workload: Math.max(0, (workloadByTeam.get(`${caseDoc.organizationId}:${caseDoc.team}`) || 0) - 1),
         remainingSteps: caseDoc.status === "in_progress" ? 2 : 3,

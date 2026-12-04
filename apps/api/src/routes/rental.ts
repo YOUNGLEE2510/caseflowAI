@@ -2,7 +2,7 @@ import { Router, type Request } from "express";
 import { z } from "zod";
 import { requireRoles } from "../middleware/auth.js";
 import { HttpError } from "../middleware/error.js";
-import { CaseRecord, User } from "../models.js";
+import { CaseRecord, Organization, User } from "../models.js";
 import { RentalProperty, RentalUnit, RentalAsset, MaintenanceTask } from "../models/rental.js";
 import { maintenanceRouter } from "./maintenance.js";
 import { rentalUnitsRouter } from "./rentalUnits.js";
@@ -32,9 +32,19 @@ rentalRouter.get("/rental/catalog", async (req, res) => {
     ...(requester ? { code: { $in: units.map(unit => unit.propertyCode) } } : {}) }).select("code name address").sort({ code: 1 }).limit(100).lean();
   const assets = requester && !units.length ? [] : await RentalAsset.find({ organizationId, active: true,
     ...(requester ? { $or: units.map(unit => ({ propertyCode: unit.propertyCode, unitCode: { $in: ["", unit.code] } })) } : {})
-  }).select("propertyCode unitCode code name category").sort({ code: 1 }).limit(500).lean();
+  }).select("propertyCode unitCode code name category").sort({ code: 1 }).limit(2000).lean();
   const residents = canManage ? await User.find({ organizationId, active: true, role: "requester" }).select("name").sort({ name: 1 }).limit(500).lean() : [];
-  res.json({ properties, units, assets, residents });
+  const organization = await Organization.findById(organizationId).select("settings.emergencyPhone").lean<{ settings?: { emergencyPhone?: string } }>();
+  res.json({ properties, units, assets, residents, emergencyPhone: organization?.settings?.emergencyPhone || "" });
+});
+
+const emergencyContact = z.object({ phone: z.string().trim().regex(/^(\+?[\d ().-]{3,20})?$/, "Số điện thoại không hợp lệ.") }).strict();
+rentalRouter.put("/rental/emergency-contact", requireRoles("org_admin", "platform_admin"), async (req, res) => {
+  const { phone } = emergencyContact.parse(req.body);
+  const actor = auditFromReq(req);
+  await Organization.updateOne({ _id: actor.organizationId }, { $set: { "settings.emergencyPhone": phone } });
+  await logAudit({ ...actor, action: "rental.catalog.update", resource: "emergencyContact", changes: { cleared: !phone } }, req);
+  res.status(204).end();
 });
 
 rentalRouter.put("/rental/catalog", manage, async (req, res) => {

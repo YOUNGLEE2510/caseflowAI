@@ -42,6 +42,9 @@ const smtpConfigured =
   Boolean(config.SMTP_PASS) &&
   Boolean(config.SMTP_FROM);
 
+// Reserved endings (demo and test accounts) can never receive mail; sending to them only produces bounces.
+export const canReceiveMail = (address: string) => !/(\.(local|localhost|test|invalid|example)|@example\.(com|net|org))$/i.test(address.trim());
+
 let transporter: Transporter | null = null;
 
 async function getTransporter() {
@@ -66,7 +69,7 @@ async function getTransporter() {
   }
 }
 
-export async function sendEmail(payload: EmailPayload): Promise<{ sent: boolean; mode: "smtp" | "log" }> {
+export async function sendEmail(payload: EmailPayload): Promise<{ sent: boolean; mode: "smtp" | "log" | "skipped" }> {
   const recipients = Array.isArray(payload.to) ? payload.to : [payload.to];
 
   const transport = await getTransporter();
@@ -77,15 +80,22 @@ export async function sendEmail(payload: EmailPayload): Promise<{ sent: boolean;
     return { sent: false, mode: "log" };
   }
 
+  const deliverable = recipients.filter(canReceiveMail);
+  // Reported as sent so the outbox does not retry something that can never arrive.
+  if (!deliverable.length) {
+    console.log(`[Email SMTP] Skipped ${recipients.length} undeliverable demo address(es): ${payload.subject}`);
+    return { sent: true, mode: "skipped" };
+  }
+
   try {
     await transport.sendMail({
       from: config.SMTP_FROM,
-      to: recipients.join(", "),
+      to: deliverable.join(", "),
       subject: payload.subject,
       html: payload.html,
       text: payload.text || payload.html.replace(/<[^>]+>/g, "")
     });
-    console.log(`[Email SMTP] Sent to ${recipients.join(", ")}: ${payload.subject}`);
+    console.log(`[Email SMTP] Sent to ${deliverable.length} recipient(s): ${payload.subject}`);
     return { sent: true, mode: "smtp" };
   } catch (error) {
     console.error("[Email SMTP] Send failed:", error);

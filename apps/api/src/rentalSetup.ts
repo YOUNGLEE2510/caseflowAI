@@ -9,6 +9,8 @@ import { connectDatabase } from "./db.js";
 import { Organization, User, ServiceDefinition, CaseRecord, KnowledgeArticle, Incident } from "./models.js";
 import { RentalProperty, RentalUnit, RentalAsset, MaintenanceTask } from "./models/rental.js";
 import { addBusinessHours } from "./services/workingHours.js";
+import { standardAssets } from "./sampleData/rentalAssets.js";
+import { RESIDENT_ARTICLE_TITLES } from "./sampleData/residentArticles.js";
 import { SAMPLE_RESIDENTS, SAMPLE_RESIDENT_EMAILS, SERVICE_NAMES, STAFF, STAFF_EMAILS, TEAM_BY_CATEGORY, type Category } from "./sampleData/rentalOrg.js";
 
 const slug = "caseflow-rental";
@@ -92,12 +94,13 @@ try {
       ["A307", "reserved", "cleaned", "Khách đã đặt cọc, chờ kiểm tra lần cuối"]
     ] as const) await RentalUnit.updateOne({ organizationId, propertyCode: "TOWER-A", code }, { $setOnInsert: {
       organizationId, propertyCode: "TOWER-A", code, floor: "3", residentIds: [], occupancyStatus, readinessStatus, statusNote } }, { upsert: true });
+    const units = await RentalUnit.find({ organizationId, propertyCode: { $in: ["TOWER-A", "TOWER-B"] } })
+      .select("propertyCode code").lean<Array<{ propertyCode: string; code: string }>>();
+    // The first rows keep their specific names; the standard list fills in everything else.
     for (const [code, propertyCode, unitCode, name, category] of [
-      ["PUMP-A", "TOWER-A", "", "Bơm cấp nước dùng chung", "water"],
-      ["ROUTER-A", "TOWER-A", "", "Điểm mạng dùng chung", "internet"],
       ["ROUTER-B", "TOWER-B", "", "Thiết bị mạng tầng 3", "internet"],
-      ["AC-A301", "TOWER-A", "A301", "Điều hòa căn A301", "appliances"],
-      ["LOCK-B301", "TOWER-B", "B301", "Khóa từ căn B301", "access_security"]
+      ["LOCK-B301", "TOWER-B", "B301", "Khóa từ căn B301", "access_security"],
+      ...standardAssets(units)
     ]) await RentalAsset.updateOne({ organizationId, code }, { $setOnInsert: { organizationId, code, propertyCode, unitCode, name, category } }, { upsert: true });
     const now = Date.now();
     const assigned = (key: string) => ({ assigneeId: members[key], assigneeName: names[key] });
@@ -156,7 +159,7 @@ try {
     for (const article of procedures) {
       await KnowledgeArticle.updateOne({ organizationId, title: article.title }, { $setOnInsert: {
         organizationId, title: article.title, content: article.content, category: article.category, sourceLabel: article.sourceLabel,
-        status: "published", reviewedByName: STAFF.find(member => member.key === "head_ops")!.name, reviewedAt: new Date(),
+        status: "published", audience: RESIDENT_ARTICLE_TITLES.includes(article.title) ? "all" : "staff", reviewedByName: STAFF.find(member => member.key === "head_ops")!.name, reviewedAt: new Date(),
         effectiveAt: new Date(), tags: [], version: "1.0"
       } }, { upsert: true });
     }
