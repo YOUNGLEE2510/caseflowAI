@@ -67,8 +67,13 @@ export async function runSlaCheck() {
       const calendar = calendars.get(String(caseDoc.organizationId)) || organizationCalendar();
       const dueAt = new Date(caseDoc.dueAt);
       const slaStart = new Date(caseDoc.slaStartedAt || caseDoc.createdAt);
-      const elapsedHours = Math.max(0, businessHoursBetween(slaStart, now, calendar) - (caseDoc.slaPausedHours || 0));
-      const dueHours = Math.max(0, businessHoursBetween(slaStart, dueAt, calendar) - (caseDoc.slaPausedHours || 0));
+      // Urgent cases are measured in clock hours, like their deadlines.
+      const urgent = caseDoc.priority === "urgent";
+      const hoursUntil = (end: Date) => Math.max(0, urgent
+        ? (end.getTime() - slaStart.getTime()) / 3_600_000 - (caseDoc.slaPausedClockHours || 0)
+        : businessHoursBetween(slaStart, end, calendar) - (caseDoc.slaPausedHours || 0));
+      const elapsedHours = hoursUntil(now);
+      const dueHours = hoursUntil(dueAt);
 
       // Re-predict SLA risk
       const sla = await predictSla({
@@ -127,7 +132,7 @@ export async function runSlaCheck() {
       }
     };
 
-    const cursor = CaseRecord.find(activeFilter).select("organizationId serviceKey team dueAt slaStartedAt createdAt updatedAt slaPausedHours transferCount status priority ai.riskScore assigneeId slaBreached code").lean().cursor();
+    const cursor = CaseRecord.find(activeFilter).select("organizationId serviceKey team dueAt slaStartedAt createdAt updatedAt slaPausedHours slaPausedClockHours transferCount status priority ai.riskScore assigneeId slaBreached code").lean().cursor();
     let batch: unknown[] = [];
     for await (const record of cursor) {
       scanned++;

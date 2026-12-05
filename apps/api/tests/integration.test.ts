@@ -1254,6 +1254,21 @@ describe("knowledge governance and AI metrics", () => {
     expect((await request(`/cases/${record._id}`, admin)).body.requesterPhone).toBe("0911 111 111");
     expect((await request(`/cases/${record._id}`, requester)).body.requesterPhone).toBe("");
   });
+  it("keeps an earlier staff-only version from residents after the document is opened to them", async () => {
+    const created = await request("/knowledge", admin, "POST", { title: "Entry procedure", content: "Staff only: how to enter a unit when nobody is home.", category: "internet", sourceLabel: "Handbook", status: "published" });
+    const id = created.body.article._id, internal = created.body.article.version;
+    const opened = await request(`/knowledge/${id}`, admin, "PATCH", { content: "Residents: please be home for the visit we agreed.", audience: "all", status: "published" });
+    expect(opened.status).toBe(200);
+    expect((await request(`/knowledge/${id}/versions/${internal}`, requester)).status).toBe(404);
+    expect((await request(`/knowledge/${id}/versions/${internal}`, agent)).status).toBe(200);
+    expect((await request(`/knowledge/${id}/versions/${opened.body.article.version}`, requester)).status).toBe(200);
+    // A version that was readable stays readable; one saved before audiences existed does not become so.
+    const revised = await request(`/knowledge/${id}`, admin, "PATCH", { content: "Residents: please be home, or reply with another time.", status: "published" });
+    expect((await request(`/knowledge/${id}/versions/${opened.body.article.version}`, requester)).status).toBe(200);
+    expect(revised.status).toBe(200);
+    await models.KnowledgeArticle.collection.updateOne({ title: "Entry procedure" }, { $unset: { "revisions.1.audience": "" } });
+    expect((await request(`/knowledge/${id}/versions/${opened.body.article.version}`, requester)).status).toBe(404);
+  });
   it("only lets agents see their own unpublished knowledge drafts", async () => {
     const otherAgent = await models.User.create({
       organizationId: org._id, name: "Other Agent", email: "other-agent@test.local",

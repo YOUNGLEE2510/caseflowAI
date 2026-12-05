@@ -26,7 +26,7 @@ const knowledgeArticleSchema = new Schema(
     revisions: { select: false, type: [{
       title: String, content: String, category: String, tags: [String], sourceLabel: String,
       sourceUrl: String, version: String, effectiveAt: Date, expiresAt: Date,
-      reviewedByName: String, reviewedAt: Date, archivedAt: { type: Date, default: Date.now }
+      audience: String, reviewedByName: String, reviewedAt: Date, archivedAt: { type: Date, default: Date.now }
     }] }
   },
   { timestamps: true }

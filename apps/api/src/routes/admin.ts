@@ -418,7 +418,7 @@ adminRouter.patch(
     if (archiveCurrent && (current.revisions?.length || 0) >= 100) throw new HttpError(422, "Tài liệu đã đạt giới hạn phiên bản; hãy lưu trữ tài liệu trước khi tạo bản mới.");
     const versionExists = (version: string) => current.revisions?.some((revision: { version: string }) => revision.version === version);
     if ((republishing || isPublishing) && input.version && input.version !== current.version && versionExists(input.version)) throw new HttpError(409, "Phiên bản này đã tồn tại.");
-    const snapshot = Object.fromEntries(["title", "content", "category", "tags", "sourceLabel", "sourceUrl", "version", "effectiveAt", "expiresAt", "reviewedByName", "reviewedAt"].map(key => [key, current[key]]));
+    const snapshot = Object.fromEntries(["title", "content", "category", "tags", "sourceLabel", "sourceUrl", "version", "effectiveAt", "expiresAt", "audience", "reviewedByName", "reviewedAt"].map(key => [key, current[key]]));
     const article = await KnowledgeArticle.findOneAndUpdate(
       { _id: req.params.id, organizationId: req.auth!.organizationId, updatedAt: current.updatedAt },
       {

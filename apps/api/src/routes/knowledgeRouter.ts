@@ -18,7 +18,8 @@ knowledgeRouter.get("/knowledge/:id/versions/:version", async (req, res) => {
   const isEffective = (value: { effectiveAt?: Date; expiresAt?: Date | null }) => Boolean(value.effectiveAt && new Date(value.effectiveAt) <= now && (!value.expiresAt || new Date(value.expiresAt) > now));
   if (req.auth!.role === "requester" && (article.status !== "published" || article.audience !== "all" || !isEffective(article))) return res.status(404).json({ message: "Không tìm thấy tài liệu." });
   const snapshot = article.revisions?.find((item: { version: string }) => item.version === version);
-  if (snapshot && req.auth!.role === "requester" && !isEffective(snapshot)) return res.status(404).json({ message: "Không tìm thấy phiên bản còn hiệu lực." });
+  // An old version is judged by its own audience, not by who may read the document today.
+  if (snapshot && req.auth!.role === "requester" && (snapshot.audience !== "all" || !isEffective(snapshot))) return res.status(404).json({ message: "Không tìm thấy phiên bản còn hiệu lực." });
   if (snapshot) return res.json({ article: { ...snapshot, _id: id, archived: true } });
   if (article.version !== version || article.status !== "published") return res.status(404).json({ message: "Không tìm thấy phiên bản." });
   const { revisions: _revisions, ...current } = article;
