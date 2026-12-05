@@ -6,6 +6,8 @@ import { useConfirmation } from "../components/ConfirmationProvider";
 import { ErrorState, LoadingState, PageHeader, Pagination, formatDate } from "../components/ui";
 import { useApiData } from "../hooks/useApiData";
 import { useLocale } from "../i18n";
+import { actionLabels } from "../utils/auditLabels";
+import { EmergencyContactPanel } from "../components/EmergencyContactPanel";
 
 interface SystemStatus {
   database: {
@@ -74,23 +76,6 @@ const resourceLabels: Record<string, { vi: string; en: string }> = {
   CaseRecord: { vi: "Hồ sơ", en: "Case" }, User: { vi: "Người dùng", en: "User" }, ServiceDefinition: { vi: "Dịch vụ", en: "Service" },
   KnowledgeArticle: { vi: "Tài liệu", en: "Document" }, Attachment: { vi: "Tệp đính kèm", en: "Attachment" }, Incident: { vi: "Sự cố", en: "Incident" }
 };
-const actionLabels: Record<string, { vi: string; en: string }> = {
-  "auth.login": { vi: "Đăng nhập", en: "Sign in" }, "auth.logout": { vi: "Đăng xuất", en: "Sign out" },
-  "auth.logout_all": { vi: "Đăng xuất mọi thiết bị", en: "Sign out all devices" },
-  "auth.mfa_enable": { vi: "Bật xác thực hai bước", en: "Enable two-factor authentication" },
-  "auth.mfa_verify": { vi: "Xác thực hai bước", en: "Verify second factor" },
-  "attachment.delete": { vi: "Xóa tệp đính kèm", en: "Delete attachment" },
-  "case.view": { vi: "Xem hồ sơ", en: "View case" }, "attachment.download": { vi: "Tải tệp", en: "Download attachment" },
-  "case.merge": { vi: "Gộp hồ sơ trùng", en: "Merge duplicate case" },
-  "case.create": { vi: "Tạo hồ sơ", en: "Create case" }, "case.update": { vi: "Cập nhật hồ sơ", en: "Update case" },
-  "user.create": { vi: "Thêm người dùng", en: "Add user" }, "user.update": { vi: "Sửa người dùng", en: "Update user" },
-  "knowledge.create": { vi: "Thêm tài liệu", en: "Add document" }, "knowledge.update": { vi: "Sửa tài liệu", en: "Update document" },
-  "service.create": { vi: "Thêm dịch vụ", en: "Add service" }, "service.update": { vi: "Sửa dịch vụ", en: "Update service" },
-  "attachment.upload": { vi: "Tải tệp lên", en: "Upload attachment" }, "ai.training_export": { vi: "Xuất dữ liệu huấn luyện", en: "Export training data" },
-  "case.export": { vi: "Xuất hồ sơ", en: "Export cases" }, "knowledge.delete": { vi: "Ẩn tài liệu", en: "Disable document" },
-  "service.delete": { vi: "Vô hiệu dịch vụ", en: "Disable service" }
-};
-
 export function SystemPage() {
   const { user } = useAuth();
   const confirm = useConfirmation();
@@ -146,6 +131,7 @@ export function SystemPage() {
 
       {status.loading ? <LoadingState /> : null}
       {status.error ? <ErrorState message={status.error} onRetry={status.reload} /> : null}
+      {["manager", "org_admin", "platform_admin"].includes(user?.role || "") ? <EmergencyContactPanel /> : null}
 
       {status.data && !status.loading ? (
         <>

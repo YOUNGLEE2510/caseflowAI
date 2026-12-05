@@ -72,6 +72,21 @@ export type IntakeAssistance =
   | { source: "local"; assistant: null; assistantReason: LlmFailure }
   | { source: "hybrid"; assistant: ReturnType<typeof mergeIntake> & { model: string }; assistantReason: null };
 
+/** One redacted question to the model. Limits are the caller's job. */
+export function askIntakeModel(organizationId: string, text: string, options: IntakeOptions) {
+  return completeJson(organizationId, {
+    system: SYSTEM,
+    input: {
+      description: redactCommonIdentifiers(text),
+      services: options.services.map(({ key, name, description }) => ({ key, name, description: clip(description || "", 200) })),
+      assets: options.assets.map(({ code, name }) => ({ code, name })),
+      locations: options.locations || []
+    },
+    schema: replySchema,
+    timeoutMs: 10000
+  });
+}
+
 export async function assistIntake(input: {
   organizationId: string; userId: string; text: string; local: IntakeLocalResult; options: IntakeOptions;
 }): Promise<IntakeAssistance> {
@@ -82,17 +97,7 @@ export async function assistIntake(input: {
   } catch {
     return localOnly("provider_unavailable");
   }
-  const result = await completeJson(input.organizationId, {
-    system: SYSTEM,
-    input: {
-      description: redactCommonIdentifiers(input.text),
-      services: input.options.services.map(({ key, name, description }) => ({ key, name, description: clip(description || "", 200) })),
-      assets: input.options.assets.map(({ code, name }) => ({ code, name })),
-      locations: input.options.locations || []
-    },
-    schema: replySchema,
-    timeoutMs: 10000
-  });
+  const result = await askIntakeModel(input.organizationId, input.text, input.options);
   if (!result.ok) return localOnly(result.reason);
   return { source: "hybrid", assistant: { ...mergeIntake(input.local, result.data, input.options), model: result.model }, assistantReason: null };
 }

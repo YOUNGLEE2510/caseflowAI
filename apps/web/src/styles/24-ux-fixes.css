@@ -76,3 +76,10 @@
 
 /* Knowledge citations: keep the source label and "Open source" apart */
 .citation-list footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; font-size: 12px; }
+
+/* Short titles must not centre the whole case header on narrow screens */
+@media (max-width: 760px) { .detail-header > div { width: 100%; } }
+.compact-select select:first-child { padding-left: 12px; }
+.repair-task-late { color: var(--danger); }
+.emergency-contact { padding: 16px; }
+.emergency-contact .button-row { align-items: flex-end; flex-wrap: wrap; }

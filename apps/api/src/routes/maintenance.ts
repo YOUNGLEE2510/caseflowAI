@@ -19,9 +19,13 @@ const create = z.object({
 }).strict();
 
 maintenanceRouter.get("/rental/tasks", staff, async (req, res) => {
-  const tasks = await MaintenanceTask.find({ organizationId: req.auth!.organizationId,
-    ...(req.auth!.role === "agent" ? { assigneeId: req.auth!.id } : {})
-  }).sort({ dueAt: 1, _id: 1 }).limit(100).lean();
+  const scope = { organizationId: req.auth!.organizationId, ...(req.auth!.role === "agent" ? { assigneeId: req.auth!.id } : {}) };
+  const closed = ["completed", "cancelled"];
+  const [open, recent] = await Promise.all([
+    MaintenanceTask.find({ ...scope, status: { $nin: closed } }).sort({ dueAt: 1, _id: 1 }).limit(300).lean(),
+    MaintenanceTask.find({ ...scope, status: { $in: closed } }).sort({ dueAt: -1, _id: -1 }).limit(100).lean()
+  ]);
+  const tasks = [...open, ...recent];
   const owners = req.auth!.role === "agent" ? [] : await User.find({
     organizationId: req.auth!.organizationId, role: "agent", active: true
   }).select("name").sort({ name: 1 }).limit(100).lean();

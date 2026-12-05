@@ -444,7 +444,7 @@ describe("service completion boundaries", () => {
     expect(await EmailOutbox.countDocuments({ kind: "email" })).toBe(1);
   });
   it("paginates knowledge without exposing another organization or drafts", async () => {
-    const article = { organizationId: org._id, title: "Published guide", content: "Verified support guidance", category: "internet", sourceLabel: "School", status: "published", effectiveAt: new Date(0) };
+    const article = { organizationId: org._id, title: "Published guide", content: "Verified support guidance", category: "internet", sourceLabel: "School", status: "published", audience: "all", effectiveAt: new Date(0) };
     await models.KnowledgeArticle.create([{ ...article, title: "First" }, { ...article, title: "Second" }, { ...article, status: "draft" }, { ...article, organizationId: outsider.organizationId }]);
     const first = await request("/knowledge?limit=1&page=1");
     const second = await request("/knowledge?limit=1&page=2");
@@ -1205,7 +1205,7 @@ describe("knowledge governance and AI metrics", () => {
     })).status).toBe(429);
   });
   it("requires review before documents reach users and retrieval", async () => {
-    const draft = await request("/knowledge", agent, "POST", { title: "Account policy", content: "This is a test policy with enough content.", category: "internet", sourceLabel: "Test handbook" });
+    const draft = await request("/knowledge", agent, "POST", { title: "Account policy", content: "This is a test policy with enough content.", category: "internet", sourceLabel: "Test handbook", audience: "all" });
     expect(draft.status).toBe(201);
     expect((await request("/knowledge")).body.articles).toHaveLength(0);
     expect((await request("/knowledge/search", requester, "POST", { query: "account policy" })).body.citations).toHaveLength(0);
@@ -1227,6 +1227,32 @@ describe("knowledge governance and AI metrics", () => {
     expect(archived.status).toBe(200);
     expect(archived.body.article.title).toBe(published.body.article.title);
     expect((await request("/knowledge")).body.articles).toHaveLength(1);
+  });
+  it("keeps staff procedures away from residents, including documents saved without an audience", async () => {
+    const staffOnly = await request("/knowledge", admin, "POST", { title: "Door entry procedure", content: "Staff steps for entering a unit when nobody is home.", category: "internet", sourceLabel: "Handbook", status: "published" });
+    expect(staffOnly.body.article.audience).toBe("staff");
+    const id = staffOnly.body.article._id;
+    await models.KnowledgeArticle.collection.insertOne({ organizationId: org._id, title: "Old procedure", content: "Door entry steps saved before audiences existed.", category: "internet", sourceLabel: "Handbook", status: "published", active: true, version: "1.0", effectiveAt: new Date(0), expiresAt: null });
+    expect((await request("/knowledge", requester)).body.articles).toHaveLength(0);
+    expect((await request("/knowledge/search", requester, "POST", { query: "door entry procedure" })).body.citations).toHaveLength(0);
+    expect((await request(`/knowledge/${id}/versions/1.0`, requester)).status).toBe(404);
+    expect((await request("/knowledge", agent)).body.articles).toHaveLength(2);
+    expect((await request(`/knowledge/${id}`, admin, "PATCH", { audience: "all", status: "published" })).status).toBe(200);
+    expect((await request("/knowledge", requester)).body.articles).toHaveLength(1);
+  });
+  it("recalculates the deadline when priority changes and offers a configured emergency line", async () => {
+    await models.CaseRecord.updateOne({ _id: record._id }, { $set: { dueAt: new Date(Date.now() + 5 * 86400000), createdAt: new Date() } }, { timestamps: false });
+    const current = (await request(`/cases/${record._id}`, admin)).body.case;
+    const raised = await request(`/cases/${record._id}`, admin, "PATCH", { priority: "urgent", version: current.__v });
+    expect(raised.status).toBe(200);
+    expect(new Date(raised.body.case.dueAt).getTime() - Date.now()).toBeLessThanOrEqual(2 * 3600000);
+    expect((await request("/rental/emergency-contact", agent, "PUT", { phone: "0900000000" })).status).toBe(403);
+    expect((await request("/rental/emergency-contact", admin, "PUT", { phone: "javascript:1" })).status).toBe(400);
+    expect((await request("/rental/emergency-contact", admin, "PUT", { phone: "0900 000 000" })).status).toBe(204);
+    expect((await request("/rental/catalog", requester)).body.emergencyPhone).toBe("0900 000 000");
+    await models.User.updateOne({ _id: requester._id }, { $set: { phone: "0911 111 111" } });
+    expect((await request(`/cases/${record._id}`, admin)).body.requesterPhone).toBe("0911 111 111");
+    expect((await request(`/cases/${record._id}`, requester)).body.requesterPhone).toBe("");
   });
   it("only lets agents see their own unpublished knowledge drafts", async () => {
     const otherAgent = await models.User.create({

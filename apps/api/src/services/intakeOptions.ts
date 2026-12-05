@@ -10,7 +10,7 @@ export async function intakeOptions(auth: { id: string; organizationId: string; 
   const allowed = propertyCode && (auth.role !== "requester" || (unitCode && await RentalUnit.exists({
     organizationId: auth.organizationId, propertyCode, code: unitCode, residentIds: auth.id })));
   const assets = allowed ? await RentalAsset.find({ organizationId: auth.organizationId, propertyCode, active: true,
-    $or: [{ unitCode: "" }, { unitCode: unitCode || "" }] }).select("code name").limit(40).lean<IntakeOptions["assets"]>() : [];
+    $or: [{ unitCode: "" }, { unitCode: unitCode || "" }] }).select("code name").limit(100).lean<IntakeOptions["assets"]>() : [];
   const units = await RentalUnit.find({ organizationId: auth.organizationId,
     ...(auth.role === "requester" ? { residentIds: auth.id } : {}),
     ...(propertyCode ? { propertyCode } : {}), ...(unitCode ? { code: unitCode } : {})

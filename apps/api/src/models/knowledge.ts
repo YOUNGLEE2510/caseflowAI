@@ -10,6 +10,8 @@ const knowledgeArticleSchema = new Schema(
     tags: [{ type: String }],
     sourceLabel: { type: String, required: true },
     status: { type: String, enum: ["draft", "published"], default: "draft" },
+    // "staff" documents are never returned to residents. Documents saved without a value count as staff.
+    audience: { type: String, enum: ["all", "staff"], default: "staff" },
     reviewedByName: { type: String, default: "" },
     reviewedAt: { type: Date, default: null },
     sourceUrl: { type: String, default: "" },

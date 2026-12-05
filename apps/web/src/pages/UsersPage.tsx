@@ -15,7 +15,7 @@ import { AiStudySettings } from "../components/AiStudySettings";
 import { StudyExport } from "../components/StudyExport";
 
 const roleLabels: Record<Role, { vi: string; en: string }> = {
-  requester: { vi: "Người yêu cầu", en: "Requester" },
+  requester: { vi: "Người thuê", en: "Resident" },
   agent: { vi: "Nhân viên", en: "Agent" },
   manager: { vi: "Quản lý", en: "Manager" },
   org_admin: { vi: "Quản lý", en: "Manager" },

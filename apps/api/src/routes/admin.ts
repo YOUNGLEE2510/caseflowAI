@@ -362,7 +362,8 @@ const createArticleSchema = z.object({
   version: z.string().trim().min(1).max(30).default("1.0"),
   effectiveAt: z.string().datetime({ offset: true }).transform(value => new Date(value)).optional(),
   expiresAt: z.string().datetime({ offset: true }).transform(value => new Date(value)).nullable().optional(),
-  status: z.enum(["draft", "published"]).default("draft")
+  status: z.enum(["draft", "published"]).default("draft"),
+  audience: z.enum(["all", "staff"]).default("staff")
 });
 
 const updateArticleSchema = createArticleSchema.partial().extend({ expectedUpdatedAt: z.string().datetime({ offset: true }).optional() });

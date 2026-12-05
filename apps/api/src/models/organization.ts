@@ -10,6 +10,8 @@ const organizationSchema = new Schema(
     adminMutationVersion: { type: Number, default: 0, select: false },
     settings: {
       serviceDomain: { type: String, enum: ["rental"], default: "rental" },
+      // Shown to residents and staff as the number to call when there is immediate danger.
+      emergencyPhone: { type: String, default: "" },
       // false keeps the organization out of the public sign-in list; it can still sign in by code.
       listedOnLogin: { type: Boolean, default: true },
       locale: { type: String, default: "vi-VN" },

@@ -42,6 +42,20 @@ it("seeds portable credentials, an admin and chronological cases without overwri
   expect(await db.collection("users").countDocuments({ organizationId: org!._id, role: { $ne: "requester" } })).toBe(19);
   expect(new Set((await db.collection("servicedefinitions").find({ organizationId: org!._id }).toArray()).map(item => item.team)).size).toBe(5);
   expect(await db.collection("rentalunits").countDocuments({ organizationId: org!._id, occupancyStatus: "vacant", readinessStatus: "ready", residentIds: { $size: 0 } })).toBe(1);
+  // Equipment: 10 shared items per building and 37 per unit, within the 2000 the catalog can list.
+  const units = await db.collection("rentalunits").countDocuments({ organizationId: org!._id });
+  const assets = db.collection("rentalassets");
+  expect(await assets.countDocuments({ organizationId: org!._id })).toBe(20 + units * 37);
+  expect(units * 37 + 20).toBeLessThanOrEqual(2000);
+  // The add-only script restores a missing item, keeps edited names, and writes nothing without confirmation.
+  const addAssets = fileURLToPath(new URL("../src/rentalAssetSetup.ts", import.meta.url));
+  await assets.deleteOne({ organizationId: org!._id, code: "WH-A301" });
+  await assets.updateOne({ organizationId: org!._id, code: "AC-A301" }, { $set: { name: "Preserve this name" } });
+  await run(process.execPath, ["--import", "tsx", addAssets], { env: { ...env, RENTAL_ASSETS_CONFIRM: "" }, timeout: 60000 });
+  expect(await assets.countDocuments({ organizationId: org!._id, code: "WH-A301" })).toBe(0);
+  await run(process.execPath, ["--import", "tsx", addAssets], { env: { ...env, RENTAL_ASSETS_CONFIRM: "caseflow-rental" }, timeout: 60000 });
+  expect(await assets.countDocuments({ organizationId: org!._id })).toBe(20 + units * 37);
+  expect((await assets.findOne({ organizationId: org!._id, code: "AC-A301" }))!.name).toBe("Preserve this name");
   await db.collection("caserecords").updateOne({ _id: cases[0]._id }, { $set: { title: "Preserve existing edits" } });
   await run(process.execPath, ["--import", "tsx", script], { env, timeout: 60000 });
   expect(await db.collection("caserecords").countDocuments({ organizationId: org!._id })).toBe(10);

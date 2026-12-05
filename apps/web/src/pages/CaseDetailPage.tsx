@@ -85,7 +85,7 @@ export function CaseDetailPage() {
   const { user } = useAuth();
   const { locale, text } = useLocale();
   const confirm = useConfirmation();
-  const { data, loading, error, reload, setData } = useApiData<{ case: CaseRecord }>(`/cases/${id}`);
+  const { data, loading, error, reload, setData } = useApiData<{ case: CaseRecord; requesterPhone?: string }>(`/cases/${id}`);
   const {
     data: attachmentData,
     error: attachmentLoadError,
@@ -390,7 +390,7 @@ export function CaseDetailPage() {
         <div>
           <Link to="/cases" className="back-link">
             <ArrowLeft size={17} />
-            {text("Quay lại hàng đợi", "Back to queue")}
+            {user?.role === "requester" ? text("Quay lại yêu cầu của tôi", "Back to my requests") : text("Quay lại hàng đợi", "Back to queue")}
           </Link>
           <div className="detail-title-row">
             <span className="case-code">{record.code}</span>
@@ -444,6 +444,7 @@ export function CaseDetailPage() {
             </div>
             <ReadMore text={record.description} limit={360} className="case-description-copy" />
             {record.propertyCode ? <dl className="case-custom-fields"><div><dt>{text("Mã cơ sở", "Property code")}</dt><dd>{record.propertyCode}</dd></div>{record.unitCode ? <div><dt>{text("Mã căn", "Unit code")}</dt><dd>{record.unitCode}</dd></div> : null}{record.assetCode ? <div><dt>{text("Thiết bị", "Asset")}</dt><dd>{record.assetCode}</dd></div> : null}</dl> : null}
+            {data?.requesterPhone ? <dl className="case-custom-fields"><div><dt>{text("Điện thoại người báo", "Reporter's phone")}</dt><dd><a className="text-link" href={`tel:${data.requesterPhone.replace(/[^+\d]/g, "")}`}>{data.requesterPhone}</a></dd></div></dl> : null}
             {Object.keys(record.customFields || {}).length ? <dl className="case-custom-fields">{Object.entries(record.customFields || {}).map(([field, value]) => <div key={field}><dt>{field}</dt><dd>{value}</dd></div>)}</dl> : null}
           </section>
           {narrow ? actionBar : null}

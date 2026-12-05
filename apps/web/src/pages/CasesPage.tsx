@@ -168,7 +168,7 @@ export function CasesPage() {
             <input
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              placeholder={text("Tìm mã, nội dung hoặc người gửi", "Search ID, subject or requester")}
+              placeholder={user?.role === "requester" ? text("Tìm mã hoặc nội dung", "Search ID or subject") : text("Tìm mã, nội dung hoặc người gửi", "Search ID, subject or requester")}
               aria-label={text("Tìm kiếm hồ sơ", "Search cases")}
             />
           </form>

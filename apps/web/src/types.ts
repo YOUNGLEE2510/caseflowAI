@@ -180,6 +180,7 @@ export interface Incident {
 }
 
 export interface KnowledgeArticle {
+  audience?: "all" | "staff";
   archived?: boolean;
   updatedAt?: string;
   _id: string;

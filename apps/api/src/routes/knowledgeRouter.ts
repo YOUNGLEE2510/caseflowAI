@@ -16,7 +16,7 @@ knowledgeRouter.get("/knowledge/:id/versions/:version", async (req, res) => {
   if (!article) return res.status(404).json({ message: "Không tìm thấy tài liệu." });
   const now = new Date();
   const isEffective = (value: { effectiveAt?: Date; expiresAt?: Date | null }) => Boolean(value.effectiveAt && new Date(value.effectiveAt) <= now && (!value.expiresAt || new Date(value.expiresAt) > now));
-  if (req.auth!.role === "requester" && (article.status !== "published" || !isEffective(article))) return res.status(404).json({ message: "Không tìm thấy tài liệu." });
+  if (req.auth!.role === "requester" && (article.status !== "published" || article.audience !== "all" || !isEffective(article))) return res.status(404).json({ message: "Không tìm thấy tài liệu." });
   const snapshot = article.revisions?.find((item: { version: string }) => item.version === version);
   if (snapshot && req.auth!.role === "requester" && !isEffective(snapshot)) return res.status(404).json({ message: "Không tìm thấy phiên bản còn hiệu lực." });
   if (snapshot) return res.json({ article: { ...snapshot, _id: id, archived: true } });
@@ -41,7 +41,7 @@ knowledgeRouter.get("/knowledge", async (req, res) => {
     $or: [{ expiresAt: null }, { expiresAt: { $gt: new Date() } }]
   };
   const visibility = req.auth!.role === "requester"
-    ? published
+    ? { ...published, audience: "all" }
     : req.auth!.role === "agent"
       ? { $or: [published, { authorId: req.auth!.id }] }
       : {};
@@ -71,6 +71,7 @@ knowledgeRouter.post("/knowledge/search", requireAiVisible(hiddenShapes.knowledg
   const baseFilter = {
     organizationId: req.auth!.organizationId,
     active: true,
+    ...(req.auth!.role === "requester" ? { audience: "all" } : {}),
     status: "published",
     effectiveAt: { $lte: new Date() },
     $or: [{ expiresAt: null }, { expiresAt: { $gt: new Date() } }]
@@ -103,7 +104,7 @@ knowledgeRouter.post("/knowledge/search", requireAiVisible(hiddenShapes.knowledg
   const result = { ...retrieved, citations: retrieved.citations.map(citation => ({ ...citation,
     version: articles.find(article => String(article._id) === citation.id)?.version })) };
   if (input.generate && req.auth!.role !== "requester") {
-    const response = await groundedAnswer(req.auth!.organizationId, input.query, result);
+    const response = await groundedAnswer(req.auth!.organizationId, input.query, result, req.auth!.id);
     await logAudit({ ...auditFromReq(req), action: "knowledge.draft", resource: "KnowledgeArticle",
       changes: { mode: response.generation.mode, sourceIds: response.citations.map((citation) => citation.id), requestId: req.requestId } }, req);
     res.json(response);

@@ -134,7 +134,7 @@ export function RentalPage() {
                 <div className="asset-history-heading"><h3>{text("Lịch sử thiết bị", "Asset history")} · {history.asset}</h3>
                   <button type="button" className="icon-button" aria-label={text("Đóng lịch sử", "Close history")} onClick={() => setHistory(null)}><X size={16} /></button></div>
                 {history.data.cases.map(item => <p key={item.code}><strong>{item.code}</strong> · {item.title} · {item.status}</p>)}
-                {history.data.tasks.map(item => <p key={item._id}>{item.title} · {new Date(item.dueAt).toLocaleString()} · {item.status}{item.result ? ` · ${item.result}` : ""}</p>)}
+                {history.data.tasks.map(item => <p key={item._id}>{item.title} · {new Date(item.dueAt).toLocaleString("vi-VN")} · {({ planned: "Đã lên lịch", in_progress: "Đang xử lý", completed: "Hoàn thành", cancelled: "Đã hủy" } as Record<string, string>)[item.status] || item.status}{item.result ? ` · ${item.result}` : ""}</p>)}
                 {!history.data.cases.length && !history.data.tasks.length ? <p>{text("Chưa có lịch sử.", "No history.")}</p> : null}
               </div> : null}
             </section>

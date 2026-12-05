@@ -17,7 +17,8 @@ import { resolveAiReviewStatus } from "../services/routing.js";
 import { RentalUnit } from "../models/rental.js";
 import { isAiHidden } from "../services/aiVisibility.js";
 import { caseScope, presentCase, validateStatusTransition } from "../services/casePolicy.js";
-import { addBusinessHours, organizationCalendar } from "../services/workingHours.js";
+import { organizationCalendar } from "../services/workingHours.js";
+import { caseDueAt } from "../services/caseDeadline.js";
 export const caseActionsRouter = Router();
 
 async function restartSla(record: any) {
@@ -37,7 +38,7 @@ async function restartSla(record: any) {
   record.slaStartedAt = now;
   record.slaPausedAt = null;
   record.slaPausedHours = 0;
-  record.dueAt = addBusinessHours(now, service.slaHours, organizationCalendar((organization as { settings?: { holidayDates?: string[] } } | null)?.settings));
+  record.dueAt = caseDueAt(now, record.priority, service.slaHours, organizationCalendar((organization as { settings?: { holidayDates?: string[] } } | null)?.settings));
   record.slaBreached = false;
   record.slaBreachedAt = null;
   record.ai.riskScore = 0;
@@ -125,6 +126,7 @@ caseActionsRouter.patch(
     if (!record) throw new HttpError(404, "Không tìm thấy hồ sơ.");
     const previousStatus = record.status;
     const previousPriority = record.priority;
+    let serviceChanged = false;
     if (record.mergedIntoId) throw new HttpError(409, "Hồ sơ đã gộp. Vui lòng thao tác trên hồ sơ chính.");
     if (req.auth!.role === "agent" && record.assigneeId && String(record.assigneeId) !== req.auth!.id) {
       throw new HttpError(403, "Chỉ người phụ trách hoặc quản lý được đổi trạng thái hồ sơ đã phân công.");
@@ -170,7 +172,7 @@ caseActionsRouter.patch(
     }
 
     if (input.serviceKey) {
-      const serviceChanged = input.serviceKey !== record.serviceKey;
+      serviceChanged = input.serviceKey !== record.serviceKey;
       const service = await ServiceDefinition.findOne({
         organizationId: req.auth!.organizationId,
         key: input.serviceKey,
@@ -190,14 +192,6 @@ caseActionsRouter.patch(
       record.serviceKey = service.key;
       record.category = service.category;
       record.team = service.team;
-      if (serviceChanged) {
-        const organization = await Organization.findById(req.auth!.organizationId).select("settings.holidayDates").lean();
-        record.dueAt = addBusinessHours(
-          record.slaStartedAt || record.createdAt,
-          service.slaHours + (record.slaPausedHours || 0),
-          organizationCalendar((organization as { settings?: { holidayDates?: string[] } } | null)?.settings)
-        );
-      }
       markAiReviewed(service.category);
     } else if (input.confirmAi) {
       markAiReviewed(record.category);
@@ -218,6 +212,16 @@ caseActionsRouter.patch(
         actorName: req.auth!.name
       });
       record.priority = input.priority;
+    }
+    // The deadline follows both the service and the priority, so either change recalculates it.
+    const priorityChanged = record.priority !== previousPriority;
+    if (serviceChanged || priorityChanged) {
+      const current = await ServiceDefinition.findOne({ organizationId: req.auth!.organizationId, key: record.serviceKey }).select("slaHours").lean<{ slaHours: number }>();
+      if (current) {
+        const organization = await Organization.findById(req.auth!.organizationId).select("settings.holidayDates").lean<{ settings?: { holidayDates?: string[] } }>();
+        record.dueAt = caseDueAt(record.slaStartedAt || record.createdAt, record.priority, current.slaHours,
+          organizationCalendar(organization?.settings), record.slaPausedHours || 0);
+      }
     }
     if (input.team && input.team !== record.team) {
       throw new HttpError(422, "Đổi dịch vụ để chuyển hồ sơ sang đơn vị phụ trách tương ứng.");

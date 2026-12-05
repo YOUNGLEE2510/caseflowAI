@@ -31,7 +31,7 @@ dashboardRouter.get("/dashboard", async (req, res) => {
     openCount, atRiskCount, resolvedCount, incidentCount,
     resolvedPrev,
     totalCases, statusRows, teamWorkloadRows, recentCases,
-    highRiskCases, activeIncidents, resolutionStats
+    riskCases, activeIncidents, resolutionStats, urgentCases
   ] = await Promise.all([
     CaseRecord.countDocuments(openScope),
     CaseRecord.countDocuments(riskScope),
@@ -82,8 +82,13 @@ dashboardRouter.get("/dashboard", async (req, res) => {
           }
         }
       }
-    ])
+    ]),
+    // Danger first: open urgent cases lead the list whether or not they are late yet.
+    CaseRecord.find({ ...openScope, priority: "urgent" }).select("-deliveryEvents").sort({ dueAt: 1 }).limit(8).lean()
   ]);
+  const highRiskCases = [...urgentCases, ...riskCases]
+    .filter((item, index, items) => items.findIndex((candidate) => String(candidate._id) === String(item._id)) === index)
+    .slice(0, 8);
 
   function trend(current: number, previous: number) {
     if (previous === 0) return null;
