@@ -1,3 +1,4 @@
+import { mustEnrolSecondFactor } from "../services/mfaPolicy.js";
 import type { NextFunction, Request, Response } from "express";
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
@@ -71,7 +72,7 @@ export async function authenticate(req: Request, res: Response, next: NextFuncti
       res.status(403).json({ message: "Bạn cần đổi mật khẩu được cấp trước khi tiếp tục.", code: "PASSWORD_CHANGE_REQUIRED" });
       return;
     }
-    if (!securityPath && ((user.mfaEnabled && !session?.mfaVerified) || (config.DEPLOYMENT_MODE === "pilot" && isAdmin(req.auth) && !user.mfaEnabled))) {
+    if (!securityPath && ((user.mfaEnabled && !session?.mfaVerified) || (config.DEPLOYMENT_MODE === "pilot" && mustEnrolSecondFactor(user.role, user.studyCode) && !user.mfaEnabled))) {
       res.status(403).json({ message: "Cần hoàn tất xác thực hai bước trong Hồ sơ cá nhân.", code: "MFA_REQUIRED" });
       return;
     }
