@@ -55,17 +55,20 @@ services:
     profiles: [local-db]
     restart: unless-stopped
     image: mongo:7
-    command: [mongod, --auth]
+    entrypoint: [sh, /scripts/mongo-start.sh]
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:-caseflow_admin}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-}
       MONGO_APP_USER: ${MONGO_APP_USER:-caseflow}
       MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:-}
+      MONGO_REPLICA_KEY: ${MONGO_REPLICA_KEY:?Run npm run docker:up to generate replica credentials}
     volumes:
       - mongo-data:/data/db
       - ./docker/mongo-init.js:/docker-entrypoint-initdb.d/01-caseflow.js:ro
+      - ./docker/mongo-start.sh:/scripts/mongo-start.sh:ro
+      - ./docker/mongo-ready.js:/scripts/mongo-ready.js:ro
     healthcheck:
-      test: [CMD, mongosh, --quiet, --eval, "db.adminCommand('ping').ok"]
+      test: [CMD, mongosh, --quiet, /scripts/mongo-ready.js]
       interval: 10s
       timeout: 5s
       retries: 10

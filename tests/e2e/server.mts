@@ -1,11 +1,11 @@
-import { MongoMemoryServer } from "mongodb-memory-server";
+import { MongoMemoryReplSet } from "mongodb-memory-server";
 import mongoose from "mongoose";
 import { createServer } from "vite";
 import { mkdtemp, rm, mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 
-const database = await MongoMemoryServer.create({ instance: { launchTimeout: 120000 } });
+const database = await MongoMemoryReplSet.create({ replSet: { count: 1 }, instanceOpts: [{ launchTimeout: 120000 }] });
 const uploads = await mkdtemp(join(tmpdir(), "caseflow-e2e-"));
 process.env.NODE_ENV = "test";
 process.env.DEPLOYMENT_MODE = "local";

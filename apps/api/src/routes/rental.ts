@@ -1,6 +1,6 @@
 import { Router, type Request } from "express";
 import { z } from "zod";
-import { requireRoles } from "../middleware/auth.js";
+import { requireAdmin, requireRoles } from "../middleware/auth.js";
 import { HttpError } from "../middleware/error.js";
 import { CaseRecord, Organization, User } from "../models.js";
 import { RentalProperty, RentalUnit, RentalAsset, MaintenanceTask } from "../models/rental.js";
@@ -39,7 +39,7 @@ rentalRouter.get("/rental/catalog", async (req, res) => {
 });
 
 const emergencyContact = z.object({ phone: z.string().trim().regex(/^(\+?[\d ().-]{3,20})?$/, "Số điện thoại không hợp lệ.") }).strict();
-rentalRouter.put("/rental/emergency-contact", requireRoles("org_admin", "platform_admin"), async (req, res) => {
+rentalRouter.put("/rental/emergency-contact", requireAdmin, async (req, res) => {
   const { phone } = emergencyContact.parse(req.body);
   const actor = auditFromReq(req);
   await Organization.updateOne({ _id: actor.organizationId }, { $set: { "settings.emergencyPhone": phone } });

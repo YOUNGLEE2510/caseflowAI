@@ -42,7 +42,7 @@ function ProtectedRoutes() {
 
 function SystemRoute({ children }: { children: ReactNode }) {
   const { user } = useAuth();
-  const allowed = user && (["org_admin", "platform_admin"].includes(user.role) || (user.role === "manager" && user.personnelManager));
+  const allowed = user && user.role === "manager";
   return allowed ? children : <Navigate to="/overview" replace />;
 }
 

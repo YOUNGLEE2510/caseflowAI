@@ -1,6 +1,6 @@
 import { Router } from "express";
 import mongoose from "mongoose";
-import { requireRoles } from "../middleware/auth.js";
+import { requireRoles, requireAdmin } from "../middleware/auth.js";
 import { HttpError } from "../middleware/error.js";
 import { AuditLog, CaseRecord, Incident, Organization, ServiceDefinition, SLASnapshot, User, KnowledgeArticle, Attachment } from "../models.js";
 import { pageNumber } from "../services/casePolicy.js";
@@ -409,7 +409,7 @@ analyticsRouter.get(
 
 analyticsRouter.get(
   "/export/training.csv",
-  requireRoles("org_admin", "platform_admin"),
+  requireAdmin,
   async (req, res) => {
     const cases = await CaseRecord.find({
       organizationId: req.auth!.organizationId,

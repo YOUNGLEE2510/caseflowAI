@@ -3,20 +3,22 @@ import { exportStudyCsv } from "../services/studyExport.js";
 import { parsePatch } from "../services/parsePatch.js";
 import rateLimit from "express-rate-limit";
 import bcrypt from "bcryptjs";
+import mongoose, { type ClientSession } from "mongoose";
 import { randomBytes } from "node:crypto";
 import { parseUserCsv } from "../services/userCsv.js";
 import { enqueuePasswordReset } from "../services/emailOutbox.js";
 import { Organization } from "../models.js";
+import { effectiveRole } from "../models/constants.js";
 import { z } from "zod";
 import { validateObjectId } from "../middleware/validateId.js";
-import { requireRoles } from "../middleware/auth.js";
+import { requireRoles, requireAdmin, isAdmin } from "../middleware/auth.js";
 import { HttpError } from "../middleware/error.js";
 import { CaseRecord, KnowledgeArticle, ServiceDefinition, User } from "../models.js";
 import { auditFromReq, logAudit, notify } from "../services/helpers.js";
 import { newPasswordSchema as passwordSchema } from "../services/passwordPolicy.js";
 
 export const adminRouter = Router();
-adminRouter.get("/study/export.csv", requireRoles("org_admin", "platform_admin"), async (req, res) => {
+adminRouter.get("/study/export.csv", requireAdmin, async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   const result = await exportStudyCsv(req.auth!.organizationId, req.query);
   await logAudit({ ...auditFromReq(req), action: "study.export", resource: "CaseHandlingRecord", changes: { rows: result.rows } }, req);
@@ -44,7 +46,7 @@ const updateServiceSchema = createServiceSchema.partial().omit({ key: true }).ex
 
 adminRouter.post(
   "/services",
-  requireRoles("org_admin", "platform_admin"),
+  requireAdmin,
   async (req, res) => {
     const input = createServiceSchema.parse(req.body);
     const exists = await ServiceDefinition.findOne({
@@ -72,7 +74,7 @@ adminRouter.post(
 
 adminRouter.patch(
   "/services/:id",
-  requireRoles("org_admin", "platform_admin"),
+  requireAdmin,
   async (req, res) => {
     const input = parsePatch(updateServiceSchema, req.body);
     const current = await ServiceDefinition.findOne({ _id: req.params.id, organizationId: req.auth!.organizationId }).lean<any>();
@@ -99,7 +101,7 @@ adminRouter.patch(
 
 adminRouter.delete(
   "/services/:id",
-  requireRoles("org_admin", "platform_admin"),
+  requireAdmin,
   async (req, res) => {
     const service = await ServiceDefinition.findOne({ _id: req.params.id, organizationId: req.auth!.organizationId });
     if (!service) throw new HttpError(404, "Không tìm thấy dịch vụ.");
@@ -123,7 +125,7 @@ const createUserSchema = z.object({
   name: z.string().trim().min(2).max(100),
   email: z.string().email(),
   password: passwordSchema,
-  role: z.enum(["requester", "agent", "manager", "org_admin"]),
+  role: z.enum(["requester", "agent", "manager"]),
   team: z.string().trim().max(60).default(""),
   title: z.string().trim().max(100).default(""),
   phone: z.string().trim().max(20).default(""),
@@ -135,7 +137,7 @@ const createUserSchema = z.object({
 
 const updateUserSchema = z.object({
   name: z.string().trim().min(2).max(100).optional(),
-  role: z.enum(["requester", "agent", "manager", "org_admin"]).optional(),
+  role: z.enum(["requester", "agent", "manager"]).optional(),
   team: z.string().trim().max(60).optional(),
   title: z.string().trim().max(100).optional(),
   phone: z.string().trim().max(20).optional(),
@@ -146,7 +148,7 @@ const updateUserSchema = z.object({
   active: z.boolean().optional()
 });
 
-adminRouter.post("/users/import", requireRoles("org_admin", "platform_admin"), rateLimit({ windowMs: 15 * 60_000, limit: 10,
+adminRouter.post("/users/import", requireAdmin, rateLimit({ windowMs: 15 * 60_000, limit: 10,
   keyGenerator: req => req.auth!.id, standardHeaders: "draft-7", legacyHeaders: false }), async (req, res) => {
   const input = z.object({ csv: z.string().min(1).max(100000), confirm: z.boolean().default(false) }).strict().parse(req.body);
   let rows: ReturnType<typeof parseUserCsv>;
@@ -175,7 +177,7 @@ adminRouter.post("/users/import", requireRoles("org_admin", "platform_admin"), r
 
 adminRouter.post(
   "/users",
-  requireRoles("org_admin", "platform_admin"),
+  requireAdmin,
   async (req, res) => {
     const input = createUserSchema.parse(req.body);
     if (input.role === "requester" && input.personnelManager) throw new HttpError(422, "Người thuê không được cấp quyền quản lý nhân sự.");
@@ -220,27 +222,50 @@ adminRouter.post(
 
 adminRouter.patch(
   "/users/:id",
-  requireRoles("org_admin", "platform_admin"),
+  requireAdmin,
   async (req, res) => {
-    const input = updateUserSchema.parse(req.body);
-    const current = await User.findOne({ _id: req.params.id, organizationId: req.auth!.organizationId }).lean<any>();
-    if (!current) throw new HttpError(404, "Không tìm thấy người dùng.");
-    if (current.role === "platform_admin" || (["org_admin"].includes(current.role) && (input.active === false || (input.role && input.role !== current.role)))) throw new HttpError(403, "Tài khoản quản trị được bảo vệ khỏi thao tác khóa hoặc hạ quyền.");
-    const nextRole = input.role || current.role;
-    if (nextRole === "requester" && input.personnelManager === true) throw new HttpError(422, "Người thuê không được cấp quyền quản lý nhân sự.");
-    if (nextRole === "requester") input.personnelManager = false;
-    const nextTeam = input.team ?? current.team;
-    if (nextRole === "agent" && !nextTeam) throw new HttpError(422, "Nhân viên cần có đơn vị phụ trách.");
-    if (input.active === false || nextRole !== current.role || nextTeam !== current.team) {
-      const assigned = await CaseRecord.exists({ organizationId: req.auth!.organizationId, assigneeId: current._id, status: { $nin: ["resolved", "closed"] } });
-      if (assigned) throw new HttpError(422, "Hãy chuyển các hồ sơ đang phụ trách trước khi khóa hoặc đổi vai trò/đơn vị.");
+    const validated = updateUserSchema.parse(req.body);
+    async function updateMember(session?: ClientSession) {
+      const input = { ...validated };
+      const current = await User.findOne({ _id: req.params.id, organizationId: req.auth!.organizationId }).session(session || null).lean<any>();
+      if (!current) throw new HttpError(404, "Không tìm thấy người dùng.");
+      const wasManager = effectiveRole(current.role) === "manager";
+      const demoted = wasManager && (input.active === false || Boolean(input.role && input.role !== "manager"));
+      if (demoted && req.auth!.id === String(current._id)) throw new HttpError(403, "Không thể tự khóa hoặc tự bỏ quyền quản lý của mình.");
+      if (demoted && !await User.exists({ organizationId: req.auth!.organizationId, _id: { $ne: current._id }, active: true, role: { $in: ["manager", "org_admin", "platform_admin"] }, studyCode: null }).session(session || null)) {
+        throw new HttpError(422, "Tổ chức cần còn ít nhất một quản lý đang hoạt động.");
+      }
+      // A former administrator value is already a manager: saving it unchanged is not a role change.
+      if (input.role && input.role === effectiveRole(current.role)) delete input.role;
+      const nextRole = input.role || current.role;
+      if (nextRole === "requester" && input.personnelManager === true) throw new HttpError(422, "Người thuê không được cấp quyền quản lý nhân sự.");
+      if (nextRole === "requester") input.personnelManager = false;
+      const nextTeam = input.team ?? current.team;
+      if (nextRole === "agent" && !nextTeam) throw new HttpError(422, "Nhân viên cần có đơn vị phụ trách.");
+      if (input.active === false || nextRole !== current.role || nextTeam !== current.team) {
+        const assigned = await CaseRecord.exists({ organizationId: req.auth!.organizationId, assigneeId: current._id, status: { $nin: ["resolved", "closed"] } }).session(session || null);
+        if (assigned) throw new HttpError(422, "Hãy chuyển các hồ sơ đang phụ trách trước khi khóa hoặc đổi vai trò/đơn vị.");
+      }
+      const user = await User.findOneAndUpdate(
+        { _id: req.params.id, organizationId: req.auth!.organizationId },
+        { $set: { ...input, ...(wasManager || effectiveRole(nextRole) === "manager" ? { managerCredentialProtected: true } : {}) }, ...((nextRole !== current.role || nextTeam !== current.team || (input.active !== undefined && input.active !== current.active)) ? { $inc: { tokenVersion: 1 } } : {}) },
+        { new: true, runValidators: true, session }
+      );
+      if (!user) throw new HttpError(404, "Không tìm thấy người dùng.");
+      return { user, input };
     }
-    const user = await User.findOneAndUpdate(
-      { _id: req.params.id, organizationId: req.auth!.organizationId },
-      { $set: input, ...((nextRole !== current.role || nextTeam !== current.team || (input.active !== undefined && input.active !== current.active)) ? { $inc: { tokenVersion: 1 } } : {}) },
-      { new: true, runValidators: true }
-    );
-    if (!user) throw new HttpError(404, "Không tìm thấy người dùng.");
+
+    const membershipChange = validated.role !== undefined || validated.active !== undefined;
+    const { user, input } = membershipChange ? await mongoose.connection.transaction(async session => {
+      const guard = await Organization.updateOne({ _id: req.auth!.organizationId, status: "active" },
+        { $inc: { adminMutationVersion: 1 } }, { session });
+      if (!guard.matchedCount) throw new HttpError(403, "Không có quyền quản trị tổ chức.");
+      // Authentication may have completed before another transaction removed this actor's privileges.
+      const actor = await User.exists({ _id: req.auth!.id, organizationId: req.auth!.organizationId, active: true,
+        role: { $in: ["manager", "org_admin", "platform_admin"] }, studyCode: null }).session(session);
+      if (!actor) throw new HttpError(403, "Quyền quản trị đã thay đổi. Vui lòng đăng nhập lại.");
+      return updateMember(session);
+    }) : await updateMember();
 
     const actionType = input.active === false ? "user.deactivate" : "user.update";
     await logAudit({
@@ -281,7 +306,7 @@ adminRouter.patch(
       await logAudit({ ...auditFromReq(req), action: "user.ai_visibility.denied", resource: "User", resourceId: String(req.params.id), changes: { reason } }, req);
       throw new HttpError(status, message);
     };
-    if (!["org_admin", "platform_admin"].includes(req.auth!.role)) await denied(403, "Chỉ quản trị tổ chức được đổi chế độ gợi ý AI.", "role");
+    if (!isAdmin(req.auth)) await denied(403, "Chỉ quản trị tổ chức được đổi chế độ gợi ý AI.", "role");
     if (String(req.params.id) === req.auth!.id) await denied(403, "Không thể tự đổi chế độ gợi ý AI của chính mình.", "self");
     const target = await User.findOne({ _id: req.params.id, organizationId: req.auth!.organizationId }).select("role aiSuggestionsHidden studyCode").lean<any>();
     if (!target) throw new HttpError(404, "Không tìm thấy người dùng.");
@@ -307,18 +332,20 @@ adminRouter.patch(
 
 adminRouter.patch(
   "/users/:id/password",
-  requireRoles("org_admin", "platform_admin"),
+  requireAdmin,
   async (req, res) => {
     const input = z.object({ password: passwordSchema }).parse(req.body);
-    const current = await User.findOne({ _id: req.params.id, organizationId: req.auth!.organizationId }).lean<any>();
+    const current = await User.findOne({ _id: req.params.id, organizationId: req.auth!.organizationId }).select("+managerCredentialProtected").lean<any>();
     if (!current) throw new HttpError(404, "Không tìm thấy người dùng.");
-    if (current.role === "platform_admin" || (current.role === "org_admin" && req.auth!.role !== "platform_admin" && req.auth!.id !== String(current._id))) throw new HttpError(403, "Không được đặt lại mật khẩu của quản trị viên khác.");
+    const otherUser = req.auth!.id !== String(current._id);
+    if ((effectiveRole(current.role) === "manager" || current.managerCredentialProtected) && otherUser) throw new HttpError(403, "Tài khoản hiện tại hoặc từng là quản lý cần tự khôi phục mật khẩu.");
     const passwordHash = await bcrypt.hash(input.password, 12);
     const user = await User.findOneAndUpdate(
-      { _id: req.params.id, organizationId: req.auth!.organizationId },
+      { _id: req.params.id, organizationId: req.auth!.organizationId,
+        ...(otherUser ? { role: { $nin: ["manager", "org_admin", "platform_admin"] }, managerCredentialProtected: { $ne: true } } : {}) },
       { $set: { passwordHash, mustChangePassword: true }, $inc: { tokenVersion: 1 } }
     );
-    if (!user) throw new HttpError(404, "Không tìm thấy người dùng.");
+    if (!user) throw new HttpError(409, "Quyền tài khoản đã thay đổi. Vui lòng tải lại.");
     await logAudit({ ...auditFromReq(req), action: "user.update", resource: "User", resourceId: String(user._id), changes: { passwordReset: true } }, req);
     res.json({ message: "Mật khẩu đã được cập nhật." });
   }
@@ -422,7 +449,7 @@ adminRouter.patch(
 
 adminRouter.delete(
   "/knowledge/:id",
-  requireRoles("org_admin", "platform_admin"),
+  requireAdmin,
   async (req, res) => {
     const article = await KnowledgeArticle.findOneAndUpdate(
       { _id: req.params.id, organizationId: req.auth!.organizationId },

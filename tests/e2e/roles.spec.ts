@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 for (const [role, email, routes, denied] of [
   ["requester", "nguyen.anh@cudan.canho.local", ["/overview", "/cases", "/cases/new", "/knowledge", "/profile"], ["/api/users", "/api/incidents"]],
   ["agent", "tran.khoi@canho.local", ["/overview", "/cases", "/incidents", "/rental", "/profile"], []],
-  ["manager", "pham.ha@canho.local", ["/overview", "/cases", "/incidents", "/rental", "/users", "/services", "/profile"], ["/api/system/status"]],
+  ["manager", "pham.ha@canho.local", ["/overview", "/cases", "/incidents", "/rental", "/users", "/services", "/system", "/profile"], []],
   ["manager", "nguyen.trang@canho.local", ["/overview", "/cases", "/incidents", "/rental", "/users", "/services", "/system", "/profile"], []],
   ["org_admin", "tran.khoa@canho.local", ["/overview", "/cases", "/incidents", "/rental", "/users", "/services", "/system", "/profile"], []],
   ["platform_admin", "platform@caseflow.local", ["/overview", "/cases", "/incidents", "/rental", "/users", "/services", "/system", "/profile"], []]

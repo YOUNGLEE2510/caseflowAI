@@ -18,8 +18,8 @@ const roleLabels: Record<Role, { vi: string; en: string }> = {
   requester: { vi: "Người thuê", en: "Resident" },
   agent: { vi: "Nhân viên", en: "Agent" },
   manager: { vi: "Quản lý", en: "Manager" },
-  org_admin: { vi: "Quản trị tổ chức", en: "Organization admin" },
-  platform_admin: { vi: "Quản trị nền tảng", en: "Platform admin" }
+  org_admin: { vi: "Quản lý", en: "Manager" },
+  platform_admin: { vi: "Quản lý", en: "Manager" }
 };
 
 const permissionsByRole: Record<Role, Array<{ vi: string; en: string; enabled: boolean }>> = {
@@ -35,10 +35,10 @@ const permissionsByRole: Record<Role, Array<{ vi: string; en: string; enabled: b
   ],
   manager: [
     { vi: "Xem và tìm kiếm mọi hồ sơ", en: "View and search all requests", enabled: true },
-    { vi: "Phân công người xử lý", en: "Assign requests", enabled: true },
-    { vi: "Cập nhật ưu tiên", en: "Update priority", enabled: true },
-    { vi: "Quản trị thành viên", en: "Manage members", enabled: false },
-    { vi: "Cấu hình mô hình AI", en: "Configure AI models", enabled: false }
+    { vi: "Phân công và cập nhật ưu tiên", en: "Assign and prioritise", enabled: true },
+    { vi: "Quản trị thành viên", en: "Manage members", enabled: true },
+    { vi: "Cấu hình danh mục dịch vụ", en: "Configure service catalog", enabled: true },
+    { vi: "Xem nhật ký kiểm toán", en: "View audit log", enabled: true }
   ],
   org_admin: [
     { vi: "Quản trị thành viên", en: "Manage members", enabled: true },
@@ -57,7 +57,7 @@ export function UsersPage() {
   const { user } = useAuth();
   const confirm = useConfirmation();
   const toast = useToast();
-  const canManage = user && ["org_admin", "platform_admin"].includes(user.role);
+  const canManage = user && user.role === "manager" && !user.studyCode;
   const { data, loading, error, reload } = useApiData<{ users: User[] }>("/users?includeInactive=true");
   const [editing, setEditing] = useState<User | "new" | null>(null);
   const [query, setQuery] = useState("");
@@ -180,8 +180,8 @@ export function UsersPage() {
                   <small>{selected.email}</small>
                 </span>
               </div>
-              {canManage && selected.role !== "platform_admin" ? <button className="button button-secondary button-small" onClick={() => setEditing(selected)}><Pencil size={16} />{text("Sửa thành viên", "Edit member")}</button> : null}
-              {canManage && !["org_admin", "platform_admin"].includes(selected.role) && selected.id !== user?.id ? <div className="member-actions">
+              {canManage ? <button className="button button-secondary button-small" onClick={() => setEditing(selected)}><Pencil size={16} />{text("Sửa thành viên", "Edit member")}</button> : null}
+              {canManage && selected.id !== user?.id ? <div className="member-actions">
                 <button type="button" className="button button-secondary" disabled={busy} onClick={() => void memberAction(selected, "status")}>{selected.active === false ? <UnlockKeyhole size={16} /> : <LockKeyhole size={16} />}{selected.active === false ? text("Mở khóa", "Enable account") : text("Khóa tài khoản", "Disable account")}</button>
                 <button type="button" className="button button-secondary" disabled={busy || selected.active === false} onClick={() => void memberAction(selected, "reset")}><Mail size={16} />{text("Gửi link đổi mật khẩu", "Send reset link")}</button>
               </div> : null}
@@ -204,7 +204,7 @@ export function UsersPage() {
                   <dd>{selected.title || text("Chưa cập nhật", "Not provided")}</dd>
                 </div>
               </dl>
-              {selected.role !== "requester" && selected.role !== "platform_admin" && selected.id !== user?.id && (canManage || user?.role === "manager") ? <>
+              {selected.role !== "requester" && selected.id !== user?.id && (canManage || user?.role === "manager") ? <>
                 <div className="config-divider" />
                 {canManage ? <AiStudySettings member={selected} canChange onSaved={() => void reload()} /> : null}
               </> : null}

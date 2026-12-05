@@ -4,6 +4,7 @@ import mongoose from "mongoose";
 import { config } from "../config.js";
 import { Organization, User, RefreshSession, type UserRole } from "../models.js";
 import type { PublicUserSource } from "../services/publicUser.js";
+import { effectiveRole } from "../models/constants.js";
 
 export interface AuthUser {
   id: string;
@@ -58,8 +59,8 @@ export async function authenticate(req: Request, res: Response, next: NextFuncti
       res.status(401).json({ message: "Phiên đăng nhập đã bị thu hồi." });
       return;
     }
-    req.auth = { id: String(user._id), organizationId: String(user.organizationId), name: user.name, email: user.email, role: user.role, team: user.team || "", sessionId: typeof claims.sid === "string" ? claims.sid : undefined, mfaVerified: Boolean(session?.mfaVerified) };
-    req.auth.personnelManager = Boolean(user.personnelManager);
+    req.auth = { id: String(user._id), organizationId: String(user.organizationId), name: user.name, email: user.email, role: effectiveRole(user.role), team: user.team || "", sessionId: typeof claims.sid === "string" ? claims.sid : undefined, mfaVerified: Boolean(session?.mfaVerified) };
+    req.auth.personnelManager = req.auth.role === "manager";
     req.auth.aiHidden = user.role !== "requester" && Boolean(user.aiSuggestionsHidden);
     req.auth.studyCode = user.studyCode || null;
     res.setHeader("Cache-Control", "no-store");
@@ -70,7 +71,7 @@ export async function authenticate(req: Request, res: Response, next: NextFuncti
       res.status(403).json({ message: "Bạn cần đổi mật khẩu được cấp trước khi tiếp tục.", code: "PASSWORD_CHANGE_REQUIRED" });
       return;
     }
-    if (!securityPath && ((user.mfaEnabled && !session?.mfaVerified) || (config.DEPLOYMENT_MODE === "pilot" && ["org_admin", "platform_admin"].includes(user.role) && !user.mfaEnabled))) {
+    if (!securityPath && ((user.mfaEnabled && !session?.mfaVerified) || (config.DEPLOYMENT_MODE === "pilot" && isAdmin(req.auth) && !user.mfaEnabled))) {
       res.status(403).json({ message: "Cần hoàn tất xác thực hai bước trong Hồ sơ cá nhân.", code: "MFA_REQUIRED" });
       return;
     }
@@ -88,4 +89,15 @@ export function requireRoles(...roles: UserRole[]) {
     }
     next();
   };
+}
+
+/** Account and organisation administration: managers, except accounts enrolled as user-study participants. */
+export const isAdmin = (auth: { role: string; studyCode?: string | null } | undefined) => auth?.role === "manager" && !auth.studyCode;
+
+export function requireAdmin(req: Request, res: Response, next: NextFunction) {
+  if (!isAdmin(req.auth)) {
+    res.status(403).json({ message: "Bạn không có quyền thực hiện thao tác này." });
+    return;
+  }
+  next();
 }

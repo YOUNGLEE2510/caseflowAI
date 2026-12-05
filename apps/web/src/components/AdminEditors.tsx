@@ -61,17 +61,15 @@ export function UserEditor({ member, onClose, onSaved }: EditorActions & { membe
     } catch (err) { setError(err instanceof Error ? err.message : text("Không thể lưu.", "Unable to save.")); }
     finally { setBusy(false); }
   }
-  const protectedAdmin = member && ["org_admin", "platform_admin"].includes(member.role);
   return <Modal title={member ? text("Sửa thành viên", "Edit member") : text("Thêm thành viên", "Add member")} onClose={onClose}>
     <form className="form-stack" onSubmit={submit}>
       <label className="field"><span>{text("Họ tên", "Full name")}</span><input required minLength={2} maxLength={100} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
       <label className="field"><span>Email</span><input type="email" required disabled={Boolean(member)} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
       {!member && <label className="field"><span>{text("Mật khẩu ban đầu", "Initial password")}</span><input type="password" required minLength={10} maxLength={128} autoComplete="new-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></label>}
-      <label className="field"><span>{text("Vai trò", "Role")}</span><select disabled={Boolean(protectedAdmin)} value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as User["role"], personnelManager: e.target.value === "requester" ? false : form.personnelManager })}><option value="requester">{text("Người thuê", "Resident")}</option><option value="agent">{text("Nhân viên", "Agent")}</option><option value="manager">{text("Quản lý", "Manager")}</option><option value="org_admin">{text("Quản trị tổ chức", "Organization admin")}</option>{form.role === "platform_admin" && <option value="platform_admin">Platform admin</option>}</select></label>
+      <label className="field"><span>{text("Vai trò", "Role")}</span><select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as User["role"], personnelManager: e.target.value === "requester" ? false : form.personnelManager })}><option value="requester">{text("Người thuê", "Resident")}</option><option value="agent">{text("Nhân viên", "Agent")}</option><option value="manager">{text("Quản lý", "Manager")}</option></select></label>
       <label className="field"><span>{text("Đơn vị", "Team")}</span><input required={form.role === "agent"} maxLength={60} value={form.team} onChange={(e) => setForm({ ...form, team: e.target.value })} /></label>
       <label className="field"><span>{text("Chức danh", "Job title")}</span><input maxLength={100} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></label>
-      {form.role !== "requester" && <label className="checkbox-field"><input type="checkbox" checked={form.personnelManager} onChange={event => setForm({ ...form, personnelManager: event.target.checked })} />{text("Quản lý nhân sự (không cấp tài khoản)", "Manage personnel (no account provisioning)")}</label>}
-      {member && <label className="checkbox-field"><input type="checkbox" disabled={Boolean(protectedAdmin)} checked={form.active} onChange={(e) => setForm({ ...form, active: e.target.checked })} />{text("Đang hoạt động", "Active")}</label>}
+      {member && <label className="checkbox-field"><input type="checkbox" checked={form.active} onChange={(e) => setForm({ ...form, active: e.target.checked })} />{text("Đang hoạt động", "Active")}</label>}
       {error && <ErrorState message={error} />}
       <footer className="editor-actions"><button type="button" className="button button-secondary" onClick={onClose}>{text("Hủy", "Cancel")}</button><button className="button button-primary" disabled={busy}><Save size={16} />{text("Lưu thành viên", "Save member")}</button></footer>
     </form>

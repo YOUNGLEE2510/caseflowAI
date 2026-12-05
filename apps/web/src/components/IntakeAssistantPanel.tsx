@@ -101,7 +101,8 @@ export function IntakeAssistantPanel({ record, services, agents, viewer, saving,
       priority,
       ...(lowering ? { priorityReason: reason.trim() } : {}),
       ...(nextTitle.length >= 3 && nextTitle !== record.title ? { title: nextTitle } : {}),
-      ...(assignee && assignee.id !== record.assigneeId ? { assigneeId: assignee.id } : {})
+      ...(assignee && assignee.id !== record.assigneeId ? { assigneeId: assignee.id }
+        : !awaitingCaller && assigneeId === "" && record.assigneeId ? { assigneeId: null } : {})
     });
   }
 
@@ -117,6 +118,10 @@ export function IntakeAssistantPanel({ record, services, agents, viewer, saving,
       <label className="field intake-assistant-wide"><span>{text("Tiêu đề", "Title")}</span>
         <input value={title} maxLength={160} onChange={event => setTitle(event.target.value)} />
       </label>
+      {suggestion.propertyCode && suggestion.unitCode ? <p className="intake-assistant-note intake-assistant-wide">
+        {text("Vị trí được nhắc đến", "Mentioned location")}: {suggestion.propertyCode} · {suggestion.unitCode}.
+        {" "}{text("Kiểm tra với vị trí trên hồ sơ trước khi duyệt.", "Check against the case location before approving.")}
+      </p> : null}
       <label className="field"><span>{text("Dịch vụ tiếp nhận", "Service")}</span>
         <select value={serviceKey} required onChange={event => { setServiceKey(event.target.value); setAssigneeId(null); }}>
           <option value="">{text("Chọn dịch vụ", "Choose a service")}</option>
@@ -143,6 +148,10 @@ export function IntakeAssistantPanel({ record, services, agents, viewer, saving,
           : text("Chưa đủ chắc chắn để chọn dịch vụ. Hãy chọn.", "Not sure enough to pick a service. Please choose.")}
       </p>}
       {awaitingCaller && <p className="intake-assistant-flag intake-assistant-wide" role="note">{text("Cần xác minh người gửi qua mã QR trước khi giao việc.", "Verify the QR sender before assigning.")}</p>}
+      {suggestion.priorityDisagreement && <p className="intake-assistant-flag intake-assistant-wide" role="note">
+        {text("Luật và mô hình đề xuất mức ưu tiên khác nhau. Hệ thống giữ mức cao hơn; hãy kiểm tra trước khi duyệt.",
+          "The rules and model disagree on priority. The higher priority is kept; check it before approving.")}
+      </p>}
       <dl className="intake-assistant-facts intake-assistant-wide">
         <div><dt>{text("Lý do ưu tiên", "Why this priority")}</dt><dd>{suggestion.priorityReasons.join(" · ")}</dd></div>
         {suggestion.assetCode ? <div><dt>{text("Thiết bị có thể liên quan", "Likely asset")}</dt><dd>{suggestion.assetCode}</dd></div> : null}

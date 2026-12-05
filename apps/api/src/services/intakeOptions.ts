@@ -11,5 +11,9 @@ export async function intakeOptions(auth: { id: string; organizationId: string; 
     organizationId: auth.organizationId, propertyCode, code: unitCode, residentIds: auth.id })));
   const assets = allowed ? await RentalAsset.find({ organizationId: auth.organizationId, propertyCode, active: true,
     $or: [{ unitCode: "" }, { unitCode: unitCode || "" }] }).select("code name").limit(100).lean<IntakeOptions["assets"]>() : [];
-  return { services, assets };
+  const units = await RentalUnit.find({ organizationId: auth.organizationId,
+    ...(auth.role === "requester" ? { residentIds: auth.id } : {}),
+    ...(propertyCode ? { propertyCode } : {}), ...(unitCode ? { code: unitCode } : {})
+  }).select("propertyCode code -_id").sort({ propertyCode: 1, code: 1 }).limit(50).lean<{ propertyCode: string; code: string }[]>();
+  return { services, assets, locations: units.map(unit => ({ propertyCode: unit.propertyCode, unitCode: unit.code })) };
 }

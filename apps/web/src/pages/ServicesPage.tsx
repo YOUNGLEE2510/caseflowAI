@@ -19,7 +19,7 @@ const classificationHints: Record<string, { vi: string; en: string }> = {
 export function ServicesPage() {
   const { locale, text } = useLocale();
   const { user } = useAuth();
-  const canManage = user && ["org_admin", "platform_admin"].includes(user.role);
+  const canManage = user && user.role === "manager" && !user.studyCode;
   const { data, loading, error, reload } = useApiData<{ services: ServiceDefinition[] }>("/services?includeInactive=true");
   const [editing, setEditing] = useState<ServiceDefinition | "new" | null>(null);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);

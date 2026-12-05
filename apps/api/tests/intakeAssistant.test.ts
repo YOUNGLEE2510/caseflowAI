@@ -86,6 +86,20 @@ async function analyze(who: "tenant" | "agent", body: Record<string, unknown> = 
 }
 
 describe("intake assistant", () => {
+  it("extracts an authorized apartment when the caller has not selected a location", async () => {
+    reply = modelSays({ ...goodReply, propertyCode: "TOWER-A", unitCode: "A301" });
+    const { body } = await analyze("tenant", { text: "Ổ điện tại TOWER-A căn A301 bốc khói.", propertyCode: undefined, unitCode: undefined });
+    expect(body.assistant).toMatchObject({ propertyCode: "TOWER-A", unitCode: "A301" });
+    expect(JSON.parse(JSON.parse(prompts[0]).messages[1].content).locations).toEqual([{ propertyCode: "TOWER-A", unitCode: "A301" }]);
+    expect(prompts[0]).not.toContain("A302");
+  });
+
+  it("drops a model location outside the caller's authorized apartments", async () => {
+    reply = modelSays({ ...goodReply, propertyCode: "TOWER-A", unitCode: "A302" });
+    const { body } = await analyze("tenant");
+    expect(body.assistant).toMatchObject({ propertyCode: null, unitCode: null });
+  });
+
   it("adds model suggestions without letting it lower the rule priority", async () => {
     const { status, body } = await analyze("tenant");
     expect(status).toBe(200);

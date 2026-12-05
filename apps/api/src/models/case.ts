@@ -136,6 +136,8 @@ const caseSchema = new Schema(
         modelServiceKey: { type: String, default: null },
         needsServiceChoice: { type: Boolean, default: false },
         assetCode: { type: String, default: null },
+        propertyCode: { type: String, default: null },
+        unitCode: { type: String, default: null },
         priority: { type: String, enum: ["low", "normal", "high", "urgent"], default: "normal" },
         priorityReasons: [{ type: String }],
         priorityDisagreement: { type: Boolean, default: false },
