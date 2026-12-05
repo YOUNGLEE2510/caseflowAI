@@ -3,3 +3,5 @@ uvicorn[standard]>=0.34,<1.0
 scikit-learn>=1.6,<2.0
 numpy>=2.1,<3.0
 joblib>=1.4,<2.0
+# fastapi 0.165.1 crashes with opentelemetry-api 1.46.0 (released 2026-12-04).
+opentelemetry-api>=1.44,<1.46
