@@ -30,7 +30,7 @@ test("resident sees the public handover while MongoDB retains both staff message
     expect((await request.post(endpoint + "/comments", { headers: manager, data })).ok()).toBeTruthy();
   }
   const dbUri = await readFile(join(tmpdir(), `caseflow-e2e-${process.env.CASEFLOW_E2E_CONTROL_TOKEN}.uri`), "utf8");
-  expect(dbUri).toMatch(/^mongodb:\/\/127\.0\.0\.1:\d+\/caseflow_e2e_isolated$/);
+  expect(dbUri).toMatch(/^mongodb:\/\/127\.0\.0\.1:\d+\/caseflow_e2e_isolated(\?replicaSet=testset)?$/);
   const db = await mongoose.createConnection(dbUri).asPromise();
   try {
     const stored = await db.collection("caserecords").findOne({ _id: new mongoose.Types.ObjectId(id) });
