@@ -1,4 +1,4 @@
-import { isAdmin } from "../middleware/auth.js";
+import { mustEnrolSecondFactor } from "../services/mfaPolicy.js";
 import { Router } from "express";
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
@@ -43,12 +43,12 @@ const providerReauth = (session: SessionAuth | null) => {
 };
 
 mfaRouter.get("/profile/security", async (req, res) => {
-  const user = await User.findOne(scope(req)).lean<{ mfaEnabled?: boolean; mustChangePassword?: boolean }>();
+  const user = await User.findOne(scope(req)).lean<{ mfaEnabled?: boolean; mustChangePassword?: boolean; role: string; studyCode?: string | null }>();
   const session = await currentSession(req);
   const reauth = providerReauth(session);
   res.setHeader("Cache-Control", "no-store");
   res.json({ mfaEnabled: Boolean(user?.mfaEnabled), mfaVerified: Boolean(session?.mfaVerified),
-    mfaRequired: config.DEPLOYMENT_MODE === "pilot" && isAdmin(req.auth), mustChangePassword: Boolean(user?.mustChangePassword),
+    mfaRequired: config.DEPLOYMENT_MODE === "pilot" && Boolean(user && mustEnrolSecondFactor(user.role, user.studyCode)), mustChangePassword: Boolean(user?.mustChangePassword),
     signInMethod: reauth.method || "password", providerReauthFresh: reauth.fresh });
 });
 

@@ -1,3 +1,4 @@
+import { mustEnrolSecondFactor } from "./mfaPolicy.js";
 import { effectiveRole } from "../models/constants.js";
 import type { Types } from "mongoose";
 import type { UserRole } from "../models/constants.js";
@@ -32,6 +33,6 @@ export function publicUser(user: PublicUserSource, organization?: { name: string
     mustChangePassword: Boolean(user.mustChangePassword), mfaEnabled: Boolean(user.mfaEnabled),
     aiSuggestionsHidden: user.role !== "requester" && Boolean(user.aiSuggestionsHidden),
     studyCode: user.role !== "requester" ? user.studyCode || null : null,
-    securityRequired: Boolean(user.mustChangePassword || (user.mfaEnabled && !mfaVerified) || (config.DEPLOYMENT_MODE === "pilot" && effectiveRole(user.role) === "manager" && !user.studyCode && !user.mfaEnabled))
+    securityRequired: Boolean(user.mustChangePassword || (user.mfaEnabled && !mfaVerified) || (config.DEPLOYMENT_MODE === "pilot" && mustEnrolSecondFactor(user.role, user.studyCode) && !user.mfaEnabled))
   };
 }
