@@ -7,6 +7,9 @@ describe("case deadline by priority", () => {
   it("gives an urgent case two clock hours even at night", () => {
     expect(caseDueAt(night, "urgent", 24).toISOString()).toBe("2026-12-04T17:00:00.000Z");
   });
+  it("extends an urgent deadline by waiting time in clock hours", () => {
+    expect(caseDueAt(night, "urgent", 24, undefined, 0, 0.5).toISOString()).toBe("2026-12-04T17:30:00.000Z");
+  });
   it("gives a high case one working day and others the service time", () => {
     const high = caseDueAt(night, "high", 24), normal = caseDueAt(night, "normal", 24);
     expect(high.getTime()).toBeLessThan(normal.getTime());

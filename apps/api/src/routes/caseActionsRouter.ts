@@ -38,6 +38,7 @@ async function restartSla(record: any) {
   record.slaStartedAt = now;
   record.slaPausedAt = null;
   record.slaPausedHours = 0;
+  record.slaPausedClockHours = 0;
   record.dueAt = caseDueAt(now, record.priority, service.slaHours, organizationCalendar((organization as { settings?: { holidayDates?: string[] } } | null)?.settings));
   record.slaBreached = false;
   record.slaBreachedAt = null;
@@ -220,7 +221,7 @@ caseActionsRouter.patch(
       if (current) {
         const organization = await Organization.findById(req.auth!.organizationId).select("settings.holidayDates").lean<{ settings?: { holidayDates?: string[] } }>();
         record.dueAt = caseDueAt(record.slaStartedAt || record.createdAt, record.priority, current.slaHours,
-          organizationCalendar(organization?.settings), record.slaPausedHours || 0);
+          organizationCalendar(organization?.settings), record.slaPausedHours || 0, record.slaPausedClockHours || 0);
       }
     }
     if (input.team && input.team !== record.team) {

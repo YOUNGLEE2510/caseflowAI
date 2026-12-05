@@ -60,6 +60,8 @@ const caseSchema = new Schema(
     slaStartedAt: { type: Date, default: null },
     slaPausedAt: { type: Date, default: null },
     slaPausedHours: { type: Number, default: 0 },
+    // The same pauses in clock hours; urgent deadlines use these.
+    slaPausedClockHours: { type: Number, default: 0 },
     attachmentCount: { type: Number, default: 0 },
     attachmentBytes: { type: Number, default: 0 },
     // Set once legacy counters were rebuilt from Attachment documents; never defaulted so old records are detected.
