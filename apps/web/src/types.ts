@@ -104,6 +104,8 @@ export interface CaseRecord {
 
 /** What the intake assistant proposes. Staff confirm or change every value. */
 export interface IntakeSuggestion {
+  propertyCode?: string | null;
+  unitCode?: string | null;
   title: string;
   serviceKey: string | null;
   modelServiceKey: string | null;

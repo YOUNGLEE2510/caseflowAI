@@ -6,6 +6,8 @@ const organizationSchema = new Schema(
     name: { type: String, required: true, trim: true },
     slug: { type: String, required: true, unique: true, trim: true },
     status: { type: String, enum: ["active", "suspended"], default: "active" },
+    // Shared transaction write serializes membership/role changes across server instances.
+    adminMutationVersion: { type: Number, default: 0, select: false },
     settings: {
       serviceDomain: { type: String, enum: ["rental"], default: "rental" },
       // false keeps the organization out of the public sign-in list; it can still sign in by code.

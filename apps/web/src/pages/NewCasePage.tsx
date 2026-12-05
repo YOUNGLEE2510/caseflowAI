@@ -134,6 +134,11 @@ export function NewCasePage() {
     setAnalyzing(false);
     return () => analysisRequest.current?.abort();
   }, [title, description]);
+  useEffect(() => {
+    analysisRequest.current?.abort();
+    setAnalysis(null);
+    setAnalyzing(false);
+  }, [propertyCode, unitCode]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
@@ -390,6 +395,17 @@ export function NewCasePage() {
                       }}>{text("Dùng tiêu đề này", "Use this title")}</button> : null}
                     </> : null}
                     {analysis.assistant.needsServiceChoice ? <span role="note">{text("Chưa chắc nên gửi đến dịch vụ nào, nhân viên sẽ xác nhận.", "The right service is unclear; staff will confirm it.")}</span> : null}
+                    {analysis.assistant.propertyCode && analysis.assistant.unitCode ? <>
+                      <strong>{text("Vị trí được nhắc đến", "Mentioned location")}</strong>
+                      <span>{analysis.assistant.propertyCode} · {analysis.assistant.unitCode}</span>
+                      {catalog?.units.some(unit => unit.propertyCode === analysis.assistant!.propertyCode && unit.code === analysis.assistant!.unitCode)
+                        && (propertyCode !== analysis.assistant.propertyCode || unitCode !== analysis.assistant.unitCode)
+                        ? <button type="button" className="text-link" onClick={() => {
+                          setPropertyCode(analysis.assistant!.propertyCode!);
+                          setUnitCode(analysis.assistant!.unitCode!);
+                          setAssetCode("");
+                        }}>{text("Chọn căn đề xuất", "Use suggested apartment")}</button> : null}
+                    </> : null}
                     {analysis.assistant.questions.length ? <>
                       <strong>{text("Bổ sung vào mô tả nếu bạn biết", "Add to the description if you know")}</strong>
                       {analysis.assistant.questions.map(question => <span key={question}>• {question}</span>)}

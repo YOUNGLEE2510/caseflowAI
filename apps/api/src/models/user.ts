@@ -13,6 +13,8 @@ const userSchema = new Schema(
     microsoftTenantId: { type: String, select: false },
     passwordHash: { type: String, required: true, select: false },
     role: { type: String, enum: USER_ROLES, required: true },
+    // Demotion must not allow a peer to replace a manager's credentials and promote them again.
+    managerCredentialProtected: { type: Boolean, default: false, select: false },
     personnelManager: { type: Boolean, default: false },
     team: { type: String, default: "" },
     title: { type: String, default: "" },

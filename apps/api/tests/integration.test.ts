@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { MongoMemoryServer } from "mongodb-memory-server";
+import { MongoMemoryReplSet } from "mongodb-memory-server";
 import mongoose from "mongoose";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
@@ -31,7 +31,7 @@ vi.mock("../src/services/aiClient.js", () => ({
 }));
 
 const secret = "isolated-test-secret-not-for-production";
-let database: MongoMemoryServer;
+let database: MongoMemoryReplSet;
 let server: Server;
 let base: string;
 let uploads: string;
@@ -53,7 +53,7 @@ async function request(path: string, user: any = requester, method = "GET", body
 }
 
 beforeAll(async () => {
-  database = await MongoMemoryServer.create({ instance: { launchTimeout: 120000 } });
+  database = await MongoMemoryReplSet.create({ replSet: { count: 1 }, instanceOpts: [{ launchTimeout: 120000 }] });
   uploads = await mkdtemp(join(tmpdir(), "caseflow-test-"));
   vi.stubEnv("MONGODB_URI", database.getUri());
   vi.stubEnv("MONGODB_DB", "caseflow_isolated_test");

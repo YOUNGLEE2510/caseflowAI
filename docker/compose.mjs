@@ -19,6 +19,7 @@ if (process.argv[2] === "up") {
 for (const [key, value] of Object.entries({
   MONGO_APP_USER: "caseflow", MONGO_APP_PASSWORD: randomBytes(32).toString("hex"),
   MONGO_ROOT_USER: "caseflow_admin", MONGO_ROOT_PASSWORD: randomBytes(32).toString("hex"),
+  MONGO_REPLICA_KEY: randomBytes(48).toString("base64"),
   AI_INTERNAL_TOKEN: randomBytes(32).toString("hex"),
   EMAIL_ENCRYPTION_KEY: randomBytes(32).toString("hex"),
   S3_ACCESS_KEY: `caseflow-${randomBytes(8).toString("hex")}`, S3_SECRET_KEY: randomBytes(32).toString("hex")

@@ -1,17 +1,17 @@
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
-import { MongoMemoryServer } from "mongodb-memory-server";
+import { MongoMemoryReplSet } from "mongodb-memory-server";
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 import type { Server } from "node:http";
 
 const password = "TestPassword123!";
-let database: MongoMemoryServer, server: Server, base = "";
+let database: MongoMemoryReplSet, server: Server, base = "";
 let models: typeof import("../src/models.js");
 const people: Record<string, any> = {};
 const tokens: Record<string, string> = {};
 
 beforeAll(async () => {
-  database = await MongoMemoryServer.create({ instance: { launchTimeout: 120000 } });
+  database = await MongoMemoryReplSet.create({ replSet: { count: 1 }, instanceOpts: [{ launchTimeout: 120000 }] });
   for (const [key, value] of Object.entries({ MONGODB_URI: database.getUri(), JWT_SECRET: "roles-test-secret-with-enough-length", AUTO_SEED: "false" })) vi.stubEnv(key, value);
   const { app } = await import("../src/app.js");
   models = await import("../src/models.js");
@@ -61,4 +61,34 @@ it("stops a manager from locking themself out or taking over another manager", a
 
 it("no longer accepts the former administrator values for new accounts", async () => {
   expect(await call("manager", "/users", "POST", { name: "New admin", email: "new@roles.test", password: "AnotherPassword123!", role: "org_admin" })).toBeGreaterThanOrEqual(400);
+});
+
+it("cannot reset a former manager's password by demoting and promoting them", async () => {
+  const target = await models.User.create({ organizationId: people.manager.organizationId, name: "Protected manager", email: "protected@roles.test",
+    passwordHash: await bcrypt.hash(password, 4), role: "manager" });
+  expect(await call("manager", `/users/${target._id}`, "PATCH", { role: "agent", team: "IT" })).toBe(200);
+  expect(await call("manager", `/users/${target._id}/password`, "PATCH", { password: "AttackerPassword123!" })).toBe(403);
+  expect(await call("manager", `/users/${target._id}`, "PATCH", { role: "manager" })).toBe(200);
+  const login = await fetch(`${base}/auth/login`, { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ organizationSlug: "roles", email: "protected@roles.test", password }) });
+  expect(login.status).toBe(200);
+});
+
+it("keeps at least one active manager when two managers deactivate each other concurrently", async () => {
+  for (let i = 0; i < 4; i++) {
+    const org = await models.Organization.create({ name: `Concurrent ${i}`, slug: `concurrent-${i}` });
+    const users = await models.User.create(["a", "b"].map(name => ({ organizationId: org._id, name, email: `${name}@concurrent.test`,
+      passwordHash: people.manager.passwordHash, role: "manager" })));
+    const pairTokens: string[] = [];
+    for (const user of users) {
+      const response = await fetch(`${base}/auth/login`, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ organizationSlug: org.slug, email: user.email, password }) });
+      pairTokens.push((await response.json() as { token: string }).token);
+    }
+    const results = await Promise.all(pairTokens.map((token, index) => fetch(`${base}/users/${users[1 - index]._id}`, {
+      method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ active: false })
+    })));
+    expect(results.filter(response => response.ok)).toHaveLength(1);
+    expect(await models.User.countDocuments({ organizationId: org._id, role: "manager", active: true })).toBe(1);
+  }
 });
