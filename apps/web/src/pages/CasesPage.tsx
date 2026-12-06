@@ -220,7 +220,7 @@ export function CasesPage() {
                     <th>{text("Trạng thái", "Status")}</th>
                     <th className={canUseBoard ? "" : "cell-mobile-only"}>{text("Ưu tiên · Hạn", "Priority · Due")}</th>
                     <th>{text("Cập nhật", "Updated")}</th>
-                    <th><span className="sr-only">{text("Xem nhanh", "Quick view")}</span></th>
+                    <th className="cell-preview"><span className="sr-only">{text("Xem nhanh", "Quick view")}</span></th>
                   </tr>
                 </thead>
                 <tbody>
