@@ -2,7 +2,7 @@
 
 Đề tài: *Hệ thống quản lý yêu cầu dịch vụ tích hợp AI hỗ trợ phân loại và truy xuất tri thức của đơn vị vận hành chuỗi căn hộ cho thuê.*
 
-Tài liệu này định nghĩa cách đánh giá các thành phần AI và hiệu quả nghiệp vụ, kèm kết quả đã đo được. Mục 4.1 đến 4.4 dùng dữ liệu mô phỏng (đo đến ngày 2026-11-18), chỉ để kiểm tra pipeline và so sánh tương đối giữa các phương pháp. Mục 4.5 (cập nhật 2026-12-01) dùng 721 tin nhắn do 82 người thật viết theo thẻ tình huống; đây là kết quả đưa vào báo cáo. Không diễn giải mục tiêu thành kết quả đã đạt.
+Tài liệu này định nghĩa cách đánh giá các thành phần AI và hiệu quả nghiệp vụ, kèm kết quả đã đo được. Mục 4.1 đến 4.4 dùng dữ liệu mô phỏng (đo đến ngày 2026-11-18), chỉ để kiểm tra pipeline và so sánh tương đối giữa các phương pháp. Mục 4.5 (cập nhật 2026-12-06) dùng 188 tin nhắn do 19 người viết theo thẻ tình huống, thu ngày 05/12/2026; đây là kết quả đưa vào báo cáo. Đợt thu 26–28/11/2026 (721 tin nhắn, 82 người viết) đã bị loại khỏi mọi kết quả vì không xác nhận được nguồn là người thật. Không diễn giải mục tiêu thành kết quả đã đạt.
 
 ## 1. Phạm vi "yêu cầu dịch vụ"
 
@@ -34,9 +34,9 @@ Yêu cầu dịch vụ gồm phản ánh của người thuê (gửi qua cổng,
 | `apps/ai/data/rental_core.json` | 60 câu (10/nhãn) | Nhóm tự viết | Huấn luyện |
 | `apps/ai/data/rental_train_extra.json` | 240 câu (40/nhãn) | Trợ lý AI (Claude) soạn, có ghi nguồn trong tệp | Huấn luyện |
 | `apps/ai/tests/fixtures/evaluation_sample.csv` | 60 câu (10/nhãn) | Viết riêng, kiểm tra không trùng tập huấn luyện | Kiểm tra mô phỏng |
-| `docs/study/private/` (không đưa lên Git) | 721 tin nhắn của 82 người viết | **Người thật viết** qua 4 phiên bản form (26–28/11/2026) | Chia theo người viết: 49 người cho tập kiểm tra, 33 người cho tập dev |
-| ↳ tập kiểm tra | 120 câu (tối đa 4 câu mỗi thẻ) | Hai người gán nhãn độc lập, thống nhất 17 câu bất đồng | Kiểm tra cuối, chỉ chạy một lần sau khi khóa mô hình và luật |
-| ↳ tập dev | 264 câu trả lời theo thẻ | Nhãn suy từ thẻ tình huống (nhóm theo bảng thẻ, ưu tiên đặt một lần mỗi thẻ theo hướng dẫn) | Huấn luyện bổ sung và chỉnh luật ưu tiên |
+| `docs/study/private/` (không đưa lên Git) | 188 tin nhắn của 19 người viết | Người viết qua 4 phiên bản form (A–D), thu ngày 05/12/2026; nhóm xác nhận mỗi mã là một người, chưa kiểm chứng độc lập | Chia theo người viết (seed 20261205): 12 người cho tập kiểm tra, 7 người cho tập dev |
+| ↳ tập kiểm tra | 120 câu | Hai người gán nhãn độc lập; 48 câu lệch được chốt theo hướng dẫn gán nhãn (nhóm đề xuất, được nhóm duyệt) | Kiểm tra cuối, chỉ chạy một lần |
+| ↳ tập dev | 68 câu | Chưa gán nhãn, chưa dùng | Dự phòng để chỉnh luật nếu cần |
 | `apps/ai/data/rental_knowledge.json` | 28 quy trình | Quy trình mô phỏng do nhóm soạn | Kho tri thức |
 | `apps/ai/data/rental_retrieval_dev.csv` | 28 có đáp án + 8 ngoài phạm vi | Viết riêng | Chỉ dùng để hiệu chỉnh ngưỡng |
 | `apps/ai/data/rental_retrieval_questions.csv` | 52 có đáp án + 12 ngoài phạm vi | Viết riêng, khóa trước khi hiệu chỉnh | Kiểm tra truy xuất |
@@ -88,43 +88,46 @@ Gợi ý ưu tiên là **bộ luật giải thích được** (tín hiệu nguy 
 
 Bảng trên là kết quả của bộ luật ban đầu. Ba ca khẩn cấp bị bỏ sót: trần nứt võng diễn đạt theo thứ tự "trần … nứt", "cạy cửa", và "khói" viết không dấu. **Ngày 28/11/2026 luật đã được sửa sau khi xem ba lỗi này**, nên bộ 60 tình huống không còn là đánh giá mù cho các phiên bản luật sau đó (bản hiện tại đạt 0,92 / recall khẩn cấp 1,00 trên bộ này). Kết quả độc lập của luật nằm ở mục 4.5.
 
-### 4.5 Kết quả trên tin nhắn do người thật viết (cập nhật 2026-12-01)
+### 4.5 Kết quả trên tin nhắn do người thật viết (cập nhật 2026-12-06)
 
-**Thu thập.** 82 người viết theo 30 thẻ tình huống, chia 4 phiên bản form (A 22, B 19, C 21, D 20 người), mỗi phiên bản 8 thẻ và 2 câu tự do. 21/82 người (16/120 câu kiểm tra, 112/264 câu dev) do nhóm nhập hộ từ câu trả lời thu qua kênh khác; các dòng này được đánh dấu `bulk_entry` và giữ bản gốc để đối chứng. Tập kiểm tra và tập dev tách theo người viết (seed 20261128) nhưng dùng chung 30 thẻ.
+**Thu thập.** 19 trong 20 mã người viết đã trả lời (thiếu một mã), 188 tin nhắn, theo thẻ tình huống, chia 4 phiên bản form. Tập kiểm tra (12 người, 120 câu) và tập dev (7 người, 68 câu) tách theo người viết, hạt giống 20261205. Nhóm xác nhận mỗi mã là một người nhưng không có bằng chứng độc lập; một số dấu hiệu (giọng văn theo thứ tự mã, câu gần giống nhau giữa các mã) chưa được loại trừ. Tập dev chưa được gán nhãn và chưa dùng. Mô hình phân loại chỉ học 300 câu soạn sẵn; không có dữ liệu thật nào được đưa vào huấn luyện. Dữ liệu và kết quả chi tiết nằm ở `docs/study/private/` (không đưa lên Git).
 
 **Đồng thuận nhãn (120 câu, hai người độc lập).**
 
 | Nhãn | Tỷ lệ trùng | Cohen's kappa |
 |---|---|---|
-| Nhóm dịch vụ | 85,8% (103/120) | 0,83 |
-| Mức ưu tiên | 100% (120/120) | 1,00 |
+| Nhóm dịch vụ | 85,0% (102/120) | 0,82 |
+| Mức ưu tiên | 72,5% (87/120) | 0,62 (kappa có trọng số bậc hai: 0,82) |
 
-17 câu bất đồng về nhóm (chủ yếu điều hòa chảy nước, bình nóng lạnh rò điện, đèn hành lang, đổi mật khẩu Wi-Fi) được hai người thống nhất; quy tắc chốt được ghi vào hướng dẫn gán nhãn. Mức trùng 100% về ưu tiên là bất thường với thang 4 mức; hai người xác nhận đã gán độc lập theo cùng một hướng dẫn có nhiều ví dụ cụ thể.
+48 câu lệch. Về nhóm (18 câu), chủ yếu quanh "Hỗ trợ chung": 9 câu một người chọn "Ra vào và an ninh" (thẻ từ, thủ tục tạm trú), 6 câu chọn "Cấp thoát nước" (thấm dột). Về mức ưu tiên (33 câu), chủ yếu giữa "cao" và "bình thường" (13 câu), "thấp" và "bình thường" (9 câu); 8 câu một người xếp khẩn cấp còn người kia thì không. Nhãn cuối của 48 câu này do nhóm đề xuất theo hướng dẫn gán nhãn và thống nhất với các câu tương tự đã đồng ý, rồi được nhóm duyệt; người gán nhãn không họp bàn lại. Vì vậy các câu lệch nghiêng theo quy tắc của hướng dẫn, và độ đồng thuận về ưu tiên chỉ ở mức khá.
 
-**Phân loại nhóm dịch vụ (120 câu kiểm tra, nhãn đã thống nhất).**
+**Phân loại nhóm dịch vụ (120 câu, mô hình học 300 câu soạn sẵn).**
 
-| Mô hình | Huấn luyện | Accuracy | Macro-F1 | Recall thấp nhất |
+| Phương án | Accuracy | Macro-F1 | Recall thấp nhất | Thời gian/câu |
 |---|---|---|---|---|
-| Đoán nhãn phổ biến nhất | 300 câu soạn sẵn | 0,17 | 0,05 | 0,00 |
-| Luật từ khóa | không học | 0,53 | 0,53 | 0,20 (internet) |
-| **TF-IDF lai + LR** | 300 câu soạn sẵn | **0,84** | **0,84** | 0,60 (appliances) |
-| TF-IDF lai + LR | 300 câu + 264 câu dev | 0,98 | 0,98 | 0,95 (appliances) |
-| TF-IDF lai + LR, bỏ thẻ đang kiểm tra khỏi dữ liệu dev | 300 câu + dev của 29 thẻ còn lại | 0,83 | 0,82 | |
+| Đoán nhãn phổ biến nhất | 0,19 | 0,05 | 0,00 | <0,01 ms |
+| Luật từ khóa | 0,60 | 0,60 | 0,22 (cấp thoát nước) | 0,02 ms |
+| **TF-IDF lai + LR (mô hình cục bộ đang dùng)** | **0,81** | **0,82** | 0,64 (hỗ trợ chung) | 0,24 ms |
+| TF-IDF từ + SVM | 0,83 | 0,84 | 0,61 (hỗ trợ chung) | 0,11 ms |
+| Chỉ mô hình ngôn ngữ (`gpt-4.1-mini`) | 0,96 | 0,97 | chưa tính | khoảng 1,8 giây |
+| Kết hợp (mô hình cục bộ, luật và mô hình ngôn ngữ) | 0,81* | 0,88* | chưa tính | khoảng 1,8 giây |
 
-Dòng 0,98 cao vì tập dev và tập kiểm tra dùng chung thẻ tình huống: mô hình đã thấy đúng loại sự cố, chỉ khác người viết. Khi bỏ dữ liệu dev của thẻ đang kiểm tra (đánh giá lần lượt từng thẻ), thêm dữ liệu thật không cải thiện (0,83 so với 0,84). Kết luận: dữ liệu thật giúp nhận ra cách diễn đạt khác của sự cố đã biết, nhưng chưa chứng minh được khả năng tổng quát sang loại sự cố mới. Con số nên báo cáo làm kết quả chính là 0,84.
+\*Nhánh kết hợp để 15% câu lại cho người chọn; các câu này tính là chưa đúng. Chưa tính độ chính xác riêng trên 85% câu được tự quyết.
 
-**Gợi ý mức ưu tiên (120 câu kiểm tra).**
+Với nhóm dịch vụ, mô hình ngôn ngữ đứng một mình chính xác nhất, nhưng chậm hơn trên 80 lần, tốn phí và phải gửi nội dung phản ánh cho nhà cung cấp bên ngoài. Mô hình cục bộ đạt 0,81 và là phương án dự phòng khi không gọi được dịch vụ ngoài.
 
-| Phiên bản luật | Accuracy | Macro-F1 | Recall khẩn cấp | Precision khẩn cấp | Xếp thấp hơn | Xếp cao hơn |
-|---|---|---|---|---|---|---|
-| Trước khi chỉnh trên dev (28/11) | 0,61 | 0,55 | 0,75 (24/32) | 0,96 | 34% | 5% |
-| **Sau khi chỉnh trên dev (01/12)** | **0,85** | **0,87** | **1,00 (32/32)** | **1,00** | 13% | 3% |
+**Mức ưu tiên (120 câu, 21 câu khẩn cấp).**
 
-Luật được chỉnh chỉ dựa trên lỗi ở tập dev (264 câu; dev từ 0,59 lên 0,95), khóa lại cùng bộ kiểm thử đơn vị, rồi chạy trên tập kiểm tra đúng một lần. Lưu ý trung thực: nhóm đã xem danh sách lỗi của bản luật cũ trên tập kiểm tra trước khi chỉnh, và tập dev dùng chung thẻ với tập kiểm tra, nên mức tăng này phản ánh cách diễn đạt của 30 tình huống đã biết. Luật bổ sung: kẹt thang máy và người lạ bám theo (khẩn cấp); không có giọt nước, cầu dao ngắt, mất mạng hoàn toàn, khóa số hết pin, thẻ từ không quẹt được, bồn cầu sắp tràn, rò nước dưới bồn rửa, điều hòa chảy nước xuống tường (cao); tiếng ồn và rác tồn đọng (bình thường); hỏi thủ tục, đổi mật khẩu Wi-Fi (thấp). Đồng thời bỏ các khớp nhầm "bị chảy" (nước) thành "bị cháy" và "an toàn cháy nổ".
+| Phương án | Accuracy | Recall khẩn cấp | Xếp thấp hơn thực tế |
+|---|---|---|---|
+| Bộ luật giải thích được (kèm nhóm do mô hình cục bộ dự đoán) | 0,75 | 0,86 (18/21) | 11,7% |
+| Chỉ mô hình ngôn ngữ | 0,65 | 0,86 (18/21) | 11,7% |
+| **Kết hợp (đang dùng)** | 0,68 | **1,00 (21/21)** | **4,2%** |
 
-Sau buổi rà soát trước bảo vệ (01/12), luật được sửa thêm cho các ca ngoài cả hai tập dữ liệu: "cả phòng cháy rồi" bị bỏ sót vì luật loại trừ cụm "phòng cháy"; báo cháy viết không dấu ("o dien bi chay"); nút thang máy bị kẹt bị hiểu là người mắc kẹt; báo cháy kèm "báo động giả" xếp mức cao thay vì khẩn cấp. Các ca này có kiểm thử đơn vị riêng. Chạy lại sau khi sửa: tập kiểm tra giữ nguyên 0,85 / recall khẩn cấp 1,00, bộ 60 tình huống giữ 0,92, tập dev 0,95.
+Kết hợp đánh đổi một phần độ chính xác tổng để không bỏ sót ca khẩn cấp: lỗi bỏ sót nguy hiểm hơn lỗi xếp dư. Luật ưu tiên đã được chỉnh nhiều lần trước ngày 05/12 dựa trên bộ 60 tình huống và đợt thu thập tháng 11 (đã loại khỏi báo cáo); tập kiểm tra 120 câu này chưa được dùng để chỉnh luật hay mô hình. Tuy nhiên hướng dẫn gán nhãn có các quy tắc rút ra từ đợt thu trước, nên nhãn và luật có thể khớp nhau hơn một tập hoàn toàn độc lập. Mẫu 21 ca khẩn cấp nhỏ: 21/21 chưa loại trừ được tỷ lệ bỏ sót vài phần trăm.
 
-18 lỗi còn lại: 8 câu tiếng ồn và rác tồn đọng mà người gán nhãn chọn `high` trong khi hướng dẫn xếp `normal`; còn lại là các ca mất nước, mất mạng, bồn cầu tắc diễn đạt chưa được luật bao phủ. Kết quả lưu ở `docs/study/private/eval/`.
+**Dữ liệu đã đi qua nhà cung cấp bên ngoài.** Hai nhánh dùng mô hình ngôn ngữ gửi từng câu trong 120 câu tới OpenAI. Câu đồng ý của biểu mẫu ghi dữ liệu chỉ dùng cho đồ án và không chia sẻ cho bên khác; nhóm quyết định vẫn chạy và phải nêu việc này trong báo cáo.
+
 
 ### 4.4 Gợi ý phản ánh liên quan (7 kịch bản)
 
@@ -139,11 +142,11 @@ Bộ quá nhỏ để kết luận; ngưỡng 0,5 chưa hiệu chỉnh. Cần m�
 
 | Thành phần | Tiêu chí | Hiện trạng |
 |---|---|---|
-| Phân loại | Macro-F1 trên tập người thật viết cao hơn luật từ khóa; không nhãn nào có recall dưới 0,70 | Tập thật: 0,84 so với 0,53, **đạt** phần so sánh; recall thấp nhất 0,60 (appliances), **chưa đạt** ngưỡng 0,70 với mô hình chỉ học dữ liệu soạn sẵn |
+| Phân loại | Macro-F1 trên tập người thật viết cao hơn luật từ khóa; không nhãn nào có recall dưới 0,70 | Tập thật: 0,82 so với 0,60, **đạt** phần so sánh; recall thấp nhất 0,64 (hỗ trợ chung), **chưa đạt** ngưỡng 0,70 với mô hình chỉ học dữ liệu soạn sẵn |
 | Truy xuất | Hit@3 ≥ 0,80 và từ chối đúng ≥ 0,70 trên bộ câu hỏi khóa | 0,85 và 0,75 (bộ mô phỏng, trước khi thêm chủ đề ngoài phạm vi) |
-| Ưu tiên | Recall khẩn cấp ≥ 0,95 | Tập thật: 1,00 sau khi chỉnh trên dev (0,75 trước đó); xem lưu ý ở mục 4.5 |
+| Ưu tiên | Recall khẩn cấp ≥ 0,95 | Tập thật (21 ca khẩn cấp): luật 0,86, **chưa đạt**; kết hợp với mô hình ngôn ngữ 1,00, **đạt** nhưng mẫu nhỏ; xem mục 4.5 |
 | Liên quan | F1 ≥ 0,80 trên ≥ 30 kịch bản | Chưa đủ kịch bản |
-| Đồng thuận nhãn | Cohen's kappa ≥ 0,61 | Nhóm 0,83; ưu tiên 1,00, **đạt** |
+| Đồng thuận nhãn | Cohen's kappa ≥ 0,61 | Nhóm 0,82, **đạt**; ưu tiên 0,62, **đạt sát ngưỡng** |
 | Nghiệp vụ | Thời gian trung vị giảm khi có gợi ý AI mà độ đúng không giảm (Wilcoxon cặp) | Chưa đo |
 | Khả dụng | SUS ≥ 68, không có lỗi chặn tác vụ chính | Chưa đo |
 
@@ -152,7 +155,7 @@ Bộ quá nhỏ để kết luận; ngưỡng 0,5 chưa hiệu chỉnh. Cần m�
 Bộ công cụ và mẫu biểu ở `docs/study/` (`README.md` hướng dẫn chi tiết):
 
 1. **Gán nhãn độc lập** tập kiểm tra bởi hai người → `python -m apps.ai.analyze_study agreement …` (kappa, danh sách bất đồng). Đã làm với 120 câu, xem mục 4.5.
-2. **Tập kiểm tra do người thật viết** → `python apps/ai/evaluate.py --dataset … --output …`, thêm `--extra-train <csv>` để huấn luyện bổ sung bằng tập dev. Đã làm với 82 người viết, xem mục 4.5.
+2. **Tập kiểm tra do người thật viết** → `python apps/ai/evaluate.py --dataset … --output …`, thêm `--extra-train <csv>` để huấn luyện bổ sung bằng tập dev. Đã làm với 12 người viết, xem mục 4.5.
 3. **Thử nghiệm có/không gợi ý AI** với 5–8 người đóng vai điều phối, đối trọng thứ tự → `python -m apps.ai.analyze_study timing …` (trung vị, IQR, Wilcoxon cặp).
 4. **Bảng hỏi SUS** sau buổi thử → `python -m apps.ai.analyze_study sus …`.
 
@@ -160,12 +163,12 @@ Mọi báo cáo ghi phiên bản dữ liệu, mã nguồn (commit), ngày chạy
 
 ## 7. Hạn chế đã biết (đưa vào báo cáo)
 
-- **Dữ liệu huấn luyện:** 240/300 câu huấn luyện do trợ lý AI soạn. Trên tập mô phỏng mô hình đạt 0,95, trên tin nhắn người thật viết còn 0,84; chênh lệch này cho thấy tập mô phỏng có giọng văn gần tập huấn luyện.
-- **Tin nhắn người thật viết dựa trên 30 thẻ tình huống**, không phải yêu cầu phát sinh tự nhiên trong vận hành. Tập dev và tập kiểm tra tách theo người viết nhưng dùng chung thẻ, nên kết quả chưa đo khả năng xử lý loại sự cố chưa có trong thẻ.
-- **Nhập hộ:** 21/82 người viết (16/120 câu kiểm tra) do nhóm nhập hộ từ câu trả lời thu qua kênh khác. Mức đồng thuận của nhóm này (87,5%) tương đương nhóm tự gửi form (85,6%).
-- **Nhãn dev suy từ thẻ**, không do người gán từng câu. Trên tập kiểm tra, cách gán theo thẻ khớp nhãn của người gán 119/120 câu về nhóm và 108/120 câu về ưu tiên.
-- **Gợi ý mức ưu tiên** là bộ luật giải thích được, không phải mô hình học máy. Luật đã được chỉnh hai lần sau khi xem lỗi (lần 1 trên bộ 60 tình huống, lần 2 trên tập dev); tập kiểm tra 120 câu chỉ được chạy một lần sau lần chỉnh thứ hai, nhưng nhóm đã xem lỗi của bản cũ trên tập này. Cần một bộ tin nhắn mới, có loại sự cố ngoài 30 thẻ, để đánh giá mù lại.
-- **Đồng thuận ưu tiên 100%** giữa hai người gán là bất thường; nên lặp lại với người gán thứ ba nếu có điều kiện.
+- **Dữ liệu huấn luyện:** 240/300 câu huấn luyện do trợ lý AI soạn. Trên tập mô phỏng mô hình đạt 0,95, trên tin nhắn người thật viết còn 0,81; chênh lệch này cho thấy tập mô phỏng có giọng văn gần tập huấn luyện.
+- **Nguồn dữ liệu thật:** 19 người viết, 188 tin nhắn, theo thẻ tình huống, không phải yêu cầu phát sinh tự nhiên trong vận hành. Mỗi mã là một người theo xác nhận của nhóm, chưa kiểm chứng độc lập. Tập kiểm tra chỉ có 12 người viết (mỗi người nhiều câu), nên các câu không độc lập hoàn toàn. Đợt thu 26–28/11 đã bị loại hoàn toàn.
+- **Nhãn:** hai người gán độc lập, kappa 0,82 (nhóm) và 0,62 (ưu tiên). 48/120 câu lệch được chốt theo đề xuất của nhóm rồi duyệt, không qua họp bàn của hai người gán nhãn, nên nhãn cuối nghiêng theo hướng dẫn gán nhãn.
+- **Dữ liệu ra bên ngoài:** nhánh mô hình ngôn ngữ gửi 120 câu của người tham gia tới OpenAI, trái với câu đồng ý "không chia sẻ cho bên khác"; phải nêu trong báo cáo.
+- **Gợi ý mức ưu tiên** là bộ luật giải thích được, không phải mô hình học máy. Luật đã được chỉnh trên bộ 60 tình huống và đợt thu tháng 11 đã bị loại; tập 120 câu mới chưa dùng để chỉnh. Hướng dẫn gán nhãn có quy tắc rút từ đợt thu trước nên có thể khớp với luật. Cần một bộ tin nhắn mới, có loại sự cố ngoài các thẻ, để đánh giá mù lại.
+- **Mẫu nhỏ:** 21 ca khẩn cấp; con số 21/21 và 18/21 có khoảng tin cậy rộng.
 - **Dự báo nguy cơ trễ SLA** (`apps/ai/models/sla_predictor.py`) học trên nhãn tổng hợp, chỉ là thử nghiệm: giao diện ghi "rủi ro (ước tính)", không đưa vào kết quả. Hạn xử lý thực tế do SLA theo giờ làm việc quyết định.
 - **Gợi ý phản ánh liên quan** mới có 7 kịch bản; F1 0,67 chưa đủ để kết luận.
 - **Truy xuất tri thức:** ngày 20/11/2026 kiểm tra lại trên dữ liệu Atlas (28 quy trình đã công bố, chỉ đọc), cả đường dịch vụ AI và đường dự phòng đều trả trích dẫn đúng chủ đề cho các câu thử; hiện tượng "0 trích dẫn" ghi ngày 18/11 không còn tái hiện. Chưa kiểm tra lại trên bản production đang chạy vì cần đăng nhập tài khoản thật. Một câu về rò nước dưới bồn rửa trích quy trình "tắc thoát" thay vì "rò rỉ ống", cho thấy giới hạn của tìm theo từ.

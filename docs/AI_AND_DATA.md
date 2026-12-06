@@ -12,9 +12,9 @@ Các ghi chú tạm hoãn bên dưới áp dụng cho dữ liệu nghiệp vụ 
 
 Model phân loại kèm theo chỉ là baseline mẫu 300 mẫu/6 nhãn (macro-F1 0,95 trên 60 câu kiểm tra mô phỏng, xem EXPERIMENT_PROTOCOL.md), không phải bằng chứng chất lượng triển khai thực tế. SLA học từ dữ liệu mô phỏng chỉ là thử nghiệm; hạn xử lý thực tế do lịch phục vụ và quy tắc nghiệp vụ quyết định. Không công bố độ chính xác ngoài miền thành kết quả CaseFlow.
 
-## Kết quả trên tin nhắn do người viết (01/12/2026)
+## Kết quả trên tin nhắn do người viết (06/12/2026)
 
-82 người viết 721 tin nhắn theo 30 thẻ tình huống; 120 câu kiểm tra được hai người gán nhãn độc lập (kappa nhóm dịch vụ 0,83; mức ưu tiên 1,00). Mô hình phân loại học 300 câu soạn sẵn đạt accuracy 0,84, macro-F1 0,84, recall thấp nhất 0,60 (thiết bị), so với 0,53 của luật từ khóa. Bộ luật ưu tiên đạt accuracy 0,85 và recall khẩn cấp 1,00 sau khi chỉnh trên tập dev (0,61 và 0,75 trước đó). Tập dev và tập kiểm tra dùng chung thẻ tình huống, nên các số này chưa đo khả năng xử lý loại sự cố mới. Chi tiết và hạn chế: [EXPERIMENT_PROTOCOL.md](EXPERIMENT_PROTOCOL.md), mục 4.5.
+19 người viết 188 tin nhắn theo thẻ tình huống (thu 05/12/2026; mỗi mã là một người theo xác nhận của nhóm, chưa kiểm chứng độc lập); 120 câu kiểm tra được hai người gán nhãn độc lập (kappa nhóm dịch vụ 0,82; mức ưu tiên 0,62; 48 câu lệch được chốt theo hướng dẫn và nhóm duyệt). Mô hình phân loại cục bộ học 300 câu soạn sẵn đạt accuracy 0,81, macro-F1 0,82, recall thấp nhất 0,64 (hỗ trợ chung), so với 0,60 của luật từ khóa; mô hình ngôn ngữ đứng một mình đạt 0,96. Về ưu tiên, bộ luật đạt accuracy 0,75 và recall khẩn cấp 0,86 (18/21); nhánh kết hợp với mô hình ngôn ngữ đạt recall khẩn cấp 1,00 (21/21) với accuracy 0,68. Các nhánh dùng mô hình ngôn ngữ đã gửi 120 câu này tới OpenAI, ngoài phạm vi câu đồng ý của người tham gia. Đợt thu 26–28/11/2026 (721 tin nhắn) đã bị loại vì không xác nhận được nguồn là người thật. Chi tiết và hạn chế: [EXPERIMENT_PROTOCOL.md](EXPERIMENT_PROTOCOL.md), mục 4.5.
 
 ## Thành phần hiện có
 

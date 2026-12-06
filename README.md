@@ -2,11 +2,11 @@
 
 Nền tảng quản lý yêu cầu dịch vụ và hồ sơ tác nghiệp có AI hỗ trợ. Hướng ứng dụng hiện tại là tiếp nhận phản ánh và điều phối sửa chữa cho chuỗi căn hộ cho thuê: quản lý cơ sở/căn/thiết bị, quyền gửi theo căn, liên kết phản ánh vào sự cố chung, giao kỹ thuật và lịch hẹn. Sản phẩm chỉ còn một miền nghiệp vụ là căn hộ cho thuê; chế độ trường học đã được gỡ khỏi mã, dữ liệu và test.
 
-Bộ phân loại dùng TF-IDF lai (từ + ký tự) + Logistic Regression huấn luyện từ 300 câu mô phỏng (60 câu nhóm tự viết và 240 câu do AI hỗ trợ soạn), không phải dữ liệu khách thuê thật. Kết quả đánh giá và phần cần người thật thực hiện nằm trong [EXPERIMENT_PROTOCOL.md](docs/EXPERIMENT_PROTOCOL.md). Gợi ý liên quan kết hợp vị trí, cửa sổ thời gian và độ tương đồng; quản lý quyết định liên kết. Chưa chứng minh hiệu quả trên dữ liệu vận hành thực tế.
+Bộ phân loại dùng TF-IDF lai (từ + ký tự) + Logistic Regression huấn luyện từ 300 câu mô phỏng (60 câu nhóm tự viết và 240 câu do AI hỗ trợ soạn), không phải dữ liệu khách thuê thật. Trên 120 tin nhắn do 12 người viết (nhãn do hai người gán), mô hình này đạt accuracy 0,81 và macro-F1 0,82, hơn luật từ khóa (0,60). Kết quả đầy đủ, hạn chế và phần cần người thật thực hiện nằm trong [EXPERIMENT_PROTOCOL.md](docs/EXPERIMENT_PROTOCOL.md). Gợi ý liên quan kết hợp vị trí, cửa sổ thời gian và độ tương đồng; quản lý quyết định liên kết. Chưa chứng minh hiệu quả trên dữ liệu vận hành thực tế.
 
 ## Giá trị chính
 
-Hệ thống dùng refresh token HttpOnly, MongoDB Atlas cho metadata và Cloudinary cho PDF/ảnh riêng tư. Bộ phân loại đã được đánh giá trên 120 tin nhắn do người viết, đạt macro-F1 0,84 với mô hình huấn luyện trên 300 câu soạn sẵn. Recall thấp nhất theo nhóm là 0,60. Kết quả và giới hạn tổng quát hóa được trình bày trong [hồ sơ thực nghiệm](docs/EXPERIMENT_PROTOCOL.md).
+Hệ thống dùng refresh token HttpOnly, MongoDB Atlas cho metadata và Cloudinary cho PDF/ảnh riêng tư. Bộ phân loại đã được đánh giá trên 120 tin nhắn do người viết (nhãn do hai người gán, kappa 0,82 về nhóm và 0,62 về ưu tiên): mô hình cục bộ học 300 câu soạn sẵn đạt macro-F1 0,82 (recall thấp nhất 0,64), mô hình ngôn ngữ đứng một mình đạt 0,97, và nhánh kết hợp đang dùng bắt được 21/21 ca khẩn cấp (luật một mình: 18/21). Kết quả và giới hạn tổng quát hóa được trình bày trong [hồ sơ thực nghiệm](docs/EXPERIMENT_PROTOCOL.md).
 
 - Một hồ sơ xuyên suốt từ tiếp nhận, phân loại, giao việc, phản hồi đến đóng yêu cầu.
 - Cổng làm việc theo vai trò: người yêu cầu, nhân viên, quản lý và quản trị tổ chức.
