@@ -42,6 +42,7 @@ export function KnowledgePage() {
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState("");
   const [generate, setGenerate] = useState(false);
+  const [mode, setMode] = useState<"ask" | "library">("ask");
   const filteredArticles = data?.articles || [];
   // The library filter and the question box are separate: typing a question never hides documents.
   useEffect(() => {
@@ -103,7 +104,14 @@ export function KnowledgePage() {
         )}
       />
 
-      {aiHidden ? <AiHiddenNotice /> : <>
+      {!aiHidden ? <div className="segmented-tabs" role="tablist" aria-label={text("Chế độ", "Mode")}>
+        {(["ask", "library"] as const).map(key => <button key={key} id={`knowledge-tab-${key}`} type="button" role="tab" aria-selected={mode === key}
+          aria-controls={`knowledge-panel-${key}`} tabIndex={mode === key ? 0 : -1} onClick={() => setMode(key)}
+          onKeyDown={event => { if (event.key === "ArrowRight" || event.key === "ArrowLeft") { event.preventDefault(); setMode(mode === "ask" ? "library" : "ask"); } }}>
+          {key === "ask" ? text("Hỏi đáp tri thức", "Ask the knowledge base") : text("Quản lý tài liệu", "Documents")}</button>)}
+      </div> : null}
+
+      {aiHidden ? <AiHiddenNotice /> : mode === "ask" ? <div role="tabpanel" id="knowledge-panel-ask" aria-labelledby="knowledge-tab-ask">
       <section className="knowledge-search knowledge-search-premium" aria-labelledby="knowledge-ask-title">
         <div className="knowledge-section-head">
           <MessageCircleQuestion size={20} aria-hidden="true" />
@@ -132,7 +140,12 @@ export function KnowledgePage() {
           </button>
         </form>
         {searchError ? <ErrorState message={searchError} /> : null}
-        {capabilities?.generation ? <label className="checkbox-field"><input type="checkbox" checked={generate} disabled={searching} onChange={(event) => setGenerate(event.target.checked)} />{text("Soạn bản nháp qua dịch vụ AI bên ngoài", "Draft using external AI service")}</label> : null}
+        {capabilities?.generation ? <div className="llm-disclosure">
+          <label className="checkbox-field"><input type="checkbox" checked={generate} disabled={searching} aria-describedby="llm-disclosure-text" onChange={(event) => setGenerate(event.target.checked)} />{text("Soạn bản nháp qua dịch vụ AI bên ngoài", "Draft using external AI service")}</label>
+          <small id="llm-disclosure-text">{text(
+            "Khi bật, câu hỏi và các đoạn trích tài liệu đã công bố tìm được sẽ được gửi tới dịch vụ AI bên ngoài. Email, số điện thoại và số giấy tờ được che tự động nhưng việc che không đầy đủ: đừng nhập họ tên, địa chỉ hay thông tin cá nhân vào câu hỏi. Khi tắt, chỉ tra cứu nội bộ và không có dữ liệu nào rời hệ thống. Bản nháp luôn cần nhân viên kiểm tra.",
+            "When on, your question and the retrieved published-document excerpts are sent to an external AI service. Emails, phone numbers and ID numbers are masked automatically, but masking is incomplete: do not put names, addresses or other personal details in the question. When off, only internal retrieval runs and no data leaves the system. A draft always needs staff review.")}</small>
+        </div> : null}
         {result ? (
           <div className="knowledge-answer">
             {result.generation?.mode === "generated" ? <strong>{text("Bản nháp · Cần kiểm duyệt", "Draft · Review required")}</strong> : null}
@@ -161,8 +174,9 @@ export function KnowledgePage() {
           </div>
         ) : null}
       </section>
-      </>}
+      </div> : null}
 
+      {aiHidden || mode === "library" ? <div role={aiHidden ? undefined : "tabpanel"} id="knowledge-panel-library" aria-labelledby={aiHidden ? undefined : "knowledge-tab-library"} className="page-stack">
       <section className="panel">
         <div className="panel-heading">
           <div>
@@ -215,6 +229,7 @@ export function KnowledgePage() {
       <nav aria-label={text("Phân trang tài liệu", "Document pages")}>
         <Pagination page={page} totalPages={Math.max(1, Math.ceil((data?.total || 0) / 20))} total={data?.total || 0} limit={20} onPageChange={setPage} />
       </nav>
+      </div> : null}
       {editing ? <ArticleEditor article={editing === "new" ? undefined : editing} canPublish={canPublish} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); setResult(null); void reload(); }} /> : null}
       {opened ? <Modal title={opened.title} onClose={() => setOpened(null)}><p>{opened.sourceLabel} · {opened.version}</p><div className="document-content">{opened.content}</div><footer className="editor-actions">{opened.sourceUrl && /^https?:\/\//i.test(opened.sourceUrl) ? <a className="button button-secondary" href={opened.sourceUrl} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} />{text("Nguồn gốc", "Original source")}</a> : null}{!opened.archived && (canPublish || (canWrite && opened.authorId === user?.id)) ? <button className="button button-primary" onClick={() => { setEditing(opened); setOpened(null); }}><Pencil size={16} />{text("Sửa / Phê duyệt", "Edit / Approve")}</button> : null}</footer></Modal> : null}
     </div>

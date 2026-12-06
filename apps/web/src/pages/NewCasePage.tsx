@@ -1,51 +1,18 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, CheckCircle2, FileText, Gauge, SearchCheck, Sparkles, TriangleAlert } from "lucide-react";
+import { ArrowRight, FileText, Sparkles } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { ErrorState, FileUploadArea, PageHeader } from "../components/ui";
 import { useApiData } from "../hooks/useApiData";
 import { useLocale } from "../i18n";
-import type { IntakeSuggestion, ServiceDefinition } from "../types";
+import type { ServiceDefinition } from "../types";
 import { useAuth } from "../auth";
 import { useConfirmation } from "../components/ConfirmationProvider";
-import { categoryLabels } from "../utils/labels";
 import { RecommendationPanel } from "../components/RecommendationPanel";
 import { retainServiceFields } from "../utils/serviceFields";
 import { AiHiddenNotice } from "../components/AiHiddenNotice";
-
-interface IntakeAnalysis {
-  classification: {
-    label: string;
-    confidence: number;
-    summary: string;
-    extracted: Record<string, string>;
-    topCandidates: Array<{ label: string; score: number }>;
-    provider: string;
-  };
-  similar: Array<{ id: string; title: string; score: number }>;
-  prioritySuggestion?: { priority: "low" | "normal" | "high" | "urgent"; reasons: string[] };
-  service?: ServiceDefinition;
-  needsReview: boolean;
-  assistant?: IntakeSuggestion | null;
-}
-
-type CaseDraft = { title: string; description: string; serviceKey: string; customFields: Record<string, string>; propertyCode: string;
-  unitCode: string; assetCode: string; priority: string; channel: string; requesterId: string; savedAt: string };
-
-function readDraft(key: string): CaseDraft | null {
-  try {
-    const value = JSON.parse(sessionStorage.getItem(key) || "null") as Partial<CaseDraft> | null;
-    if (!value || typeof value !== "object") return null;
-    const str = (input: unknown) => (typeof input === "string" ? input : "");
-    const fields = value.customFields && typeof value.customFields === "object"
-      ? Object.fromEntries(Object.entries(value.customFields).filter(([, item]) => typeof item === "string")) as Record<string, string> : {};
-    return { title: str(value.title).slice(0, 200), description: str(value.description).slice(0, 5000), serviceKey: str(value.serviceKey), customFields: fields,
-      propertyCode: str(value.propertyCode), unitCode: str(value.unitCode), assetCode: str(value.assetCode), priority: str(value.priority) || "normal",
-      channel: str(value.channel) || "portal", requesterId: str(value.requesterId), savedAt: str(value.savedAt) };
-  } catch {
-    return null;
-  }
-}
+import { readDraft, type CaseDraft } from "../utils/caseDraft";
+import { IntakeAnalysisPanel, type IntakeAnalysis } from "../components/IntakeAnalysisPanel";
 
 export function NewCasePage() {
   const navigate = useNavigate();
@@ -366,137 +333,11 @@ export function NewCasePage() {
         <div className="page-stack" style={{ minWidth: 0 }}>
         {aiHidden ? <AiHiddenNotice /> : user?.role === "requester"
           ? <RecommendationPanel autoSuggest description={description} serviceKey={serviceKey} customFields={customFields} /> : null}
-        {analysis && !aiHidden ? <aside className="panel ai-preview">
-          <div className="panel-heading">
-            <div>
-              <span className="eyebrow">{text("Gợi ý tiếp nhận", "Intake guidance")}</span>
-              <h2>{text("Kết quả phân tích", "Analysis result")}</h2>
-            </div>
-            <span className="ai-label">
-              <Sparkles size={14} /> AI
-            </span>
-          </div>
-          {analysis ? (
-            <div className="analysis-content">
-              <div className="confidence-block">
-                <div>
-                  <span>{text("Phân loại đề xuất", "Suggested category")}</span>
-                  <strong>{analysis.service?.name || categoryLabels[analysis.classification.label]?.[locale] || analysis.classification.label}</strong>
-                  {analysis.service && analysis.service.key !== serviceKey ? <button type="button" className="text-link" onClick={() => changeService(analysis.service!.key)}>{text("Chọn dịch vụ gợi ý", "Use suggested service")}</button> : null}
-                </div>
-                <span>{Math.round(analysis.classification.confidence * 100)}%</span>
-              </div>
-              <div className="confidence-track">
-                <span style={{ width: `${analysis.classification.confidence * 100}%` }} />
-              </div>
-              {analysis.assistant ? (
-                <div className="analysis-item">
-                  <Sparkles size={17} />
-                  <div>
-                    {analysis.assistant.title ? <>
-                      <strong>{text("Tiêu đề đề xuất", "Suggested title")}</strong>
-                      <span>{analysis.assistant.title}</span>
-                      {analysis.assistant.title !== title ? <button type="button" className="text-link" onClick={() => {
-                        keptTitle.current = analysis.assistant!.title; setTitle(analysis.assistant!.title);
-                      }}>{text("Dùng tiêu đề này", "Use this title")}</button> : null}
-                    </> : null}
-                    {analysis.assistant.needsServiceChoice ? <span role="note">{text("Chưa chắc nên gửi đến dịch vụ nào, nhân viên sẽ xác nhận.", "The right service is unclear; staff will confirm it.")}</span> : null}
-                    {analysis.assistant.propertyCode && analysis.assistant.unitCode ? <>
-                      <strong>{text("Vị trí được nhắc đến", "Mentioned location")}</strong>
-                      <span>{analysis.assistant.propertyCode} · {analysis.assistant.unitCode}</span>
-                      {catalog?.units.some(unit => unit.propertyCode === analysis.assistant!.propertyCode && unit.code === analysis.assistant!.unitCode)
-                        && (propertyCode !== analysis.assistant.propertyCode || unitCode !== analysis.assistant.unitCode)
-                        ? <button type="button" className="text-link" onClick={() => {
-                          setPropertyCode(analysis.assistant!.propertyCode!);
-                          setUnitCode(analysis.assistant!.unitCode!);
-                          setAssetCode("");
-                        }}>{text("Chọn căn đề xuất", "Use suggested apartment")}</button> : null}
-                    </> : null}
-                    {analysis.assistant.questions.length ? <>
-                      <strong>{text("Bổ sung vào mô tả nếu bạn biết", "Add to the description if you know")}</strong>
-                      {analysis.assistant.questions.map(question => <span key={question}>• {question}</span>)}
-                    </> : null}
-                  </div>
-                </div>
-              ) : null}
-              <div className="analysis-item">
-                <CheckCircle2 size={17} />
-                <div>
-                  <strong>{text("Đơn vị tiếp nhận", "Service team")}</strong>
-                  <span>{analysis.service?.team || text("Trung tâm Dịch vụ", "Service Center")}</span>
-                </div>
-              </div>
-              {analysis.prioritySuggestion ? (
-                <div className="analysis-item">
-                  <Gauge size={17} />
-                  <div>
-                    <strong>{text("Mức ưu tiên gợi ý", "Suggested priority")}: {{
-                      low: text("Thấp", "Low"), normal: text("Bình thường", "Normal"), high: text("Cao", "High"), urgent: text("Khẩn cấp", "Urgent")
-                    }[analysis.prioritySuggestion.priority]}</strong>
-                    <span>{analysis.prioritySuggestion.reasons.join(" · ")}</span>
-                    {user?.role !== "requester" && analysis.prioritySuggestion.priority !== priority ? (
-                      <button type="button" className="text-link" onClick={() => setPriority(analysis.prioritySuggestion!.priority)}>
-                        {text("Dùng mức ưu tiên gợi ý", "Use suggested priority")}
-                      </button>
-                    ) : null}
-                  </div>
-                </div>
-              ) : null}
-              <div className="analysis-item">
-                <SearchCheck size={17} />
-                <div>
-                  <strong>{text("Thông tin trích xuất", "Extracted details")}</strong>
-                  <span>
-                    {Object.keys(analysis.classification.extracted).length
-                      ? Object.values(analysis.classification.extracted).join(" · ")
-                      : text("Chưa phát hiện trường dữ liệu đặc biệt", "No additional fields detected")}
-                  </span>
-                </div>
-              </div>
-              <div className="analysis-item">
-                <TriangleAlert size={17} />
-                <div>
-                  <strong>{text("Yêu cầu tương tự", "Similar requests")}</strong>
-                  <span>
-                    {analysis.similar.length
-                      ? text(
-                          `${analysis.similar.length} hồ sơ đang mở có nội dung gần giống`,
-                          `${analysis.similar.length} open request${analysis.similar.length === 1 ? "" : "s"} with similar content`
-                        )
-                      : text("Không có cụm trùng đáng kể", "No meaningful duplicate cluster found")}
-                  </span>
-                </div>
-              </div>
-              {analysis.similar.length ? (
-                <div className="similar-list">
-                  {analysis.similar.slice(0, 3).map((item) => (
-                    <div key={item.id}>
-                      <span>{Math.round(item.score * 100)}%</span>
-                      <strong>{item.title}</strong>
-                    </div>
-                  ))}
-                </div>
-              ) : null}
-              <div className="model-note">
-                {text("Nguồn phân tích", "Analysis source")}: {analysis.classification.provider === "ml-service"
-                  ? text("mô hình ML", "ML model")
-                  : text("bộ phân loại dự phòng", "fallback classifier")}
-              </div>
-              {analysis.needsReview ? (
-                <div className="analysis-review-note">
-                  <TriangleAlert size={16} />
-                  <span>{text("Độ tin cậy chưa đủ để tự chọn dịch vụ. Nhân viên sẽ xác nhận phân luồng.", "Confidence is too low for automatic routing. A staff member will review it.")}</span>
-                </div>
-              ) : null}
-            </div>
-          ) : (
-            <div className="ai-placeholder">
-              <Sparkles size={28} />
-              <strong>{text("Chưa có kết quả", "No analysis yet")}</strong>
-              <span>{text("Nhập mô tả rồi chạy phân tích để xem gợi ý.", "Add a description, then run the analysis to see guidance.")}</span>
-            </div>
-          )}
-        </aside> : null}
+        {analysis && !aiHidden ? <IntakeAnalysisPanel analysis={analysis} title={title} serviceKey={serviceKey} propertyCode={propertyCode} unitCode={unitCode}
+          priority={priority} units={catalog?.units || []} canSetPriority={user?.role !== "requester"} onChangeService={changeService}
+          onUseTitle={proposed => { keptTitle.current = proposed; setTitle(proposed); }}
+          onUseLocation={(property, unit) => { setPropertyCode(property); setUnitCode(unit); setAssetCode(""); }}
+          onUsePriority={setPriority} /> : null}
         </div>
       </form>
     </div>

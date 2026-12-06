@@ -31,6 +31,7 @@ import { useLocale } from "../i18n";
 import type { NotificationRecord, Role } from "../types";
 import { LocaleSwitcher } from "./LocaleSwitcher";
 import { ThemeSwitcher } from "./ThemeSwitcher";
+import { DensitySwitcher } from "./DensitySwitcher";
 import { LogoMark } from "./BrandLogo";
 import { Avatar, formatRelative } from "./ui";
 import { useConfirmation } from "./ConfirmationProvider";
@@ -346,7 +347,7 @@ export function AppShell() {
 
         <div className="sidebar-footer">
           {/* On phones the language and theme switches live here to keep the top bar uncluttered. */}
-          <div className="sidebar-preferences"><LocaleSwitcher compact /><ThemeSwitcher /></div>
+          <div className="sidebar-preferences"><LocaleSwitcher compact /><ThemeSwitcher /><DensitySwitcher /></div>
           <button className="nav-item logout-button" title={text("Đăng xuất", "Sign out")} aria-label={text("Đăng xuất", "Sign out")} onClick={async () => {
             if (await confirm({ title: text("Đăng xuất?", "Sign out?"), message: text("Bạn sẽ kết thúc phiên làm việc hiện tại.", "Your current session will end.") })) await logout();
           }}>
@@ -400,7 +401,7 @@ export function AppShell() {
           </form>
 
           <div className="topbar-actions">
-            <span className="topbar-preferences"><LocaleSwitcher compact /><ThemeSwitcher /></span>
+            <span className="topbar-preferences"><LocaleSwitcher compact /><ThemeSwitcher /><DensitySwitcher /></span>
             <div className="notification-center" ref={notificationRef}>
               <button
                 className="icon-button notification-button"

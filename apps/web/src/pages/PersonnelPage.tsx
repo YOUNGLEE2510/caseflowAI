@@ -10,6 +10,16 @@ import { useToast } from "../components/Toast";
 import { ErrorState, LoadingState, Pagination } from "../components/ui";
 import { useLocale } from "../i18n";
 
+/** Open cases against the limit, with the share shown as text as well as colour. */
+function LoadMeter({ open, limit, label }: { open: number; limit: number; label: string }) {
+  const share = limit > 0 ? open / limit : 0;
+  const tone = share > 1 ? "over" : share > 0.85 ? "high" : share >= 0.6 ? "medium" : "low";
+  return <div className={`load-meter load-${tone}`}>
+    <span>{open} / {limit} {label} · {Math.round(share * 100)}%</span>
+    <progress max={Math.max(limit, 1)} value={Math.min(open, Math.max(limit, 1))} aria-label={`${open} / ${limit} ${label}`} />
+  </div>;
+}
+
 type Member = { _id: string; name: string; email: string; role: string; team: string; title: string; employeeCode?: string; phone?: string; skills?: string[]; maxCaseload: number; employmentStatus?: string; joinedAt?: string | null; workingDays?: number[]; workStart?: string; workEnd?: string; workload: { open: number; completed30: number; overdue: number }; quality: { total: number; onTime: number; csat: number | null; rated: number } };
 const statuses: Record<string, { vi: string; en: string }> = {
   working: { vi: "Đang làm việc", en: "Working" },
@@ -65,7 +75,7 @@ export function PersonnelPage() {
         <td>{member.name}<div>{member.employeeCode || text("Chưa có mã", "No code")}</div></td>
         <td>{member.team}<div>{member.title}</div></td>
         <td>{statuses[member.employmentStatus || "working"]?.[locale]}</td>
-        <td>{member.workload.open} / {member.maxCaseload}</td><td>{member.workload.completed30}</td><td>{member.workload.overdue}</td>
+        <td><LoadMeter open={member.workload.open} limit={member.maxCaseload} label={text("công việc", "cases")} /></td><td>{member.workload.completed30}</td><td>{member.workload.overdue}</td>
         <td>{(member.workingDays || [1, 2, 3, 4, 5]).map(day => dayLabel(day, locale)).join(", ")}<div>{member.workStart || "08:00"}–{member.workEnd || "17:00"}</div></td>
         <td>{canManage && !(user?.role === "manager" && !user.personnelManager && member.role !== "agent") && <button className="button button-secondary" onClick={() => setEditing(member)} aria-label={text(`Sửa ${member.name}`, `Edit ${member.name}`)}><Pencil size={16} /></button>}</td>
       </tr>)}

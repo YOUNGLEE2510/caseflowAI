@@ -143,7 +143,7 @@ Docker không tự tạo tài khoản mẫu mặc định. Giữ `AUTO_SEED=fals
 
 Access token ở bộ nhớ trình duyệt; refresh cookie HttpOnly khôi phục phiên. Hồ sơ ghi phiên bản AI và quyết định con người. Mở lại hồ sơ tạo chu kỳ SLA mới; analytics có tổng hợp lịch sử chu kỳ. Không dùng KPI này để tự động xếp loại nhân viên.
 
-API chạy kiểm tra SLA khi khởi động và lặp lại theo `SLA_CHECK_INTERVAL_MINUTES` (mặc định 15 phút). SLA dùng giờ phục vụ Thứ 2–Thứ 6, 08:00–12:00 và 13:00–17:00 theo Việt Nam; ngày nghỉ có thể khai báo tại `Organization.settings.holidayDates` dưới dạng `YYYY-MM-DD`. Job tự hiệu chỉnh hạn của các hồ sơ còn mở sau khi nâng cấp lịch.
+API chạy kiểm tra SLA khi khởi động và lặp lại theo `SLA_CHECK_INTERVAL_MINUTES` (mặc định 15 phút) khi chạy thường trực (Docker, Node); trên Vercel công việc nền chạy sau các lượt truy cập nên chu kỳ này không được bảo đảm. Hồ sơ khẩn cấp có hạn 2 giờ liên tục theo đồng hồ (kể cả đêm, cuối tuần); mức cao tối đa 8 giờ phục vụ; các mức còn lại dùng giờ phục vụ Thứ 2–Thứ 6, 08:00–12:00 và 13:00–17:00 theo Việt Nam; ngày nghỉ có thể khai báo tại `Organization.settings.holidayDates` dưới dạng `YYYY-MM-DD`. Job tự hiệu chỉnh hạn của các hồ sơ còn mở sau khi nâng cấp lịch.
 
 Requester có thể xác nhận đóng, mở lại hồ sơ đã giải quyết và gửi đánh giá 1–5 sao kèm nhận xét. Quản lý xem chỉ số tại `/api/analytics/csat`; chỉ số gồm số hồ sơ đủ điều kiện, tỷ lệ phản hồi, điểm trung bình và phân bố sao. Quản trị tổ chức có thể tải `/api/analytics/export/training.csv` để nhận CSV chỉ gồm hồ sơ đã được nhân viên xác nhận/sửa nhãn; tệp đã loại các định danh phổ biến nhưng vẫn phải được kiểm tra thủ công trước khi dùng huấn luyện.
 

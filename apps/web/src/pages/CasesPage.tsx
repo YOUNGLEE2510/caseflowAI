@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Columns3, Filter, List, Plus, Search, X } from "lucide-react";
+import { Columns3, Eye, Filter, List, Plus, Search, X } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth";
 import {
@@ -18,6 +18,7 @@ import type { CaseRecord, CaseStatus } from "../types";
 import { CaseKanbanBoard } from "../components/CaseKanbanBoard";
 import { categoryLabels } from "../utils/labels";
 import { dueInfo } from "../utils/due";
+import { CasePreviewDrawer } from "../components/CasePreviewDrawer";
 
 const statusTabs: Array<{ value: string; vi: string; en: string }> = [
   { value: "all", vi: "Tất cả", en: "All" },
@@ -54,6 +55,7 @@ export function CasesPage() {
   const canUseBoard = user?.role !== "requester";
   const [viewMode, setViewMode] = useState<"table" | "board">("table");
   const [searchInput, setSearchInput] = useState(search);
+  const [preview, setPreview] = useState<CaseRecord | null>(null);
   useEffect(() => setSearchInput(search), [search]);
   const path = useMemo(() => {
     const params = new URLSearchParams();
@@ -218,6 +220,7 @@ export function CasesPage() {
                     <th>{text("Trạng thái", "Status")}</th>
                     <th className={canUseBoard ? "" : "cell-mobile-only"}>{text("Ưu tiên · Hạn", "Priority · Due")}</th>
                     <th>{text("Cập nhật", "Updated")}</th>
+                    <th><span className="sr-only">{text("Xem nhanh", "Quick view")}</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -248,6 +251,7 @@ export function CasesPage() {
                           <b>{due.label}</b>{due.detail ? <small>{due.detail}</small> : null}</span> : null}
                       </td>
                       <td className="cell-updated">{formatRelative(item.updatedAt)}</td>
+                      <td className="cell-preview"><button type="button" className="icon-button" title={text("Xem nhanh", "Quick view")} aria-label={`${text("Xem nhanh", "Quick view")} ${item.code}`} onClick={() => setPreview(item)}><Eye size={17} aria-hidden="true" /></button></td>
                     </tr>
                     );
                   })}
@@ -260,6 +264,7 @@ export function CasesPage() {
           <Pagination page={data.page} totalPages={data.totalPages} total={data.total} limit={data.limit} onPageChange={(next) => updateFilter("page", String(next))} />
         </section>
       ) : null}
+      {preview ? <CasePreviewDrawer item={preview} showRequester={canUseBoard} onClose={() => setPreview(null)} /> : null}
     </div>
   );
 }

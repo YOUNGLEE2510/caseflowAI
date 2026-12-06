@@ -10,7 +10,8 @@ export const requestLogger: RequestHandler = (req, res, next) => {
       method: req.method,
       path: req.originalUrl.split("?")[0].replace(/^(\/api\/public\/qr\/)[^/]+/i, "$1[redacted]"),
       status: res.statusCode,
-      durationMs: Math.round(performance.now() - started)
+      durationMs: Math.round(performance.now() - started),
+      ...(req.stageTimings ? { stages: req.stageTimings } : {})
     }));
   });
   next();

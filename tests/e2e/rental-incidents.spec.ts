@@ -62,18 +62,20 @@ test("manager creates catalog and completes a repair task", async ({ page, reque
   expect(asset.ok()).toBe(true);
   await page.reload();
   await page.getByRole("tab", { name: "Phiếu sửa chữa" }).click();
+  await page.getByRole("button", { name: "Tạo phiếu", exact: true }).click();
   await page.getByLabel("Nội dung sửa chữa").fill("Kiem tra bom cap nuoc");
   await page.getByRole("combobox", { name: "Thiết bị", exact: true }).selectOption("E2E-PUMP");
   await page.getByRole("combobox", { name: "Kỹ thuật viên", exact: true }).selectOption({ index: 1 });
   await page.getByLabel("Hạn sửa chữa").fill("2027-01-10T10:00");
   await page.getByRole("button", { name: "Tạo phiếu sửa", exact: true }).click();
   await page.getByRole("button", { name: "Xác nhận", exact: true }).click();
-  const task = page.locator("article").filter({ hasText: "Kiem tra bom cap nuoc" });
+  const task = page.locator("tr").filter({ hasText: "Kiem tra bom cap nuoc" });
   await task.getByRole("button", { name: "Bắt đầu", exact: true }).click();
   await page.getByRole("button", { name: "Xác nhận", exact: true }).click();
-  await task.getByLabel("Kết quả / Lý do").fill("Da kiem tra va phuc hoi ap luc nuoc");
   await task.getByRole("button", { name: "Hoàn thành", exact: true }).click();
-  await page.getByRole("button", { name: "Xác nhận", exact: true }).click();
+  const finishDialog = page.getByRole("dialog", { name: "Hoàn thành phiếu" });
+  await finishDialog.getByLabel("Kết quả").fill("Da kiem tra va phuc hoi ap luc nuoc");
+  await finishDialog.getByRole("button", { name: "Hoàn thành", exact: true }).click();
   await expect(task).toContainText("Da kiem tra va phuc hoi ap luc nuoc");
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 950 });
