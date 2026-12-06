@@ -154,6 +154,7 @@ test("admin creates, edits and disables catalog/member records and publishes kno
   await confirmAction(page, "Gửi hướng dẫn đổi mật khẩu?");
   await expect(page.getByText("Nếu tài khoản hợp lệ, hướng dẫn đặt lại mật khẩu sẽ được gửi đến email đã đăng ký.", { exact: true })).toBeVisible();
   await page.goto("/knowledge");
+  await page.getByRole("tab", { name: "Quản lý tài liệu" }).click();
   await page.getByRole("button", { name: "Thêm tài liệu" }).click();
   await dialog.getByLabel("Tên tài liệu").fill("Quy trình kiểm thử tài khoản");
   await dialog.getByLabel("Nội dung", { exact: true }).fill("Người thuê liên hệ lễ tân qua cổng dịch vụ khi không đăng nhập được tài khoản.");
