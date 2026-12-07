@@ -61,6 +61,7 @@ test("resident sees relevant controls and live unaccented knowledge matches", as
   await expect(page.getByLabel("Mức ưu tiên", { exact: true })).toHaveCount(0);
   await expect(page.getByLabel("Kênh tiếp nhận", { exact: true })).toHaveCount(0);
   await page.goto("/knowledge");
+  await page.getByRole("tab", { name: "Quản lý tài liệu" }).click();
   await page.getByLabel("Tìm trong danh mục").fill("MAT KHAU");
   await expect(page.locator(".article-list article").first()).toBeVisible();
   await expect(page.locator(".article-list article")).not.toHaveCount(0);

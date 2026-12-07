@@ -79,3 +79,14 @@ Không đặt các biến này thì hệ thống chỉ dùng bộ phân loại v
 | `LLM_DAILY_LIMIT_PER_ORG` | Mặc định 200 lượt phân tích mỗi tổ chức mỗi ngày | Không |
 
 Mô tả gửi đi được che email, số điện thoại và số giấy tờ; tên riêng và địa chỉ viết trong câu vẫn có thể lọt. Hai hạn mức trên tính chung cho phân tích tiếp nhận và soạn trả lời từ kho tri thức. Nháp trả lời nằm ở khung “Gợi ý xử lý” trên hồ sơ: bấm “Lấy gợi ý”, rồi “Chấp nhận” để đưa vào ô phản hồi và sửa trước khi gửi.
+
+## Công việc nền (SLA, email, dọn dẹp) khi không có người dùng
+
+Trên Vercel không có tiến trình chạy liên tục. Công việc nền được khởi chạy sau mỗi yêu cầu đã trả lời xong (`serverlessMaintenance.ts`): mỗi công việc có khóa thuê trong cơ sở dữ liệu nên chỉ chạy một lần mỗi chu kỳ trên mọi bản chạy, và mỗi bản chạy chờ ít nhất 60 giây giữa hai lần thử. Hệ quả: khi không có ai truy cập, hạn SLA, email chờ gửi và dọn dẹp không chạy, nên chu kỳ 15 phút không được bảo đảm.
+
+Để giữ chu kỳ ngay cả khi vắng người, đặt một lịch gọi định kỳ tới `GET /api/health`. Đường dẫn này không cần đăng nhập và không trả dữ liệu nghiệp vụ; chỉ cần có yêu cầu đến là công việc đến hạn được chạy.
+
+- Vercel Cron Jobs (cần xác nhận gói và cú pháp cho cấu hình `services` đang dùng): mỗi 5 hoặc 15 phút, đường dẫn `/api/health`. Gói Hobby chỉ cho phép lịch mỗi ngày một lần.
+- Hoặc một dịch vụ giám sát bên ngoài (ví dụ UptimeRobot) ping `/api/health` mỗi 5 phút.
+
+Sau khi bật lịch: kiểm tra trong nhật ký Vercel rằng có yêu cầu `/api/health` đều đặn khi ngoài giờ, tạo một hồ sơ có hạn gần và xác nhận cảnh báo SLA đến đúng lúc. Không đặt lịch ping bằng cách tạo hồ sơ hoặc gọi API có ghi dữ liệu.

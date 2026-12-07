@@ -12,6 +12,7 @@ import { z } from "zod";
 import { requireRoles, isAdmin } from "../middleware/auth.js";
 import { HttpError } from "../middleware/error.js";
 import { validateObjectId } from "../middleware/validateId.js";
+import { stageLap } from "../middleware/stageTimer.js";
 import {
   CASE_STATUSES,
   CaseRecord,
@@ -215,12 +216,14 @@ casesRouter.post("/ai/analyze-intake", requireAiVisible(hiddenShapes.analysis), 
 /* ── Create Case ── */
 
 casesRouter.post("/cases", (_req, _res, next) => withAiBudget(config.CASE_TRIAGE_MODE === "inline" ? 15000 : 5000, next), async (req, res) => {
+  const lap = stageLap(req);
   const input = intakeSchema.parse(req.body);
   if (req.auth!.role === "requester" && input.requesterId && input.requesterId !== req.auth!.id) throw new HttpError(403, "Không được tạo hồ sơ thay người khác.");
   if (req.auth!.role !== "requester" && input.channel !== "portal" && !input.requesterId) throw new HttpError(422, "Chọn người yêu cầu khi tiếp nhận hộ.");
   const requester = input.requesterId ? await User.findOne({ _id: input.requesterId,
     organizationId: req.auth!.organizationId, active: true, role: "requester" }).select("name").lean<{ _id: mongoose.Types.ObjectId; name: string }>() : null;
   if (input.requesterId && !requester) throw new HttpError(422, "Người yêu cầu không hợp lệ.");
+  lap("validate_requester");
   const requesterId = requester ? String(requester._id) : req.auth!.id;
   const requesterName = requester?.name || req.auth!.name;
   if (req.auth!.role === "requester") input.priority = "normal";
@@ -244,10 +247,12 @@ casesRouter.post("/cases", (_req, _res, next) => withAiBudget(config.CASE_TRIAGE
     return true;
   };
   if (await replay()) return;
+  lap("idempotency_check");
   if (req.auth!.role === "requester" && input.channel !== "portal") {
     throw new HttpError(422, "Người gửi yêu cầu chỉ được sử dụng kênh cổng trực tuyến.");
   }
   const classification = fallbackClassify(`${input.title || ""}. ${input.description}`);
+  lap("keyword_classify");
   const organization = await Organization.findById(req.auth!.organizationId).select("settings.holidayDates settings.serviceDomain")
     .lean<{ settings?: { serviceDomain?: string; holidayDates?: string[] } }>();
   if (organization?.settings?.serviceDomain === "rental") {
@@ -265,6 +270,7 @@ casesRouter.post("/cases", (_req, _res, next) => withAiBudget(config.CASE_TRIAGE
     }
   }
 
+  lap("organization_and_location");
   const service = (
     (input.serviceKey
       ? await ServiceDefinition.findOne({
@@ -279,6 +285,7 @@ casesRouter.post("/cases", (_req, _res, next) => withAiBudget(config.CASE_TRIAGE
       active: true
     }).lean())) as LeanService | null;
 
+  lap("service_lookup");
   if (!service) throw new HttpError(422, "Tổ chức chưa cấu hình dịch vụ phù hợp.");
   if (requester && req.auth!.role === "agent" && service.team !== req.auth!.team) throw new HttpError(403, "Chỉ được tiếp nhận hộ trong đơn vị phụ trách.");
   const allowedFields = new Set(service.requiredFields || []);
@@ -365,29 +372,35 @@ casesRouter.post("/cases", (_req, _res, next) => withAiBudget(config.CASE_TRIAGE
     }
   }
 
+  lap("insert_case");
   if (config.CASE_TRIAGE_MODE === "inline") {
     await processCaseTriage({ caseId: String(record._id), organizationId: req.auth!.organizationId });
     record = await CaseRecord.findOne({ _id: record._id, organizationId: req.auth!.organizationId }).lean();
+    lap("inline_triage");
   }
 
-  await logAudit({
-    ...auditFromReq(req),
-    action: "case.create",
-    resource: "CaseRecord",
-    resourceId: String(record._id),
-    changes: { title, serviceKey: service.key, priority: input.priority }
-  }, req);
+  // The audit write and the recipient lookup do not depend on each other, so they run together.
+  const [, triageRecipients] = await Promise.all([
+    logAudit({
+      ...auditFromReq(req),
+      action: "case.create",
+      resource: "CaseRecord",
+      resourceId: String(record._id),
+      changes: { title, serviceKey: service.key, priority: input.priority }
+    }, req),
+    User.find({
+      organizationId: req.auth!.organizationId,
+      active: true,
+      $or: [
+        { role: { $in: ["manager", "org_admin", "platform_admin"] } },
+        { role: "agent", team: service.team }
+      ]
+    })
+      .select("_id")
+      .lean()
+  ]);
+  lap("audit_and_recipients");
 
-  const triageRecipients = await User.find({
-    organizationId: req.auth!.organizationId,
-    active: true,
-    $or: [
-      { role: { $in: ["manager", "org_admin", "platform_admin"] } },
-      { role: "agent", team: service.team }
-    ]
-  })
-    .select("_id")
-    .lean();
   await notifyMany(
     triageRecipients.map((recipient) => String(recipient._id)),
     {
@@ -399,12 +412,14 @@ casesRouter.post("/cases", (_req, _res, next) => withAiBudget(config.CASE_TRIAGE
       actionUrl: `/cases/${record._id}`
     }
   );
+  lap("notify");
   const ruledUrgent = suggestPriority({ text: `${title}. ${input.description}`, category: classification.label, relatedOpenCases: similar.length }).priority === "urgent";
   if (input.priority === "urgent" || ruledUrgent) await pushUrgentCase({
     organizationId: req.auth!.organizationId, caseId: String(record._id), code: record.code, team: service.team,
     actorId: req.auth!.id, suggested: input.priority !== "urgent"
   });
 
+  lap("push_urgent");
   res.status(201).json({ case: presentCase(record, req.auth!), similar: isAiHidden(req.auth) ? [] : similar });
 });
 

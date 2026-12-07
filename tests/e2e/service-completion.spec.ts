@@ -18,6 +18,7 @@ test("organization selection, CSV preview and knowledge pagination remain usable
     await page.screenshot({ path: testInfo.outputPath(`csv-${width}.png`) });
   }
   await page.goto("/knowledge");
+  await page.getByRole("tab", { name: "Quản lý tài liệu" }).click();
   await expect(page.getByRole("navigation", { name: "Phân trang tài liệu" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath("knowledge-mobile.png") });
