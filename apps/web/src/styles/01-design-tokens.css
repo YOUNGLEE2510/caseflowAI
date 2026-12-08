@@ -5,6 +5,10 @@
  * Components must use these variables instead of literal colours.
  */
 :root {
+  /* App shell dimensions: one place for the sidebar and top bar sizes used by the layout rules. */
+  --topbar-h: 64px;
+  --sidebar-w: 240px;
+  --sidebar-w-collapsed: 72px;
   color-scheme: light;
 
   /* Brand scale (refined from #146b57) */

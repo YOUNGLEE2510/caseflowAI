@@ -466,8 +466,8 @@
 .service-workspace .account-popover { position: absolute; right: 0; top: calc(100% + 12px); z-index: 45; width: 210px; padding: 8px; display: grid; gap: 8px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); box-shadow: 0 6px 20px #102e2620; }
 
 @media (min-width: 1025px) {
-  .service-workspace.sidebar-collapsed .sidebar { width: 76px; padding-inline: 12px; }
-  .service-workspace.sidebar-collapsed .app-main { margin-left: 76px; }
+  .service-workspace.sidebar-collapsed .sidebar { width: var(--sidebar-w-collapsed); padding-inline: 12px; }
+  .service-workspace.sidebar-collapsed .app-main { margin-left: var(--sidebar-w-collapsed); }
   .service-workspace.sidebar-collapsed .brand-copy,
   .service-workspace.sidebar-collapsed .nav-item > span,
   .service-workspace.sidebar-collapsed .nav-section-label { display: none; }

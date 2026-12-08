@@ -36,7 +36,7 @@ a { text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .service-workspace { background: var(--canvas); }
 
 .sidebar {
-  width: 258px;
+  width: var(--sidebar-w);
   padding: 18px 14px;
   border-right: 0;
   color: var(--sidebar-ink);
@@ -51,7 +51,7 @@ a { text-decoration-thickness: 1px; text-underline-offset: 3px; }
   opacity: 1;
 }
 
-.app-main { margin-left: 258px; }
+.app-main { margin-left: var(--sidebar-w); }
 
 .brand { height: 56px; padding: 0 10px; }
 .brand-mark {
@@ -83,8 +83,8 @@ a { text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .logout-button { color: var(--sidebar-muted); }
 
 .topbar {
-  height: 76px;
-  padding: 0 32px;
+  height: var(--topbar-h);
+  padding: 0 24px;
   border-bottom: 1px solid var(--border);
   background: color-mix(in srgb, var(--surface) 94%, transparent);
   backdrop-filter: blur(14px);
@@ -245,7 +245,7 @@ a { text-decoration-thickness: 1px; text-underline-offset: 3px; }
 @media (max-width: 900px) {
   .sidebar { width: 274px; }
   .app-main { margin-left: 0; }
-  .topbar { height: 68px; padding: 0 18px; }
+  .topbar { height: var(--topbar-h); padding: 0 18px; }
   .topbar-title span, .global-search { display: none; }
   .content { padding: 24px 20px 96px; }
   .work-queue-shortcuts { grid-template-columns: 1fr; }

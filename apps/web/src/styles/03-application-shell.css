@@ -6,7 +6,7 @@
 }
 
 .sidebar {
-  width: 240px;
+  width: var(--sidebar-w);
   padding: 16px;
   border-right: 1px solid var(--border);
   color: var(--ink);
@@ -148,11 +148,11 @@
 
 .app-main {
   min-height: 100dvh;
-  margin-left: 240px;
+  margin-left: var(--sidebar-w);
 }
 
 .topbar {
-  height: 64px;
+  height: var(--topbar-h);
   padding: 0 24px;
   background: color-mix(in srgb, var(--surface) 98%, transparent);
 }

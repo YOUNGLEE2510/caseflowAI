@@ -6,7 +6,7 @@ import {
   EmptyState,
   ErrorState,
   formatRelative,
-  LoadingState,
+  SkeletonList,
   PageHeader,
   Pagination,
   PriorityBadge,
@@ -195,7 +195,7 @@ export function CasesPage() {
         </div>
       </section>
 
-      {loading ? <LoadingState label={text("Đang tải hàng đợi hồ sơ", "Loading case queue")} /> : null}
+      {loading ? <SkeletonList label={text("Đang tải hàng đợi hồ sơ", "Loading case queue")} /> : null}
       {error ? <ErrorState message={error} onRetry={reload} /> : null}
       {!loading && !error && data && viewMode === "board" ? (
         data.cases.length ? <CaseKanbanBoard cases={data.cases} counts={data.statusCounts} onChanged={reload} /> : (
