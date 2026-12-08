@@ -65,3 +65,6 @@
 .confidence-row { height: auto; min-height: 44px; padding-block: 8px; }
 .ai-preview [aria-busy] { margin-top: 4px; }
 .ai-proposal-note { margin: 0 0 12px; padding: 8px 10px; border-radius: 6px; background: var(--surface-soft); color: var(--muted); font-size: 12px; line-height: 1.45; }
+
+/* Filter selects: keep the clickable control at least 24px tall (WCAG 2.2 target size). */
+.compact-select select { min-height: 28px; }
