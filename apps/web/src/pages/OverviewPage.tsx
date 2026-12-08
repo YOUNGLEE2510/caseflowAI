@@ -130,7 +130,8 @@ export function OverviewPage() {
       delta: data.metrics.openTrend,
       detail: text("tại thời điểm truy vấn", "at time of query"),
       icon: Inbox,
-      trend: metricTrend(data.metrics.openTrend, true)
+      trend: metricTrend(data.metrics.openTrend, true),
+      to: "/cases?status=open"
     },
     {
       label: text("Nguy cơ trễ SLA", "At risk of SLA breach"),
@@ -147,7 +148,8 @@ export function OverviewPage() {
       delta: data.metrics.resolvedTrend,
       detail: text("trong 30 ngày", "in the last 30 days"),
       icon: CheckCircle2,
-      trend: metricTrend(data.metrics.resolvedTrend, false)
+      trend: metricTrend(data.metrics.resolvedTrend, false),
+      to: "/cases?status=resolved"
     },
     {
       label: text("Sự cố đang mở", "Active incidents"),

@@ -103,6 +103,10 @@ export function CasesPage() {
     queue !== "all" && queueLabels[queue] ? { key: "queue", label: text(queueLabels[queue].vi, queueLabels[queue].en) } : null
   ].filter((filter): filter is { key: string; label: string } => Boolean(filter));
 
+  const emptyAction = activeFilters.length
+    ? <button type="button" className="button button-secondary" onClick={clearFilters}>{text("Xóa bộ lọc", "Clear filters")}</button>
+    : <Link to="/cases/new" className="button button-primary">{text("Tạo yêu cầu", "New request")}</Link>;
+
   return (
     <div className="page-stack">
       <PageHeader
@@ -199,7 +203,7 @@ export function CasesPage() {
       {error ? <ErrorState message={error} onRetry={reload} /> : null}
       {!loading && !error && data && viewMode === "board" ? (
         data.cases.length ? <CaseKanbanBoard cases={data.cases} counts={data.statusCounts} onChanged={reload} /> : (
-          <EmptyState title={text("Không có hồ sơ phù hợp", "No matching cases")} detail={text("Thay đổi bộ lọc để xem hàng đợi khác.", "Adjust the filters to view another queue.")} />
+          <EmptyState title={text("Không có hồ sơ phù hợp", "No matching cases")} detail={text("Thay đổi bộ lọc để xem hàng đợi khác.", "Adjust the filters to view another queue.")} action={emptyAction} />
         )
       ) : null}
       {!loading && !error && data && viewMode === "board" ? <Pagination page={data.page} totalPages={data.totalPages} total={data.total} limit={data.limit} onPageChange={next => updateFilter("page", String(next))} /> : null}
@@ -241,7 +245,8 @@ export function CasesPage() {
                           <small>{categoryLabels[item.category]?.[locale] || item.category}</small>
                         </Link>
                       </td>
-                      {canUseBoard ? <td className="cell-requester">{item.requesterName}</td> : null}
+                      {canUseBoard ? <td className="cell-requester">{item.requesterName}
+                        <small className="cell-assignee">{item.assigneeName ? text(`Phụ trách: ${item.assigneeName}`, `Assigned: ${item.assigneeName}`) : text("Chưa phân công", "Unassigned")}</small></td> : null}
                       <td className="cell-status">
                         <StatusBadge status={item.status as CaseStatus} />
                       </td>
@@ -259,7 +264,7 @@ export function CasesPage() {
               </table>
             </div>
           ) : (
-            <EmptyState title={text("Không có hồ sơ phù hợp", "No matching cases")} detail={text("Thay đổi bộ lọc hoặc tạo một yêu cầu mới.", "Adjust the filters or create a new request.")} />
+            <EmptyState title={text("Không có hồ sơ phù hợp", "No matching cases")} detail={text("Thay đổi bộ lọc hoặc tạo một yêu cầu mới.", "Adjust the filters or create a new request.")} action={emptyAction} />
           )}
           <Pagination page={data.page} totalPages={data.totalPages} total={data.total} limit={data.limit} onPageChange={(next) => updateFilter("page", String(next))} />
         </section>

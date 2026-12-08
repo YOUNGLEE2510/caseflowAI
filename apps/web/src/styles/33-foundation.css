@@ -37,3 +37,6 @@
 
 /* The 240px sidebar: keep the brand subtitle on one line instead of wrapping under the logo. */
 .sidebar .brand-copy small { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Case queue: the assignee sits under the requester so no column is added to the fixed-width table. */
+.cases-table .cell-assignee { display: block; margin-top: 2px; color: var(--subtle); font-size: 12px; font-weight: 500; }
