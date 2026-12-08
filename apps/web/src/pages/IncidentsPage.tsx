@@ -1,6 +1,6 @@
 import { ArrowUpRight, Link2, Plus, Radio, Siren, UsersRound } from "lucide-react";
 import { Link } from "react-router-dom";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { EmptyState, ErrorState, formatRelative, LoadingState, PageHeader } from "../components/ui";
 import { Modal } from "../components/Modal";
 import { useApiData } from "../hooks/useApiData";
@@ -18,6 +18,22 @@ const incidentStatusLabels: Record<Incident["status"], { vi: string; en: string 
   resolved: { vi: "Đã giải quyết", en: "Resolved" }
 };
 
+const severityLabels: Record<Incident["severity"], { vi: string; en: string }> = {
+  critical: { vi: "Nghiêm trọng", en: "Critical" },
+  high: { vi: "Cao", en: "High" },
+  medium: { vi: "Trung bình", en: "Medium" },
+  low: { vi: "Thấp", en: "Low" }
+};
+const severityRank: Record<Incident["severity"], number> = { critical: 0, high: 1, medium: 2, low: 3 };
+
+/** Open incidents first, then by severity, then the most recently detected. */
+function sortIncidents(items: Incident[]) {
+  return [...items].sort((a, b) =>
+    Number(a.status === "resolved") - Number(b.status === "resolved")
+    || severityRank[a.severity] - severityRank[b.severity]
+    || new Date(b.detectedAt).getTime() - new Date(a.detectedAt).getTime());
+}
+
 export function IncidentsPage() {
   const [opened, setOpened] = useState<Incident | null>(null);
   const [creating, setCreating] = useState(false);
@@ -28,6 +44,8 @@ export function IncidentsPage() {
   const confirm = useConfirmation();
   const { locale, text } = useLocale();
   const { data, loading, error, reload } = useApiData<{ incidents: Incident[] }>("/incidents");
+  const incidents = useMemo(() => sortIncidents(data?.incidents ?? []), [data]);
+  const openCount = incidents.filter(item => item.status !== "resolved").length;
 
   return (
     <div className="page-stack">
@@ -39,9 +57,11 @@ export function IncidentsPage() {
       {loading ? <LoadingState label={text("Đang phân tích tín hiệu sự cố", "Analyzing incident signals")} /> : null}
       {error ? <ErrorState message={error} onRetry={reload} /> : null}
       {!loading && !error && data ? (
-        data.incidents.length ? (
+        incidents.length ? (
+          <>
+          <p className="incident-summary" role="status">{text(`${openCount} sự cố đang mở trên ${incidents.length} sự cố`, `${openCount} open of ${incidents.length} incidents`)}</p>
           <div className="incident-grid">
-            {data.incidents.map((incident) => (
+            {incidents.map((incident) => (
               <article className="incident-card" key={incident._id}>
                 <header>
                   <span className={`incident-icon severity-${incident.severity}`}>
@@ -49,6 +69,7 @@ export function IncidentsPage() {
                   </span>
                   <div>
                     <span className="case-code">{incident.propertyCode || incident.code}</span>
+                    <span className={`incident-severity-label severity-text-${incident.severity}`}>{text("Mức", "Severity")}: {severityLabels[incident.severity][locale]}</span>
                     <h2>{incident.title}</h2>
                   </div>
                   <span className={`incident-status incident-status-${incident.status}`}>
@@ -79,7 +100,7 @@ export function IncidentsPage() {
                   ))}
                 </div>
                 <footer>
-                  <span>{incident.team} · {text("phát hiện", "detected")} {formatRelative(incident.detectedAt)}</span>
+                  <span>{incident.team}{incident.ownerName ? ` · ${text("Phụ trách", "Owner")}: ${incident.ownerName}` : ""} · {text("phát hiện", "detected")} {formatRelative(incident.detectedAt)}</span>
                   {incident.caseIds.length || incident.propertyCode ? (
                     <button type="button" onClick={() => setOpened(incident)} className="text-link">
                       {canManage && incident.propertyCode && incident.status !== "resolved" ? text("Điều phối", "Coordinate") : text("Chi tiết", "Details")}
@@ -90,6 +111,7 @@ export function IncidentsPage() {
               </article>
             ))}
           </div>
+          </>
         ) : (
           <EmptyState title={text("Không có sự cố đang theo dõi", "No active incidents")} detail={text("Chưa có sự cố được ghi nhận.", "No incidents have been recorded.")} />
         )

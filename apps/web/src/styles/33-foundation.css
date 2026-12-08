@@ -40,3 +40,16 @@
 
 /* Case queue: the assignee sits under the requester so no column is added to the fixed-width table. */
 .cases-table .cell-assignee { display: block; margin-top: 2px; color: var(--subtle); font-size: 12px; font-weight: 500; }
+
+/* Incident centre: severity as text next to the colour, and a one-line count above the grid. */
+.incident-summary { margin: 0; color: var(--muted); font-size: 13px; }
+.incident-severity-label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); }
+.severity-text-critical { color: var(--danger-text, var(--danger)); }
+.severity-text-high { color: var(--warning); }
+
+/* System operations: what needs attention comes before the infrastructure details. */
+.system-health { display: grid; gap: 6px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.system-health ul { margin: 0; padding-left: 18px; display: grid; gap: 2px; font-size: 14px; }
+.system-health-ok { color: var(--success); background: var(--success-bg); border-color: var(--success-border); }
+.system-health-warning { color: var(--warning); background: var(--warning-bg); border-color: var(--warning-border); }
+.system-health-danger { color: var(--danger-text, var(--danger)); background: var(--danger-bg); border-color: var(--danger-border); }
