@@ -6,7 +6,7 @@ body,
 button,
 input,
 select,
-textarea { font-family: "Be Vietnam Pro", Arial, sans-serif; }
+textarea { font-family: "Nunito", Arial, sans-serif; }
 
 h1,
 h2,
@@ -20,7 +20,7 @@ h6,
 .requester-welcome h1,
 .panel-heading h2,
 .knowledge-search-heading h2 {
-  font-family: "Be Vietnam Pro", Arial, sans-serif;
+  font-family: "Nunito", Arial, sans-serif;
   letter-spacing: 0;
 }
 

@@ -143,7 +143,7 @@ export function SystemPage() {
 
       {status.data && !status.loading ? (
         <>
-          <section className={`system-health ${healthIssues.some(item => item.tone === "danger") ? "system-health-danger" : healthIssues.length ? "system-health-warning" : "system-health-ok"}`} role={healthIssues.length ? "alert" : "status"} aria-label={text("Tóm tắt tình trạng", "Health summary")}>
+          <section className={`system-health ${healthIssues.some(item => item.tone === "danger") ? "system-health-danger" : healthIssues.length ? "system-health-warning" : "system-health-ok"}`} role="status" aria-label={text("Tóm tắt tình trạng", "Health summary")}>
             <strong>{healthIssues.length ? text(`${healthIssues.length} mục cần chú ý`, `${healthIssues.length} item(s) need attention`) : text("Các thành phần đang hoạt động bình thường", "All checked components are working")}</strong>
             {healthIssues.length ? <ul>{healthIssues.map(item => <li key={item.text}>{item.text}</li>)}</ul> : null}
           </section>

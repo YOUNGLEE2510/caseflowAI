@@ -68,3 +68,20 @@
 
 /* Filter selects: keep the clickable control at least 24px tall (WCAG 2.2 target size). */
 .compact-select select { min-height: 28px; }
+
+/*
+ * Softer, heavier type. Nunito has rounded terminals and a lighter colour than the geometric face it replaces,
+ * so the base weight rises to 500 and the weights that carry hierarchy step up one notch.
+ */
+:root, body { font-weight: 500; }
+button, input, select, textarea { font-family: inherit; font-weight: inherit; }
+h1, h2, h3, h4 { font-weight: 800; }
+.button, .nav-item, th, .status-tabs button, .segmented-tabs button { font-weight: 700; }
+strong, b { font-weight: 800; }
+
+/* Sidebar and bottom navigation: every word starts with a capital letter. */
+.sidebar .nav-item, .sidebar .nav-item span, .mobile-bottom-nav a, .mobile-bottom-nav button { text-transform: capitalize; }
+
+/* Small labels that act as signposts read better in capitals with a little tracking. */
+.sidebar .nav-section-label, .eyebrow, .data-table th { text-transform: uppercase; letter-spacing: 0.04em; }
+.data-table th { font-size: 12px; }

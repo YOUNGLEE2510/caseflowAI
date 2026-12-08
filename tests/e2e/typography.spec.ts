@@ -57,7 +57,8 @@ for (const role of roles) {
         }
         for (const heading of measurements.headings) {
           expect(heading.size).toBe("24px");
-          expect(heading.weight).toBeLessThanOrEqual(600);
+          expect(heading.weight).toBeGreaterThanOrEqual(600);
+          expect(heading.weight).toBeLessThanOrEqual(800);
         }
         await page.screenshot({ path: `artifacts/typography/${role.name}-${route.replaceAll("/", "-")}-${width}.png`, fullPage: true });
       }
