@@ -78,6 +78,7 @@ import { RelatedIncidentPanel } from "../components/RelatedIncidentPanel";
 import { IntakeVerificationPanel } from "../components/IntakeVerificationPanel";
 import { AiHiddenNotice } from "../components/AiHiddenNotice";
 import { IntakeAssistantPanel } from "../components/IntakeAssistantPanel";
+import { AiConfidence } from "../components/AiConfidence";
 
 export function CaseDetailPage() {
   const { id } = useParams();
@@ -701,8 +702,7 @@ export function CaseDetailPage() {
               )}
             </div>
             <div className="confidence-row">
-              <span>{text("Độ tin cậy phân loại", "Classification confidence")}</span>
-              <strong>{Math.round(record.ai.confidence * 100)}%</strong>
+              <AiConfidence score={record.ai.confidence} label={text("Độ chắc chắn phân loại", "Classification confidence")} />
             </div>
             {record.ai.suggestedPriority ? (
               <div className="priority-suggestion" aria-label={text("Gợi ý mức ưu tiên", "Suggested priority")}>

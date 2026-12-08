@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowRight, FileText, Sparkles } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../api";
-import { ErrorState, FileUploadArea, PageHeader } from "../components/ui";
+import { ErrorState, FileUploadArea, PageHeader, SkeletonList } from "../components/ui";
 import { useApiData } from "../hooks/useApiData";
 import { useLocale } from "../i18n";
 import type { ServiceDefinition } from "../types";
@@ -333,7 +333,11 @@ export function NewCasePage() {
         <div className="page-stack" style={{ minWidth: 0 }}>
         {aiHidden ? <AiHiddenNotice /> : user?.role === "requester"
           ? <RecommendationPanel autoSuggest description={description} serviceKey={serviceKey} customFields={customFields} /> : null}
-        {analysis && !aiHidden ? <IntakeAnalysisPanel analysis={analysis} title={title} serviceKey={serviceKey} propertyCode={propertyCode} unitCode={unitCode}
+        {analyzing && !aiHidden ? <aside className="panel ai-preview" aria-live="polite">
+          <div className="panel-heading"><div><span className="eyebrow">{text("Gợi ý tiếp nhận", "Intake guidance")}</span><h2>{text("Đang phân tích", "Analyzing")}</h2></div></div>
+          <SkeletonList rows={3} label={text("Đang phân tích yêu cầu của bạn", "Analyzing your request")} />
+        </aside> : null}
+        {analysis && !analyzing && !aiHidden ? <IntakeAnalysisPanel analysis={analysis} title={title} serviceKey={serviceKey} propertyCode={propertyCode} unitCode={unitCode}
           priority={priority} units={catalog?.units || []} canSetPriority={user?.role !== "requester"} onChangeService={changeService}
           onUseTitle={proposed => { keptTitle.current = proposed; setTitle(proposed); }}
           onUseLocation={(property, unit) => { setPropertyCode(property); setUnitCode(unit); setAssetCode(""); }}
