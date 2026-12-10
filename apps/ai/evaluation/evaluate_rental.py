@@ -2,8 +2,8 @@
 import json
 from pathlib import Path
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
-from .config import DOMAIN_PROFILE
-from .models.classifier import classifier, MODEL_METADATA
+from apps.ai.config import DOMAIN_PROFILE
+from apps.ai.models.classifier import classifier, MODEL_METADATA
 
 CASES = [
     ("water", "Vòi trong nhà tắm chảy yếu, bồn rửa cũng thiếu nước"),

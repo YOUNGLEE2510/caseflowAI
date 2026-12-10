@@ -1,6 +1,6 @@
 # Phạm vi sản phẩm
 
-Phạm vi ứng dụng hiện tại tập trung vào tiếp nhận phản ánh và điều phối sự cố cho đơn vị vận hành chuỗi căn hộ cho thuê (cơ sở, căn, thiết bị, sự cố chung, phiếu sửa chữa). Hệ thống không làm quản lý hợp đồng thuê, thu tiền hay HRM đầy đủ. Kiến trúc được mô tả tại [ARCHITECTURE.md](ARCHITECTURE.md); trạng thái AI/dữ liệu tại [AI_AND_DATA.md](AI_AND_DATA.md).
+Phạm vi ứng dụng hiện tại tập trung vào tiếp nhận phản ánh và điều phối sự cố cho đơn vị vận hành chuỗi căn hộ cho thuê (cơ sở, căn, thiết bị, sự cố chung, phiếu sửa chữa). Hệ thống không làm quản lý hợp đồng thuê, thu tiền hay HRM đầy đủ. Kiến trúc được mô tả tại [ARCHITECTURE.md](ARCHITECTURE.md); trạng thái AI/dữ liệu tại [AI_AND_DATA.md](../research/AI_AND_DATA.md).
 
 ## So sánh với quy trình tiếp nhận thủ công
 

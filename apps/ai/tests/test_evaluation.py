@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from apps.ai.evaluate import DEFAULT_DATASET, evaluate, load_evaluation_rows
+from apps.ai.evaluation.evaluate import DEFAULT_DATASET, evaluate, load_evaluation_rows
 
 
 def test_sample_evaluation_compares_two_reproducible_baselines():

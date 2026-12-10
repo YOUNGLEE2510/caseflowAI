@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import sys
 import csv
 import json
 from collections import Counter
@@ -22,14 +23,14 @@ from sklearn.metrics import (
 from sklearn.pipeline import Pipeline
 from sklearn.svm import LinearSVC
 
-try:
-    from .config import TRAINING_EXAMPLES
-except ImportError:
-    from config import TRAINING_EXAMPLES
+# Run as a script or as a module: either way the repository root must be importable.
+if str(Path(__file__).resolve().parents[3]) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from apps.ai.config import TRAINING_EXAMPLES
 
 
-ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_DATASET = Path(__file__).with_name("tests") / "fixtures" / "evaluation_sample.csv"
+ROOT = Path(__file__).resolve().parents[3]
+DEFAULT_DATASET = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "evaluation_sample.csv"
 DEFAULT_OUTPUT = ROOT / "artifacts" / "ai-evaluation"
 
 

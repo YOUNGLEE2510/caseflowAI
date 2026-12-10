@@ -8,7 +8,7 @@ Ngày 07/12/2026, chủ dự án yêu cầu áp dụng thêm 68 câu dev đã g�
 
 Kết quả 0,8813 Macro-F1 của bản 368 câu là thí nghiệm sau khi đã xem tập test, không thay thế kết quả đánh giá ban đầu của baseline. Việc nạp dev không thay đổi nhãn chốt, không biến thử nghiệm này thành đánh giá mù mới.
 
-Kiểm tra nhanh bằng `DOMAIN_PROFILE=rental python -m apps.ai.evaluate_rental` (PowerShell: đặt `$env:DOMAIN_PROFILE="rental"` trước). Báo cáo tại `artifacts/ai-evaluation/rental.json` có confusion matrix, precision/recall/F1 và dự đoán sai trên 12 câu kiểm tra mô phỏng riêng. Bộ này chỉ kiểm tra pipeline, không phải benchmark độc lập.
+Kiểm tra nhanh bằng `DOMAIN_PROFILE=rental python -m apps.ai.evaluation.evaluate_rental` (PowerShell: đặt `$env:DOMAIN_PROFILE="rental"` trước). Báo cáo tại `artifacts/ai-evaluation/rental.json` có confusion matrix, precision/recall/F1 và dự đoán sai trên 12 câu kiểm tra mô phỏng riêng. Bộ này chỉ kiểm tra pipeline, không phải benchmark độc lập.
 
 Các ghi chú tạm hoãn bên dưới áp dụng cho dữ liệu nghiệp vụ thật, không cấm huấn luyện profile căn hộ mẫu theo yêu cầu. Không thu thập tệp riêng tư hay tự sinh thêm dữ liệu qua API.
 
@@ -27,7 +27,7 @@ Model phân loại kèm theo chỉ là baseline mẫu 300 mẫu/6 nhãn (macro-F
 - Gợi ý mức ưu tiên là bộ luật giải thích được trong API (`prioritySuggestion.ts`), không phải mô hình học máy.
 - Dự báo nguy cơ trễ SLA là mô hình thử nghiệm học trên nhãn tổng hợp; không dùng trong kết quả báo cáo.
 - Gợi ý phản ánh căn hộ dùng `hashing-char-context-v1`: HashingVectorizer char_wb không fit IDF trên batch; lọc cơ sở và 48 giờ, kết hợp văn bản với tín hiệu cùng thiết bị/căn. Ngưỡng 0.5 là khởi tạo, chưa được hiệu chỉnh. Mô tả giống nhau không xác minh nguyên nhân chung; chỉ quản lý được liên kết.
-- `python -m apps.ai.evaluate_related` chạy 7 kịch bản mô phỏng và xuất false links/missed cases cùng precision/recall/F1. Có hard negative và ca diễn đạt khác bị bỏ sót; không báo điểm này là độ chính xác vận hành thực tế.
+- `python -m apps.ai.evaluation.evaluate_related` chạy 7 kịch bản mô phỏng và xuất false links/missed cases cùng precision/recall/F1. Có hard negative và ca diễn đạt khác bị bỏ sót; không báo điểm này là độ chính xác vận hành thực tế.
 - Gợi ý mức ưu tiên (`apps/api/src/services/prioritySuggestion.ts`) là lớp luật giải thích được, đặt trên kết quả ML: tín hiệu nguy hiểm (cháy, khói, gas, kẹt thang máy, ngập), mất dịch vụ thiết yếu, phạm vi nhiều căn, rò rỉ, an ninh; cộng thêm số phản ánh tương tự đang mở (≥ 2 → nâng một mức, có thể là sự cố chung). Mỗi gợi ý kèm lý do; chỉ nhân viên áp dụng, mọi thay đổi ghi vào lịch sử hồ sơ (có đánh dấu "theo gợi ý AI"). Đây không phải mô hình học máy và chưa được đo trên dữ liệu vận hành thật; khi có nhãn từ quyết định của nhân viên có thể huấn luyện và so sánh với baseline luật này.
 - Khi model lỗi, API dùng fallback từ khóa có cờ provider và luôn cần duyệt. Confidence fallback không phải xác suất đã hiệu chỉnh.
 - RAG chỉ dùng tài liệu đã công bố, đang hiệu lực, đúng tổ chức; có trích dẫn và phiên bản. Không có nguồn thì từ chối suy diễn.
@@ -49,9 +49,9 @@ Export phục vụ nghiên cứu và payload LLM dùng chung bước che định
 5. Có hướng dẫn gán nhãn, kiểm tra độc lập một phần và phân xử bất đồng.
 6. So sánh baseline và phân tích lỗi trên test đóng băng; chỉ duyệt candidate tốt mới kích hoạt.
 
-CLI `python -m apps.ai.retrain` yêu cầu xác nhận `--approved-data` trước khi xử lý đầu vào. Cờ này là xác nhận vận hành, không tự chứng minh dữ liệu đã đủ điều kiện. Không cấu hình lịch retrain mặc định. Registry/checksum được giữ để tái lập và rollback, không xây thêm hạ tầng MLOps.
+CLI `python -m apps.ai.training.retrain` yêu cầu xác nhận `--approved-data` trước khi xử lý đầu vào. Cờ này là xác nhận vận hành, không tự chứng minh dữ liệu đã đủ điều kiện. Không cấu hình lịch retrain mặc định. Registry/checksum được giữ để tái lập và rollback, không xây thêm hạ tầng MLOps.
 
-Không kèm crawler hoặc OCR trong sản phẩm. Khi có nguồn mới được duyệt, nhập qua pipeline dữ liệu có kiểm soát (ẩn email, số điện thoại, số CCCD/CMND). Quy trình thực nghiệm tương lai: [EXPERIMENT_PROTOCOL.md](EXPERIMENT_PROTOCOL.md); danh mục xuất xứ: [SOURCES.md](../apps/ai/data/SOURCES.md).
+Không kèm crawler hoặc OCR trong sản phẩm. Khi có nguồn mới được duyệt, nhập qua pipeline dữ liệu có kiểm soát (ẩn email, số điện thoại, số CCCD/CMND). Quy trình thực nghiệm tương lai: [EXPERIMENT_PROTOCOL.md](EXPERIMENT_PROTOCOL.md); danh mục xuất xứ: [SOURCES.md](../../apps/ai/data/SOURCES.md).
 
 ## Đánh giá
 

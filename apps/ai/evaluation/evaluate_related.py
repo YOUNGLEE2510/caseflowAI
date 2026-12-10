@@ -2,9 +2,9 @@
 import json
 from hashlib import sha256
 from pathlib import Path
-from .related import RelatedRequest, rank_related
+from apps.ai.related import RelatedRequest, rank_related
 
-FIXTURE = Path(__file__).parent / "tests" / "fixtures" / "rental_related_scenarios.json"
+FIXTURE = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "rental_related_scenarios.json"
 
 def evaluate(path=FIXTURE, threshold=0.5):
     scenarios = json.loads(path.read_text(encoding="utf-8"))

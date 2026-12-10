@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from apps.ai.evaluate_retrieval import evaluate
+from apps.ai.evaluation.evaluate_retrieval import evaluate
 
 
 def test_retrieval_evaluation_reports_hits_and_refusal(tmp_path):

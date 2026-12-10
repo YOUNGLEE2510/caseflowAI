@@ -1,4 +1,4 @@
-from apps.ai.evaluate_related import evaluate
+from apps.ai.evaluation.evaluate_related import evaluate
 from apps.ai.related import RelatedRequest, rank_related
 
 def test_stable_scores_and_context_boundaries():

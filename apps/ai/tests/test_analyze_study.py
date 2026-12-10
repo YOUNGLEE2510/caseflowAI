@@ -1,6 +1,6 @@
 import pytest
 
-from apps.ai.analyze_study import analyse_agreement, analyse_sus, analyse_timing
+from apps.ai.evaluation.analyze_study import analyse_agreement, analyse_sus, analyse_timing
 
 
 def test_timing_summarises_conditions_and_runs_paired_test(tmp_path):

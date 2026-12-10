@@ -1,7 +1,7 @@
 import csv
 import json
 import pytest
-from apps.ai.retrain import retrain
+from apps.ai.training.retrain import retrain
 from apps.ai.config import CATEGORY_NAMES
 
 

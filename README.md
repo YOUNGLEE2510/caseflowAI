@@ -2,11 +2,11 @@
 
 Nền tảng quản lý yêu cầu dịch vụ và hồ sơ tác nghiệp có AI hỗ trợ. Hướng ứng dụng hiện tại là tiếp nhận phản ánh và điều phối sửa chữa cho chuỗi căn hộ cho thuê: quản lý cơ sở/căn/thiết bị, quyền gửi theo căn, liên kết phản ánh vào sự cố chung, giao kỹ thuật và lịch hẹn. Sản phẩm chỉ còn một miền nghiệp vụ là căn hộ cho thuê; chế độ trường học đã được gỡ khỏi mã, dữ liệu và test.
 
-Bộ phân loại dùng TF-IDF lai (từ + ký tự) + Logistic Regression huấn luyện từ 300 câu mô phỏng (60 câu nhóm tự viết và 240 câu do AI hỗ trợ soạn), không phải dữ liệu khách thuê thật. Trên 120 tin nhắn do 12 người viết (nhãn do hai người gán), mô hình này đạt accuracy 0,81 và macro-F1 0,82, hơn luật từ khóa (0,60). Kết quả đầy đủ, hạn chế và phần cần người thật thực hiện nằm trong [EXPERIMENT_PROTOCOL.md](docs/EXPERIMENT_PROTOCOL.md). Gợi ý liên quan kết hợp vị trí, cửa sổ thời gian và độ tương đồng; quản lý quyết định liên kết. Chưa chứng minh hiệu quả trên dữ liệu vận hành thực tế.
+Bộ phân loại dùng TF-IDF lai (từ + ký tự) + Logistic Regression huấn luyện từ 300 câu mô phỏng (60 câu nhóm tự viết và 240 câu do AI hỗ trợ soạn), không phải dữ liệu khách thuê thật. Trên 120 tin nhắn do 12 người viết (nhãn do hai người gán), mô hình này đạt accuracy 0,81 và macro-F1 0,82, hơn luật từ khóa (0,60). Kết quả đầy đủ, hạn chế và phần cần người thật thực hiện nằm trong [EXPERIMENT_PROTOCOL.md](docs/research/EXPERIMENT_PROTOCOL.md). Gợi ý liên quan kết hợp vị trí, cửa sổ thời gian và độ tương đồng; quản lý quyết định liên kết. Chưa chứng minh hiệu quả trên dữ liệu vận hành thực tế.
 
 ## Giá trị chính
 
-Hệ thống dùng refresh token HttpOnly, MongoDB Atlas cho metadata và Cloudinary cho PDF/ảnh riêng tư. Bộ phân loại đã được đánh giá trên 120 tin nhắn do người viết (nhãn do hai người gán, kappa 0,82 về nhóm và 0,62 về ưu tiên): mô hình cục bộ học 300 câu soạn sẵn đạt macro-F1 0,82 (recall thấp nhất 0,64), mô hình ngôn ngữ đứng một mình đạt 0,97, và nhánh kết hợp đang dùng bắt được 21/21 ca khẩn cấp (luật một mình: 18/21). Kết quả và giới hạn tổng quát hóa được trình bày trong [hồ sơ thực nghiệm](docs/EXPERIMENT_PROTOCOL.md).
+Hệ thống dùng refresh token HttpOnly, MongoDB Atlas cho metadata và Cloudinary cho PDF/ảnh riêng tư. Bộ phân loại đã được đánh giá trên 120 tin nhắn do người viết (nhãn do hai người gán, kappa 0,82 về nhóm và 0,62 về ưu tiên): mô hình cục bộ học 300 câu soạn sẵn đạt macro-F1 0,82 (recall thấp nhất 0,64), mô hình ngôn ngữ đứng một mình đạt 0,97, và nhánh kết hợp đang dùng bắt được 21/21 ca khẩn cấp (luật một mình: 18/21). Kết quả và giới hạn tổng quát hóa được trình bày trong [hồ sơ thực nghiệm](docs/research/EXPERIMENT_PROTOCOL.md).
 
 - Một hồ sơ xuyên suốt từ tiếp nhận, phân loại, giao việc, phản hồi đến đóng yêu cầu.
 - Cổng làm việc theo vai trò: người yêu cầu, nhân viên, quản lý và quản trị tổ chức.
@@ -18,23 +18,30 @@ Hệ thống dùng refresh token HttpOnly, MongoDB Atlas cho metadata và Cloudi
 
 ```text
 apps/
-  web/    React + TypeScript + Vite
-  api/    Express + TypeScript + MongoDB
-  ai/     FastAPI + scikit-learn
-docs/
-  ARCHITECTURE.md
-  AI_AND_DATA.md
-  DIAGRAMS.md
-  VERCEL_DEPLOYMENT.md
-  archive/            phương án triển khai không dùng (Docker, Oracle, Railway)
-  EXPERIMENT_PROTOCOL.md
-  OAUTH_SETUP.md
-  QUICKSTART.md
+  web/                React + TypeScript + Vite
+    src/styles/       CSS theo thành phần: tokens, foundation, controls, … auth
+  api/                Express + TypeScript + MongoDB
+  ai/                 FastAPI + scikit-learn
+    routers/, models/ dịch vụ phân loại, gợi ý, tri thức
+    evaluation/       script đánh giá mô hình và phân tích nghiên cứu
+    training/         chuẩn bị dữ liệu và huấn luyện lại
+docs/                 mục lục: docs/README.md
+  guides/             cài đặt, triển khai, OAuth, thông báo đẩy
+  architecture/       kiến trúc, sơ đồ, hệ sinh thái
+  research/           AI và dữ liệu, giao thức thực nghiệm, khảo sát nghiệp vụ
+  study/              mẫu biểu thu thập dữ liệu (dữ liệu thật ở study/private, không đưa lên Git)
+  plans/, archive/    thiết kế đã duyệt, phương án không dùng
+docker/               Dockerfile, nginx và script vận hành container
+tests/
+  e2e/                Playwright (chạy bằng npm run test:e2e)
+  audit/              bộ kiểm tra sản phẩm và Docker
+  smoke/              kiểm tra nhanh trên môi trường đã triển khai
+compose*.yml          Docker Compose (local, HTTPS, Oracle)
 ```
 
 ## Chạy dự án
 
-Phương án triển khai chính: Vercel + MongoDB Atlas + Cloudinary, xem [docs/VERCEL_DEPLOYMENT.md](docs/VERCEL_DEPLOYMENT.md). Cấu hình Docker và các phương án khác được lưu ở [docs/archive](docs/archive/). CI tự chạy build và kiểm thử API, web, AI khi push hoặc tạo pull request.
+Phương án triển khai chính: Vercel + MongoDB Atlas + Cloudinary, xem [docs/guides/VERCEL_DEPLOYMENT.md](docs/guides/VERCEL_DEPLOYMENT.md). Cấu hình Docker và các phương án khác được lưu ở [docs/archive](docs/archive/). CI tự chạy build và kiểm thử API, web, AI khi push hoặc tạo pull request.
 
 Yêu cầu Node.js 20+, npm và Python 3.11+.
 
@@ -84,7 +91,7 @@ Khi chưa có `SMTP_PASS`, email service chủ động chạy log-only và khôn
 
 Mã đơn vị căn hộ: `caseflow-rental`. Tổ chức `caseflow-rental-isolation` dùng kiểm tra cách ly, không phải khách hàng thật.
 
-Mật khẩu ngẫu nhiên được giữ trong tệp `caseflow-rental-credentials.json` trong thư mục tạm của hệ điều hành (đổi bằng biến `RENTAL_CREDENTIALS_FILE`), không được commit hay công khai. Xem [luồng căn hộ](docs/QUICKSTART.md#5-thử-luồng-sự-cố-chung-cho-căn-hộ). Không dùng tài khoản mẫu khi pilot.
+Mật khẩu ngẫu nhiên được giữ trong tệp `caseflow-rental-credentials.json` trong thư mục tạm của hệ điều hành (đổi bằng biến `RENTAL_CREDENTIALS_FILE`), không được commit hay công khai. Xem [luồng căn hộ](docs/guides/QUICKSTART.md#5-thử-luồng-sự-cố-chung-cho-căn-hộ). Không dùng tài khoản mẫu khi pilot.
 
 Nhân sự chia theo 7 bộ phận; email dạng `ho.ten@canho.local` (đuôi `.local` không nhận thư thật), chức vụ và bộ phận nằm trong hồ sơ nhân sự. Danh sách đầy đủ ở `apps/api/src/sampleData/rentalOrg.ts`.
 
@@ -102,7 +109,7 @@ Nhân sự chia theo 7 bộ phận; email dạng `ho.ten@canho.local` (đuôi `.
 
 Trang **Căn hộ** theo dõi mỗi căn trên hai trục: tình trạng thuê (Trống / Đã đặt cọc / Đang cho thuê / Sắp trả căn) và tình trạng sẵn sàng (Chờ dọn / Đã dọn / Đang tu sửa / Sẵn sàng). Căn **cho thuê được** khi trống, sẵn sàng và không còn người thuê. Nhân viên chỉ cập nhật dọn dẹp/sửa chữa; quản lý đổi tình trạng thuê và làm thủ tục trả căn (gỡ người thuê, chuyển sang chờ dọn). Mỗi thay đổi có ghi chú và lịch sử.
 
-Để có dữ liệu vận hành đủ lớn khi trình bày (3 cơ sở, 120 căn, khoảng 900 phản ánh trong 6 tháng), chạy `npm run rental:dataset` sau bước setup căn hộ; xem [dữ liệu mô phỏng](docs/QUICKSTART.md#dữ-liệu-vận-hành-mô-phỏng-quy-mô-vừa). Toàn bộ là dữ liệu giả lập, không dùng để đánh giá AI.
+Để có dữ liệu vận hành đủ lớn khi trình bày (3 cơ sở, 120 căn, khoảng 900 phản ánh trong 6 tháng), chạy `npm run rental:dataset` sau bước setup căn hộ; xem [dữ liệu mô phỏng](docs/guides/QUICKSTART.md#dữ-liệu-vận-hành-mô-phỏng-quy-mô-vừa). Toàn bộ là dữ liệu giả lập, không dùng để đánh giá AI.
 
 `npm run seed` chỉ dùng cho database local/E2E: tạo tổ chức `caseflow-rental-local` với cùng cơ cấu nhân sự, mật khẩu thử nghiệm `Canho123!`, và từ chối chạy trên Atlas hoặc chế độ pilot.
 
@@ -124,11 +131,11 @@ Tài liệu OpenAPI của dịch vụ AI: `http://127.0.0.1:8001/docs`.
 
 `npm run test:audit:docker` kiểm tra riêng các kết nối của stack Docker đang chạy, không ghi dữ liệu nghiệp vụ hoặc gọi dịch vụ AI trả phí.
 
-Đánh giá SLA trên CSV đã gán nhãn: `python -m apps.ai.evaluate_sla --dataset path/to/sla.csv`. Các cột bắt buộc: `elapsedHours,dueHours,transfers,workload,remainingSteps,priority,breached`. Công cụ không tự tạo dữ liệu để báo cáo kết quả thực tế.
+Đánh giá SLA trên CSV đã gán nhãn: `python -m apps.ai.evaluation.evaluate_sla --dataset path/to/sla.csv`. Các cột bắt buộc: `elapsedHours,dueHours,transfers,workload,remainingSteps,priority,breached`. Công cụ không tự tạo dữ liệu để báo cáo kết quả thực tế.
 
-Chuẩn bị dữ liệu phân loại đã được phép sử dụng: `python -m apps.ai.prepare_caseflow_dataset --input path/to/reviewed.csv --output artifacts/caseflow-dataset`. CSV đầu vào cần `text,label`; có thể thêm `group_id,created_at`. Pipeline ẩn email, số điện thoại, mã sinh viên phổ biến, loại bản ghi trùng và chia tập không làm rò rỉ cùng nhóm hồ sơ.
+Chuẩn bị dữ liệu phân loại đã được phép sử dụng: `python -m apps.ai.training.prepare_caseflow_dataset --input path/to/reviewed.csv --output artifacts/caseflow-dataset`. CSV đầu vào cần `text,label`; có thể thêm `group_id,created_at`. Pipeline ẩn email, số điện thoại, mã sinh viên phổ biến, loại bản ghi trùng và chia tập không làm rò rỉ cùng nhóm hồ sơ.
 
-Đánh giá truy xuất RAG: `npm run evaluate:retrieval` chạy bộ 28 quy trình và 64 câu hỏi căn hộ, ghi kết quả tại `artifacts/ai-evaluation/rental_retrieval_report.json`. `npm run evaluate:priority` đánh giá gợi ý mức ưu tiên trên 60 tình huống. Với dữ liệu pilot, dùng `python -m apps.ai.evaluate_retrieval --articles path/to/knowledge.json --questions path/to/questions.csv --output artifacts/retrieval-evaluation.json`. Bộ câu hỏi dùng cột `id,query,expected_ids,answerable`; `expected_ids` là các mã tài liệu, phân cách bằng dấu `;`. Fixture mẫu chỉ kiểm tra pipeline, không phải chỉ số chất lượng thực tế.
+Đánh giá truy xuất RAG: `npm run evaluate:retrieval` chạy bộ 28 quy trình và 64 câu hỏi căn hộ, ghi kết quả tại `artifacts/ai-evaluation/rental_retrieval_report.json`. `npm run evaluate:priority` đánh giá gợi ý mức ưu tiên trên 60 tình huống. Với dữ liệu pilot, dùng `python -m apps.ai.evaluation.evaluate_retrieval --articles path/to/knowledge.json --questions path/to/questions.csv --output artifacts/retrieval-evaluation.json`. Bộ câu hỏi dùng cột `id,query,expected_ids,answerable`; `expected_ids` là các mã tài liệu, phân cách bằng dấu `;`. Fixture mẫu chỉ kiểm tra pipeline, không phải chỉ số chất lượng thực tế.
 
 
 `npm run seed` chỉ tạo dữ liệu mẫu ở local. `seed:force` bị vô hiệu hóa; khi cần làm mới hãy dùng database mẫu dùng một lần, không dùng database thật.
@@ -150,7 +157,7 @@ Requester có thể xác nhận đóng, mở lại hồ sơ đã giải quyết 
 
 ## Luồng trình bày đề xuất
 
-Model căn hộ 300 mẫu và bộ kịch bản liên kết đều là dữ liệu mô phỏng, không chứng minh chất lượng thực tế. Huấn luyện bằng dữ liệu vận hành thật vẫn chờ nguồn phù hợp được duyệt; xem [AI_AND_DATA.md](docs/AI_AND_DATA.md).
+Model căn hộ 300 mẫu và bộ kịch bản liên kết đều là dữ liệu mô phỏng, không chứng minh chất lượng thực tế. Huấn luyện bằng dữ liệu vận hành thật vẫn chờ nguồn phù hợp được duyệt; xem [AI_AND_DATA.md](docs/research/AI_AND_DATA.md).
 
 1. Dùng phản ánh ở A301/A302/A303 cùng cơ sở TOWER-A; giữ ca TOWER-B làm đối chứng. Người thuê chỉ gửi cho căn được gán.
 2. Chạy phân loại; quản lý xác nhận hoặc sửa nhãn, xem gợi ý liên quan ở chi tiết hồ sơ.
@@ -159,4 +166,4 @@ Model căn hộ 300 mẫu và bộ kịch bản liên kết đều là dữ li�
 5. Quản lý cập nhật sự cố để gửi thông báo cho người liên quan. Hoàn thành sự cố không tự đóng từng phản ánh.
 6. Trên hồ sơ riêng, đi qua phân loại/phân công/xử lý trước khi giải quyết; người thuê xác nhận đóng hoặc phản hồi/mở lại nếu vẫn còn lỗi. Kiểm tra lịch sử thiết bị và audit.
 
-Để chạy bản mẫu theo luồng ngắn, xem [docs/QUICKSTART.md](docs/QUICKSTART.md). Chi tiết thiết kế nằm trong [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/AI_AND_DATA.md](docs/AI_AND_DATA.md) và [docs/DIAGRAMS.md](docs/DIAGRAMS.md). Quy trình thu thập dữ liệu, so sánh baseline và tiêu chí đánh giá luận văn nằm trong [docs/EXPERIMENT_PROTOCOL.md](docs/EXPERIMENT_PROTOCOL.md); nguồn dữ liệu AI được kiểm soát tại [apps/ai/data/SOURCES.md](apps/ai/data/SOURCES.md).
+Để chạy bản mẫu theo luồng ngắn, xem [docs/guides/QUICKSTART.md](docs/guides/QUICKSTART.md). Chi tiết thiết kế nằm trong [docs/architecture/ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md), [docs/research/AI_AND_DATA.md](docs/research/AI_AND_DATA.md) và [docs/architecture/DIAGRAMS.md](docs/architecture/DIAGRAMS.md). Quy trình thu thập dữ liệu, so sánh baseline và tiêu chí đánh giá luận văn nằm trong [docs/research/EXPERIMENT_PROTOCOL.md](docs/research/EXPERIMENT_PROTOCOL.md); nguồn dữ liệu AI được kiểm soát tại [apps/ai/data/SOURCES.md](apps/ai/data/SOURCES.md).

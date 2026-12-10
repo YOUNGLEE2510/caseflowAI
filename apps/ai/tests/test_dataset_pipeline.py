@@ -1,6 +1,6 @@
 import csv
 
-from apps.ai.prepare_caseflow_dataset import prepare_dataset, redact_pii
+from apps.ai.training.prepare_caseflow_dataset import prepare_dataset, redact_pii
 
 
 def test_redact_pii_removes_identifiers():

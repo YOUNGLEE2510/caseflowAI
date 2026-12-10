@@ -96,6 +96,6 @@ Kết quả chỉ được gọi là "do người thật viết" khi chứng min
 1. Xuất câu trả lời về `docs/study/collected_reports.csv` theo mẫu `collected_reports_template.csv` (**không đưa vào Git**). Xoá mọi tên, số điện thoại, địa chỉ lỡ có trong câu, giữ nguyên lỗi chính tả và không dấu.
 2. Bỏ câu trống, câu không phải báo sự cố (ví dụ "không có gì").
 3. **Chia theo người viết, không chia theo câu**: chọn ngẫu nhiên khoảng 60% người viết vào tập kiểm tra, 40% vào tập dev. Câu của cùng một người chỉ nằm ở một tập, để không lọt giọng văn.
-4. Tập kiểm tra: hai người gán nhãn độc lập (Cương và một tình nguyện viên ngoài nhóm) theo định nghĩa ở `docs/EXPERIMENT_PROTOCOL.md` mục 1, gán cả nhóm dịch vụ và mức ưu tiên; tính kappa, thảo luận câu bất đồng, chốt nhãn; rồi mới chạy đánh giá. **Không** sửa mô hình hay luật sau khi đã xem kết quả trên tập này.
+4. Tập kiểm tra: hai người gán nhãn độc lập (Cương và một tình nguyện viên ngoài nhóm) theo định nghĩa ở `docs/research/EXPERIMENT_PROTOCOL.md` mục 1, gán cả nhóm dịch vụ và mức ưu tiên; tính kappa, thảo luận câu bất đồng, chốt nhãn; rồi mới chạy đánh giá. **Không** sửa mô hình hay luật sau khi đã xem kết quả trên tập này.
 5. Tập dev: dùng để sửa luật ưu tiên (việc #16) và chọn ngưỡng. Sau khi sửa, đánh giá lại một lần trên tập kiểm tra.
 6. Ghi vào báo cáo: số người viết, số câu, cách chia, kappa, và rằng nhãn "Nhóm dự kiến" của thẻ không được dùng làm nhãn thật.
