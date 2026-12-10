@@ -77,10 +77,12 @@ const SIGNALS: Signal[] = [
     level: "urgent",
     reason: "Có người bị kẹt hoặc bị thương",
     // Accented: unaccented "mac" is also "mặc" (wearing), as in "người lạ mặc áo khoác... thang máy".
-    accented: [/(kẹt|mắc)[^.!?\n]{0,30}thang máy/],
+    accented: [/(kẹt|mắc)[^.!?\n]{0,30}thang máy/, /thang máy[^.!?\n]{0,30}kẹt/],
     patterns: [
       /\b(ket|mac ket)\b[^.!?\n]{0,30}\bthang may\b/,
       /\bthang may\b[^.!?\n]{0,30}\b(bi ket|ket roi)\b/,
+      // Lift named first without "bị". The following word is required so unaccented "kết nối" does not match.
+      /\bthang may\b (dang |lai |tu nhien |bong nhien )?ket (giua|o|tai|cung|lai|tang)\b/,
       /\bdung (dot ngot |cung |lai )?(o )?giua hai tang\b/,
       /bi thuong/, /cap cuu/, /\bnga\b.*(chay mau|bat tinh)/,
     ],

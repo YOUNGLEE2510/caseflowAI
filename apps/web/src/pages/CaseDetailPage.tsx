@@ -1,5 +1,5 @@
 import { CaseProgress } from "../components/CaseProgress";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useToast } from "../components/Toast";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import {
@@ -95,6 +95,7 @@ export function CaseDetailPage() {
   const [services, setServices] = useState<ServiceDefinition[]>([]);
   const [files, setFiles] = useState<File[]>([]);
   const [comment, setComment] = useState("");
+  const commentKey = useRef({ draft: "", key: "" });
   const [internal, setInternal] = useState(false);
   const [attachmentInternal, setAttachmentInternal] = useState(true);
   const [resolutionNote, setResolutionNote] = useState("");
@@ -188,10 +189,15 @@ export function CaseDetailPage() {
     setSaving(true);
     setActionError("");
     try {
+      // Same key while the draft is unchanged, so a retry after a dropped connection is not posted twice.
+      const draft = `${internal ? "internal" : "public"}:${comment}`;
+      if (commentKey.current.draft !== draft) commentKey.current = { draft, key: crypto.randomUUID().replaceAll("-", "") };
       const response = await api<{ case: CaseRecord }>(`/cases/${record._id}/comments`, {
         method: "POST",
+        headers: { "Idempotency-Key": commentKey.current.key },
         body: JSON.stringify({ body: comment, internal })
       });
+      commentKey.current = { draft: "", key: "" };
       setData(response);
       setComment("");
       toast.success(internal ? text("Đã lưu ghi chú nội bộ.", "Internal note saved.") : text("Đã gửi phản hồi.", "Reply sent."));

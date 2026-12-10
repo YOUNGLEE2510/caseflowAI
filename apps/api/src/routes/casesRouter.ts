@@ -116,7 +116,10 @@ casesRouter.get("/cases", async (req, res) => {
   }
   if (typeof req.query.status === "string" && req.query.status !== "all") {
     // "open" matches the unit board's count: everything not resolved or closed.
-    filter.status = req.query.status === "open" ? { $nin: ["resolved", "closed"] } : z.enum(CASE_STATUSES).parse(req.query.status);
+    // "awaiting_requester" matches the requester home count: a reply is due, or a resolved case awaits confirmation.
+    filter.status = req.query.status === "open" ? { $nin: ["resolved", "closed"] }
+      : req.query.status === "awaiting_requester" ? { $in: ["waiting", "resolved"] }
+      : z.enum(CASE_STATUSES).parse(req.query.status);
   }
   const locationCode = z.string().trim().regex(/^[a-z\d-]{1,32}$/i).transform(value => value.toUpperCase());
   if (typeof req.query.propertyCode === "string" && req.query.propertyCode) filter.propertyCode = locationCode.parse(req.query.propertyCode);
