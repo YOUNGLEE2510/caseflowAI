@@ -637,8 +637,8 @@ h3,
   line-height: 1.5;
   font-weight: 400;
 }
-.service-workspace .content :is(p, small, dt, dd, input, select, textarea) { font-weight: 400; }
-.service-workspace :is(.button, .nav-item, .badge, .status-tabs button, .text-link) { font-weight: 500; }
+.service-workspace .content :is(p, small, dt, dd, input, select, textarea) { font-weight: 500; }
+.service-workspace :is(.button, .nav-item, .badge, .status-tabs button, .text-link) { font-weight: 700; }
 .service-workspace .page-header p,
 .service-workspace .detail-header p,
 .service-workspace .button,
