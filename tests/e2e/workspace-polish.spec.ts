@@ -81,7 +81,7 @@ test("mobile administration has explicit navigation, account access and training
   const download = page.waitForEvent("download");
   await page.getByRole("dialog", { name: "Xuất dữ liệu huấn luyện?" }).getByRole("button", { name: "Xác nhận", exact: true }).click();
   expect((await download).suggestedFilename()).toBe("caseflow-reviewed-training.csv");
-  await page.getByRole("button", { name: "Menu tài khoản", exact: true }).click();
+  await page.getByTitle("Menu tài khoản", { exact: true }).click();
   await page.getByRole("link", { name: "Hồ sơ cá nhân", exact: true }).click();
   await expect(page).toHaveURL(/\/profile$/);
   await page.screenshot({ path: "artifacts/ui-review/mobile-account-profile.png" });
