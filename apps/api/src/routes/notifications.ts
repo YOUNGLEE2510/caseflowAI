@@ -49,7 +49,7 @@ notificationRouter.patch("/:id/read", validateObjectId("id"), async (req, res) =
   const notification = await Notification.findOneAndUpdate(
     { _id: req.params.id, organizationId: req.auth!.organizationId, userId: req.auth!.id },
     { $set: { read: true, readAt: new Date() } },
-    { new: true }
+    { returnDocument: "after" }
   );
   if (!notification) {
     res.status(404).json({ message: "Không tìm thấy thông báo." });

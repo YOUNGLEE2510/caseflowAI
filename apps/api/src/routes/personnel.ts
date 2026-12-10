@@ -104,7 +104,7 @@ personnelRouter.patch("/personnel/:id", personnelManagers, async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) throw new HttpError(404, "Không tìm thấy nhân viên.");
   const input = personnelPatch.parse(req.body);
   const scope = managedScope(req.auth!);
-  const member = await User.findOneAndUpdate({ _id: req.params.id, ...scope }, { $set: input }, { new: true, runValidators: true }).select(projection);
+  const member = await User.findOneAndUpdate({ _id: req.params.id, ...scope }, { $set: input }, { returnDocument: "after", runValidators: true }).select(projection);
   if (!member) throw new HttpError(404, "Không tìm thấy nhân viên trong phạm vi quản lý.");
   await logAudit({ ...auditFromReq(req), action: "user.update", resource: "User", resourceId: String(member._id), changes: { operation: "personnel.update", fields: Object.keys(input) } }, req);
   res.json({ member });

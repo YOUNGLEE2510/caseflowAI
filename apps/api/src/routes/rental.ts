@@ -126,7 +126,7 @@ rentalRouter.get("/rental/units/:property/:code/qr", manage, async (req, res) =>
 rentalRouter.post("/rental/units/:property/:code/qr", manage, async (req, res) => {
   const unit = await findUnit(req);
   const updated = await RentalUnit.findOneAndUpdate({ _id: unit._id, organizationId: req.auth!.organizationId },
-    { $inc: { qrVersion: 1 }, $set: { qrEnabled: true, qrIssuedAt: new Date() } }, { new: true })
+    { $inc: { qrVersion: 1 }, $set: { qrEnabled: true, qrIssuedAt: new Date() } }, { returnDocument: "after" })
     .select("_id organizationId propertyCode code qrEnabled qrVersion qrIssuedAt").lean<Awaited<ReturnType<typeof findUnit>>>();
   await logAudit({ ...auditFromReq(req), action: "rental.qr.issue", resource: "unit", resourceId: String(unit._id),
     changes: { propertyCode: unit.propertyCode, unitCode: unit.code, version: updated!.qrVersion } }, req);

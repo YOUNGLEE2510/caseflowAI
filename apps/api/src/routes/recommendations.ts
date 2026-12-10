@@ -105,7 +105,7 @@ recommendationsRouter.post("/recommendations/overview", requireAiVisible(hiddenS
   if (!items.length) items.push({ action: "monitor", reason: "Chưa phát hiện hồ sơ cần ưu tiên theo các quy tắc hiện tại. Tiếp tục theo dõi hàng đợi." });
   const key = fingerprint(["overview", auth.role, items, Math.floor(now.getTime() / 900000)]);
   const recommendation = await Recommendation.findOneAndUpdate({ organizationId, userId: auth.id, fingerprint: key },
-    { $setOnInsert: { scope: "overview", items, generationMode: "operational_rules", expiresAt: new Date(now.getTime() + 900000) } }, { upsert: true, new: true });
+    { $setOnInsert: { scope: "overview", items, generationMode: "operational_rules", expiresAt: new Date(now.getTime() + 900000) } }, { upsert: true, returnDocument: "after" });
   await logAudit({ ...auditFromReq(req), action: "recommendation.overview", resource: "Recommendation", resourceId: String(recommendation._id), changes: { count: items.length } }, req);
   res.json({ recommendation });
 });
@@ -151,7 +151,7 @@ recommendationsRouter.post("/recommendations", requireAiVisible(hiddenShapes.rec
     if (generationMode === "generated") items.push({ action: "draft_reply", reason: "Bản nháp dựa trên trích dẫn, cần nhân viên kiểm tra trước khi gửi.", content: draft.answer });
   }
   const recommendation = await Recommendation.findOneAndUpdate({ organizationId: auth.organizationId, userId: auth.id, fingerprint: key },
-    { $setOnInsert: { caseId: record?._id, items, citations, generationMode, expiresAt: new Date(Date.now() + 900000) } }, { new: true, upsert: true });
+    { $setOnInsert: { caseId: record?._id, items, citations, generationMode, expiresAt: new Date(Date.now() + 900000) } }, { returnDocument: "after", upsert: true });
   await logAudit({ ...auditFromReq(req), action: "recommendation.created", resource: "Recommendation",
     resourceId: String(recommendation._id), changes: { engineVersion: "rules-rag-v1", count: items.length } }, req);
   res.json({ recommendation });
@@ -166,7 +166,7 @@ recommendationsRouter.patch("/recommendations/:id/items/:itemId", async (req, re
   if (current.scope === "overview" && !isRecommendationManager(req.auth!.role)) throw new HttpError(403, "Quyền quản lý không còn hiệu lực.");
   if (current.caseId && !await CaseRecord.exists({ ...caseScope(req.auth!), _id: current.caseId })) throw new HttpError(404, "Không tìm thấy hồ sơ.");
   let updated = await Recommendation.findOneAndUpdate({ ...owner, items: { $elemMatch: { _id: itemId, decision: "pending" } } },
-    { $set: { "items.$.decision": decision, "items.$.decidedAt": new Date(), ...(decision === "dismissed" ? { "items.$.decisionReason": reason || "unspecified" } : {}) } }, { new: true });
+    { $set: { "items.$.decision": decision, "items.$.decidedAt": new Date(), ...(decision === "dismissed" ? { "items.$.decisionReason": reason || "unspecified" } : {}) } }, { returnDocument: "after" });
   const changed = Boolean(updated);
   if (!updated) updated = await Recommendation.findOne({ ...owner, items: { $elemMatch: {
     _id: itemId, decision, ...(decision === "dismissed" ? { decisionReason: reason || "unspecified" } : {})

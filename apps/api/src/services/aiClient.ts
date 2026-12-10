@@ -74,7 +74,7 @@ async function recordFailure() {
   const state = await CircuitBreakerState.findOneAndUpdate(
     { key: CIRCUIT_KEY },
     { $inc: { failures: 1 }, $set: { lastFailureAt: new Date() } },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
+    { upsert: true, returnDocument: "after", setDefaultsOnInsert: true }
   ).lean().catch(() => null) as PersistedCircuitState | null;
   if (state && state.failures >= CIRCUIT_THRESHOLD && !state.open) {
     await CircuitBreakerState.updateOne({ _id: state._id, open: false }, { $set: { open: true } }).catch(() => undefined);

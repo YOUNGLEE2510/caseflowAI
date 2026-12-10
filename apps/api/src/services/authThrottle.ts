@@ -12,7 +12,7 @@ export async function consumeAuthAttempt(identity: string, purpose = "password",
   const bucket = Math.floor(Date.now() / windowMs);
   const id = createHmac("sha256", config.JWT_SECRET).update(`${purpose}:${identity.trim().toLowerCase()}:${bucket}`).digest("hex");
   const row = await AuthThrottle.findOneAndUpdate({ _id: id }, { $inc: { attempts: 1 },
-    $setOnInsert: { expiresAt: new Date((bucket + 2) * windowMs) } }, { upsert: true, new: true });
+    $setOnInsert: { expiresAt: new Date((bucket + 2) * windowMs) } }, { upsert: true, returnDocument: "after" });
   if (row.attempts > limit) throw new HttpError(429, "Quá nhiều lần xác thực. Vui lòng thử lại sau 15 phút.");
   return id;
 }

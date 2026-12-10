@@ -50,7 +50,7 @@ maintenanceRouter.put("/rental/tasks/:key", manage, async (req, res) => {
     task = await MaintenanceTask.findOneAndUpdate({ organizationId: actor.organizationId, key },
       { $setOnInsert: { ...input, key, fingerprint, organizationId: actor.organizationId, propertyCode: asset.propertyCode,
         createdById: actor.actorId, caseId: relatedCase?._id || null } },
-      { upsert: true, new: true, runValidators: true }).select("+fingerprint");
+      { upsert: true, returnDocument: "after", runValidators: true }).select("+fingerprint");
   } catch (error) {
     if (!(typeof error === "object" && error && "code" in error && error.code === 11000)) throw error;
     task = await MaintenanceTask.findOne({ organizationId: actor.organizationId, key }).select("+fingerprint");

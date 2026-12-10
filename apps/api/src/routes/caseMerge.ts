@@ -42,7 +42,7 @@ caseMergeRouter.post("/cases/:id/merge", validateObjectId("id"), managers, async
     mergedIntoId: null, status: source.status }, { $set: { mergedIntoId: target._id, mergedAt: now,
     mergedById: req.auth!.id, status: "closed", closedAt: now, slaPausedAt: null }, $inc: { __v: 1 },
     $push: { events: { type: "merged", label: `Đã gộp vào hồ sơ ${target.code}`, actorId: req.auth!.id,
-      actorName: req.auth!.name, createdAt: now, metadata: { targetId: String(target._id), reason: input.reason } } } }, { new: true, runValidators: true });
+      actorName: req.auth!.name, createdAt: now, metadata: { targetId: String(target._id), reason: input.reason } } } }, { returnDocument: "after", runValidators: true });
   if (!merged) throw new HttpError(409, "Hồ sơ vừa thay đổi. Vui lòng tải lại trước khi gộp.");
   await logAudit({ ...auditFromReq(req), action: "case.merge", resource: "CaseRecord", resourceId: String(source._id),
     changes: { targetId: String(target._id), reason: input.reason } }, req);
