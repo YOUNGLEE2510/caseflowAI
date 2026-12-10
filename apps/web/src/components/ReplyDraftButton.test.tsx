@@ -64,7 +64,28 @@ it("keeps text typed while the draft was being prepared and offers to replace or
   await act(async () => release({ recommendation: { _id: "r3", citations: [{ id: "k1", title: "Quy trình" }], items: [{ _id: "i3", action: "draft_reply", content: "Bản nháp." }] } }));
   expect(onDraft).not.toHaveBeenCalled();
   expect(container.textContent).toContain("chưa được chèn");
+  expect(vi.mocked(api).mock.calls.filter(([path]) => path === "/recommendations/r3/items/i3")).toHaveLength(0);
   const append = [...container.querySelectorAll("button")].find(item => item.textContent === "Chèn vào cuối")!;
   await act(async () => append.click());
+  expect(vi.mocked(api).mock.calls.filter(([path]) => path === "/recommendations/r3/items/i3")).toHaveLength(1);
   expect(onDraft).toHaveBeenCalledWith("Em đang kiểm tra lại\n\nBản nháp.");
+});
+
+it("records dismissed and never accepted when a pending draft is dismissed", async () => {
+  let release: (value: unknown) => void = () => undefined;
+  vi.mocked(api).mockImplementation(async (path: string) => {
+    if (path === "/knowledge/capabilities") return { generation: true } as never;
+    if (path === "/recommendations") return new Promise(resolve => { release = resolve; }) as never;
+    return {} as never;
+  });
+  const { onDraft, button } = await show();
+  await act(async () => { button.click(); });
+  typed = "Nội dung tự soạn";
+  await act(async () => release({ recommendation: { _id: "r4", citations: [{ id: "k1", title: "Quy trình" }], items: [{ _id: "i4", action: "draft_reply", content: "Bản nháp AI." }] } }));
+  const dismiss = [...container.querySelectorAll("button")].find(item => item.textContent === "Bỏ qua")!;
+  await act(async () => dismiss.click());
+  expect(onDraft).not.toHaveBeenCalled();
+  const decisionCalls = vi.mocked(api).mock.calls.filter(([path]) => path === "/recommendations/r4/items/i4");
+  expect(decisionCalls).toHaveLength(1);
+  expect(JSON.parse(String((decisionCalls[0][1] as RequestInit).body))).toEqual({ decision: "dismissed" });
 });

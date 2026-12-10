@@ -112,5 +112,14 @@ describe("MFA deadlock recovery when mfaEnabled=true without mfaSecret", () => {
     const saved = await models.User.findById(userId).select("+mfaSecret").lean<{ mfaEnabled?: boolean; mfaSecret?: string }>();
     expect(saved?.mfaEnabled).toBe(true);
     expect(Boolean(saved?.mfaSecret)).toBe(true);
+
+    // Ensure mfaSecret is never leaked in auth or profile responses
+    const me = await getJson("/auth/me", token);
+    expect(me.status).toBe(200);
+    for (const payload of [login.body, status.body, after.body, me.body]) {
+      const serialized = JSON.stringify(payload);
+      expect(serialized).not.toContain("mfaSecret");
+      expect(serialized).not.toContain(saved!.mfaSecret!);
+    }
   });
 });

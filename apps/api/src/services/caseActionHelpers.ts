@@ -14,7 +14,43 @@ export interface LeanServiceDefinition {
   requiredFields: string[];
 }
 
-export async function restartCaseSla(record: any) {
+export interface RestartableCaseRecord {
+  organizationId: mongoose.Types.ObjectId | string;
+  serviceKey: string;
+  team: string;
+  priority: "low" | "normal" | "high" | "urgent";
+  reopenCount: number;
+  createdAt: Date;
+  slaStartedAt?: Date | null;
+  slaPausedAt?: Date | null;
+  slaPausedHours: number;
+  slaPausedClockHours?: number;
+  resolvedAt?: Date | null;
+  closedAt?: Date | null;
+  dueAt: Date;
+  slaBreached: boolean;
+  slaBreachedAt?: Date | null;
+  satisfaction?: number | null;
+  satisfactionComment?: string;
+  satisfactionAt?: Date | null;
+  ai: { riskScore: number; riskFactors: string[] };
+  cycles: Array<{
+    cycleNumber: number;
+    startedAt: Date;
+    resolvedAt?: Date | null;
+    closedAt?: Date | null;
+    dueAt: Date;
+    team: string;
+    serviceKey: string;
+    slaPausedHours: number;
+    breached: boolean;
+    satisfaction?: number | null;
+    satisfactionComment?: string;
+    satisfactionAt?: Date | null;
+  }>;
+}
+
+export async function restartCaseSla(record: RestartableCaseRecord) {
   const [service, organization] = await Promise.all([
     ServiceDefinition.findOne({ organizationId: record.organizationId, key: record.serviceKey }).lean<LeanServiceDefinition>(),
     Organization.findById(record.organizationId).select("settings.holidayDates").lean()
