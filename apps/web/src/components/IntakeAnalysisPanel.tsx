@@ -2,6 +2,8 @@ import { CheckCircle2, Gauge, SearchCheck, Sparkles, TriangleAlert } from "lucid
 import { useLocale } from "../i18n";
 import type { IntakeSuggestion, ServiceDefinition } from "../types";
 import { categoryLabels } from "../utils/labels";
+import { confidenceBand } from "../utils/aiConfidence";
+import { AiConfidence } from "./AiConfidence";
 
 export interface IntakeAnalysis {
   classification: {
@@ -41,6 +43,7 @@ export function IntakeAnalysisPanel({ analysis, title, serviceKey, propertyCode,
               <Sparkles size={14} /> AI
             </span>
           </div>
+          <p className="ai-proposal-note" role="note">{text("Đây là đề xuất của AI, chưa áp dụng vào hồ sơ. Bạn chọn dùng, sửa hoặc bỏ qua từng mục.", "These are AI proposals and are not applied to the request. Use, edit or ignore each item.")}</p>
           {analysis ? (
             <div className="analysis-content">
               <div className="confidence-block">
@@ -49,10 +52,10 @@ export function IntakeAnalysisPanel({ analysis, title, serviceKey, propertyCode,
                   <strong>{analysis.service?.name || categoryLabels[analysis.classification.label]?.[locale] || analysis.classification.label}</strong>
                   {analysis.service && analysis.service.key !== serviceKey ? <button type="button" className="text-link" onClick={() => onChangeService(analysis.service!.key)}>{text("Chọn dịch vụ gợi ý", "Use suggested service")}</button> : null}
                 </div>
-                <span>{Math.round(analysis.classification.confidence * 100)}%</span>
+                <AiConfidence score={analysis.classification.confidence} label={text("Độ chắc chắn", "Confidence")} />
               </div>
-              <div className="confidence-track">
-                <span style={{ width: `${analysis.classification.confidence * 100}%` }} />
+              <div className={`confidence-track confidence-track-${confidenceBand(analysis.classification.confidence)}`} aria-hidden="true">
+                <span />
               </div>
               {analysis.assistant ? (
                 <div className="analysis-item">

@@ -1,0 +1,149 @@
+/* 
+ * Loading, empty, error and success states, toasts and dialogs.
+ * Order inside this file follows the cascade; tokens come first, then foundation, controls and pages.
+  */
+.spinner {
+  width: 17px;
+  height: 17px;
+  display: inline-block;
+  border: 2px solid var(--border-strong);
+  border-top-color: var(--brand);
+  border-radius: 50%;
+  animation: spin 700ms linear infinite;
+}
+.spinner-light {
+  border-color: rgba(255, 255, 255, 0.4);
+  border-top-color: #fff;
+}
+.state-panel {
+  min-height: 108px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.state-error {
+  min-height: 58px;
+  padding: 14px 18px;
+  justify-content: flex-start;
+  color: var(--danger);
+  background: var(--surface-soft);
+  border-color: var(--danger-border);
+}
+.state-error .button {
+  margin-left: auto;
+}
+.empty-state {
+  min-height: 220px;
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--muted);
+  text-align: center;
+}
+.empty-state strong {
+  color: var(--ink);
+}
+.inline-empty {
+  padding: 24px;
+  color: var(--muted);
+  text-align: center;
+  font-size: 13px;
+}
+.boot-screen {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+}
+.boot-screen .state-panel {
+  width: min(420px, calc(100% - 32px));
+}
+.toast-container {
+  position: fixed;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.625rem;
+  pointer-events: none;
+  max-width: 420px;
+}
+.toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  padding: 0.875rem 1rem;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+  animation: toast-slide-in 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.toast > span { flex: 1; }
+.toast-close {
+  flex-shrink: 0;
+  margin: -4px -4px -4px 0;
+  opacity: 0.5;
+}
+.toast-close:hover { opacity: 1; }
+.toast-success { border-left: 3px solid var(--green); }
+.toast-error { border-left: 3px solid var(--red); }
+.toast-warning { border-left: 3px solid var(--amber); }
+.toast-info { border-left: 3px solid var(--blue); }
+
+@media (max-width: 640px) {
+  .toast-container {
+    left: 1rem;
+    right: 1rem;
+    bottom: calc(60px + 1rem);
+    max-width: none;
+  }
+}
+.confirm-icon-danger { color: var(--danger); }
+.confirm-body {
+  padding: 1rem 1.25rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0 1.25rem 1.25rem;
+}
+.skeleton-line {
+  background: linear-gradient(90deg, var(--border) 0%, var(--surface-soft) 50%, var(--border) 100%);
+  background-size: 200% 100%;
+  border-radius: 6px;
+  animation: skeleton-pulse 1.6s ease-in-out infinite;
+}
+.skeleton-row td {
+  padding: 0.75rem 0.625rem;
+}
+
+/* * Shared feedback states (skeleton, success, empty-state action). Loaded last so the
+ * component rules in 00c and 13 stay the base and only the new variants live here. */
+.skeleton-list { display: grid; gap: 8px; padding: 4px 0; }
+.skeleton-line { display: block; height: 12px; }
+.skeleton-short { width: 72%; }
+.skeleton-long { width: 96%; }
+.skeleton-row td { height: 48px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-line { animation: none; opacity: 0.7; }
+}
+.empty-state-action { margin-top: 8px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.state-success-copy { display: grid; gap: 2px; }
