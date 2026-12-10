@@ -534,7 +534,7 @@
   font-size: 12px;
   line-height: 1.45;
 }
-.service-workspace :is(strong, b) { font-weight: 800; }
+.service-workspace :is(strong, b) { font-weight: 700; }
 .service-workspace :is(.attachment-list small, .file-upload-area small, .file-upload-area p) { font-size: 14px; line-height: 1.5; }
 .service-workspace .file-upload-dropzone strong { font-size: var(--text-body); font-weight: 500; }
 .service-workspace .file-upload-dropzone span,
@@ -731,3 +731,12 @@
 
 /* Says what is missing before the request can be sent, instead of only disabling the button. */
 .field small.field-hint-pending { color: var(--warning); font-weight: 600; }
+
+/* Keep the AI suggestion panel visible alongside the intake form on desktop. */
+@media (min-width: 1024px) {
+  .service-workspace .intake-layout:has(.ai-preview) {
+    grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.85fr);
+    align-items: start;
+  }
+  .service-workspace .intake-aside { position: sticky; top: calc(var(--topbar-h) + 12px); }
+}

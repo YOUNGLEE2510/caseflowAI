@@ -16,6 +16,7 @@ import {
   EmptyState,
   ErrorState,
   LoadingState,
+  SkeletonList,
   PriorityBadge,
   StatusBadge
 } from "../components/ui";
@@ -43,12 +44,50 @@ function metricTrend(value: number | null, lowerIsBetter: boolean) {
   return (lowerIsBetter ? value < 0 : value > 0) ? "up" : "down";
 }
 
+/** Page frame shown while /dashboard loads: real heading and actions, placeholders only where data goes. */
+function OverviewSkeleton({ requester }: { requester: boolean }) {
+  const { locale, text } = useLocale();
+  if (requester) {
+    return (
+      <div className="page-stack requester-home" aria-busy="true">
+        <Link to="/cases/new" className="button button-primary requester-create">
+          <Plus size={18} />
+          {text("Báo sự cố mới", "Report an issue")}
+        </Link>
+        <SkeletonList rows={3} label={text("Đang tải hồ sơ của bạn", "Loading your cases")} />
+      </div>
+    );
+  }
+  return (
+    <div className="page-stack operations-overview" aria-busy="true">
+      <header className="overview-hero">
+        <div className="overview-hero-copy">
+          <p className="overview-date">{new Intl.DateTimeFormat(locale === "vi" ? "vi-VN" : "en-GB", { dateStyle: "full" }).format(new Date())}</p>
+          <h1>{text("Tổng quan", "Overview")}</h1>
+        </div>
+        <Link to="/cases/new" className="button button-primary">
+          <Plus size={17} />
+          {text("Tạo yêu cầu", "New request")}
+        </Link>
+      </header>
+      <section className="metric-grid" aria-hidden="true">
+        {[0, 1, 2, 3].map(index => <article className="metric-card" key={index}>
+          <span className="skeleton-line skeleton-short" />
+          <span className="skeleton-line skeleton-short" style={{ height: 28 }} />
+          <span className="skeleton-line skeleton-long" />
+        </article>)}
+      </section>
+      <SkeletonList rows={5} label={text("Đang tổng hợp tình trạng vận hành", "Preparing your overview")} />
+    </div>
+  );
+}
+
 export function OverviewPage() {
   const { user } = useAuth();
   const { locale, text } = useLocale();
   const { data, loading, error, reload } = useApiData<DashboardData>("/dashboard");
 
-  if (loading) return <LoadingState label={text("Đang tổng hợp tình trạng vận hành", "Preparing your overview")} />;
+  if (loading) return <OverviewSkeleton requester={user?.role === "requester"} />;
   if (error || !data) return <ErrorState message={error || text("Không có dữ liệu.", "No data available.")} onRetry={reload} />;
 
   if (user?.role === "requester") {

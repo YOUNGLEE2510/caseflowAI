@@ -13,7 +13,6 @@
     "@firebase/app": "^0.16.7",
     "@firebase/messaging": "^0.13.3",
     "@fontsource/be-vietnam-pro": "^5.3.0",
-    "@fontsource/nunito": "^5.3.1",
     "@fontsource/open-sans": "^5.3.0",
     "lucide-react": "^0.468.0",
     "qrcode": "1.5.4",

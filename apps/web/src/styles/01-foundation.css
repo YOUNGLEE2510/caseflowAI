@@ -3,7 +3,7 @@
  * Order inside this file follows the cascade; tokens come first, then foundation, controls and pages.
   */
 :root {
-  font-family: "Nunito", "Segoe UI", Arial, sans-serif;
+  font-family: "Be Vietnam Pro", "Segoe UI", Arial, sans-serif;
   color: var(--ink);
   background: var(--canvas);
   font-synthesis: none;
@@ -549,7 +549,7 @@ body,
 button,
 input,
 select,
-textarea { font-family: "Nunito", Arial, sans-serif; }
+textarea { font-family: "Be Vietnam Pro", Arial, sans-serif; }
 body { letter-spacing: 0; }
 a { text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .step-index { border-radius: 8px; }
@@ -639,8 +639,8 @@ kbd { color: var(--ink); background: var(--surface-muted); }
 @keyframes preference-menu-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 .severity-text-critical { color: var(--danger-text, var(--danger)); }
 
-/* * Softer, heavier type. Nunito has rounded terminals and a lighter colour than the geometric face it replaces,
+/* * Heavier type for readability in Be Vietnam Pro, chosen for dense operational screens;
  * so the base weight rises to 500 and the weights that carry hierarchy step up one notch. */
 :root, body { font-weight: 500; }
 button, input, select, textarea { font-family: inherit; font-weight: inherit; }
-strong, b { font-weight: 800; }
+strong, b { font-weight: 700; }

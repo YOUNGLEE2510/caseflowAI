@@ -97,6 +97,9 @@ export function CaseDetailPage() {
   const [services, setServices] = useState<ServiceDefinition[]>([]);
   const [files, setFiles] = useState<File[]>([]);
   const [comment, setComment] = useState("");
+  // Read by the reply-draft button when its answer arrives, after renders it did not see.
+  const commentRef = useRef(comment);
+  commentRef.current = comment;
   const commentKey = useRef({ draft: "", key: "" });
   const [internal, setInternal] = useState(false);
   const [attachmentInternal, setAttachmentInternal] = useState(true);
@@ -603,7 +606,7 @@ export function CaseDetailPage() {
               ) : null}
             </div>
             {canOperate && !aiHidden && !record.mergedIntoId && !["resolved", "closed"].includes(record.status) ?
-              <ReplyDraftButton key={record._id} caseId={record._id} disabled={saving} hasText={Boolean(comment.trim())}
+              <ReplyDraftButton key={record._id} caseId={record._id} disabled={saving} hasText={Boolean(comment.trim())} getText={() => commentRef.current}
                 onDraft={value => { setComment(value); setInternal(false); }} /> : null}
             <form className="comment-form" onSubmit={addComment}>
               <textarea

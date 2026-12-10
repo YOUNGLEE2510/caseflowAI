@@ -13,15 +13,19 @@ interface Response {
 }
 
 /** Puts a cited draft into the reply box. Staff edit it and press send themselves. */
-export function ReplyDraftButton({ caseId, disabled, hasText, onDraft }: {
+export function ReplyDraftButton({ caseId, disabled, hasText, getText, onDraft }: {
   caseId: string;
   disabled: boolean;
   hasText: boolean;
+  /** Current reply box content, read when the draft arrives: typing during drafting must not be lost. */
+  getText: () => string;
   onDraft: (value: string) => void;
 }) {
   const { text } = useLocale();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
+  // A draft that arrived after the person started typing waits here until they choose what to do with it.
+  const [pending, setPending] = useState("");
   // Only offered when a model is configured for this organisation; otherwise the page is unchanged.
   const [available, setAvailable] = useState(false);
   useEffect(() => {
@@ -33,8 +37,10 @@ export function ReplyDraftButton({ caseId, disabled, hasText, onDraft }: {
   }, []);
 
   async function draft() {
+    const before = getText();
     setBusy(true);
     setNote("");
+    setPending("");
     try {
       const { recommendation } = await api<Response>("/recommendations", { method: "POST", body: JSON.stringify({ caseId }) });
       const item = recommendation?.items.find(entry => entry.action === "draft_reply" && entry.content);
@@ -43,8 +49,15 @@ export function ReplyDraftButton({ caseId, disabled, hasText, onDraft }: {
         return;
       }
       // Source markers are for staff; the resident should not receive "[S1]".
-      onDraft(item.content.replace(/\s*\[S\d+\]/g, "").trim());
-      setNote(`${text("Đã soạn từ", "Drafted from")}: ${recommendation.citations.map(source => source.title).join("; ")}. ${text("Kiểm tra trước khi gửi.", "Check before sending.")}`);
+      const value = item.content.replace(/\s*\[S\d+\]/g, "").trim();
+      const sources = `${text("Đã soạn từ", "Drafted from")}: ${recommendation.citations.map(source => source.title).join("; ")}.`;
+      if (getText() !== before) {
+        setPending(value);
+        setNote(`${sources} ${text("Bạn đã gõ thêm trong lúc chờ nên bản nháp chưa được chèn.", "You typed while it was drafting, so the draft was not inserted.")}`);
+      } else {
+        onDraft(value);
+        setNote(`${sources} ${text("Kiểm tra trước khi gửi.", "Check before sending.")}`);
+      }
       // Counted like accepting it in the suggestions panel; a failure here must not lose the draft.
       void api(`/recommendations/${recommendation._id}/items/${item._id}`, { method: "PATCH", body: JSON.stringify({ decision: "accepted" }) }).catch(() => undefined);
     } catch (error) {
@@ -63,5 +76,9 @@ export function ReplyDraftButton({ caseId, disabled, hasText, onDraft }: {
     {/* Never overwrite what someone has typed. */}
     {hasText && !note ? <span>{text("Xóa nội dung đang viết để soạn nháp.", "Clear the box to draft.")}</span> : null}
     {note ? <span role="status">{note}</span> : null}
+    {pending ? <>
+      <button type="button" className="button button-secondary button-small" onClick={() => { onDraft(pending); setPending(""); }}>{text("Thay bằng bản nháp", "Replace with draft")}</button>
+      <button type="button" className="button button-secondary button-small" onClick={() => { onDraft(`${getText().trimEnd()}\n\n${pending}`); setPending(""); }}>{text("Chèn vào cuối", "Append draft")}</button>
+    </> : null}
   </div>;
 }
