@@ -542,7 +542,21 @@ caseActionsRouter.post("/cases/:id/comments", validateObjectId("id"), async (req
     actorName: req.auth!.name,
     createdAt: new Date()
   } as any);
-  await record.save();
+  try {
+    await record.save();
+  } catch (error) {
+    // Two overlapping posts with the same key: the one that lost the version race answers with the stored comment.
+    if (clientKeyHash && error instanceof mongoose.Error.VersionError) {
+      const current = await CaseRecord.findOne(filter);
+      const stored = current?.comments.find((comment: any) => comment.clientKeyHash === clientKeyHash);
+      if (current && stored) {
+        if (stored.body !== input.body || Boolean(stored.internal) !== input.internal) throw new HttpError(409, "Khóa gửi phản hồi đã được dùng cho nội dung khác.");
+        res.set("Idempotency-Replayed", "true").status(200).json({ case: presentCase(current, req.auth!) });
+        return;
+      }
+    }
+    throw error;
+  }
 
   await logAudit({
     ...auditFromReq(req),
