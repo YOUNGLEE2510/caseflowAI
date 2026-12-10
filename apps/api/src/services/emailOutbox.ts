@@ -58,7 +58,7 @@ async function processEmailJob() {
   const now = new Date();
   const job = await EmailOutbox.findOneAndUpdate({ completedAt: null, attempts: { $lt: 5 }, nextAt: { $lte: now }, expiresAt: { $gt: now },
     $or: [{ lockedUntil: null }, { lockedUntil: { $lte: now } }] },
-  { $set: { lockedUntil: new Date(Date.now() + 120_000) }, $inc: { attempts: 1 } }, { new: true });
+  { $set: { lockedUntil: new Date(Date.now() + 120_000) }, $inc: { attempts: 1 } }, { returnDocument: "after" });
   if (!job) return false;
   try {
     let payload: Parameters<typeof sendEmail>[0];

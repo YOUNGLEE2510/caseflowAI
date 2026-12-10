@@ -9,7 +9,7 @@ export async function acquireJobLease(key: string, ttlMs: number) {
   const renewed = await JobLease.findOneAndUpdate(
     { key, lockedUntil: { $lte: now } },
     { $set: { ownerId, lockedUntil } },
-    { new: true }
+    { returnDocument: "after" }
   ).lean();
   if (renewed) return { ownerId };
 

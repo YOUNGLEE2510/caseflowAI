@@ -61,7 +61,7 @@ profileRouter.patch("/profile", async (req, res) => {
   const user = await User.findOneAndUpdate(
     { _id: req.auth!.id, organizationId: req.auth!.organizationId, active: true },
     { $set: input },
-    { new: true, runValidators: true }
+    { returnDocument: "after", runValidators: true }
   ).lean<any>();
   if (!user) throw new HttpError(404, "Không tìm thấy tài khoản.");
 

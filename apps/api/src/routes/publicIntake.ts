@@ -112,7 +112,7 @@ publicIntakeRouter.post("/public/qr/:token/reports", async (req, res) => {
   } catch (error) {
     if (!isDuplicateKey(error)) { await releaseClaim(); throw error; }
   }
-  const reserved = await QrIntakeGuard.findOneAndUpdate({ key: quotaKey, count: { $lt: PHONE_DAILY_LIMIT } }, { $inc: { count: 1 } }, { new: true }).lean();
+  const reserved = await QrIntakeGuard.findOneAndUpdate({ key: quotaKey, count: { $lt: PHONE_DAILY_LIMIT } }, { $inc: { count: 1 } }, { returnDocument: "after" }).lean();
   if (!reserved) {
     await releaseClaim();
     throw new HttpError(429, "Số điện thoại này đã gửi nhiều phản ánh trong hôm nay. Vui lòng gọi trực tiếp ban quản lý.");

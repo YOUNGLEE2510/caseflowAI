@@ -12,7 +12,7 @@ export async function processCaseTriage(target?: { caseId: string; organizationI
     { "ai.processingStatus": "queued" },
     { "ai.processingStatus": "running", "ai.processingStartedAt": { $lt: new Date(Date.now() - 120000) } }
   ] }, { $set: { "ai.processingStatus": "running", "ai.processingStartedAt": new Date() }, $inc: { __v: 1 } },
-  { new: true, timestamps: false }).lean<any>();
+  { returnDocument: "after", timestamps: false }).lean<any>();
   if (!record) return;
   try {
     const [service, candidates, workload] = await Promise.all([

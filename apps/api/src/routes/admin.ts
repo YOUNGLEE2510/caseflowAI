@@ -83,7 +83,7 @@ adminRouter.patch(
     const service = await ServiceDefinition.findOneAndUpdate(
       { _id: req.params.id, organizationId: req.auth!.organizationId },
       { $set: input },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     );
     if (!service) throw new HttpError(404, "Không tìm thấy dịch vụ.");
 
@@ -249,7 +249,7 @@ adminRouter.patch(
       const user = await User.findOneAndUpdate(
         { _id: req.params.id, organizationId: req.auth!.organizationId },
         { $set: { ...input, ...(wasManager || effectiveRole(nextRole) === "manager" ? { managerCredentialProtected: true } : {}) }, ...((nextRole !== current.role || nextTeam !== current.team || (input.active !== undefined && input.active !== current.active)) ? { $inc: { tokenVersion: 1 } } : {}) },
-        { new: true, runValidators: true, session }
+        { returnDocument: "after", runValidators: true, session }
       );
       if (!user) throw new HttpError(404, "Không tìm thấy người dùng.");
       return { user, input };
@@ -431,7 +431,7 @@ adminRouter.patch(
           reviewedAt: isPublishing || republishing ? new Date() : isUnpublishing ? null : current.reviewedAt
         }
       },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     );
     if (!article) throw new HttpError(409, "Tài liệu vừa được cập nhật. Vui lòng tải lại trước khi sửa.");
 
@@ -454,7 +454,7 @@ adminRouter.delete(
     const article = await KnowledgeArticle.findOneAndUpdate(
       { _id: req.params.id, organizationId: req.auth!.organizationId },
       { $set: { active: false } },
-      { new: true }
+      { returnDocument: "after" }
     );
     if (!article) throw new HttpError(404, "Không tìm thấy tài liệu.");
 

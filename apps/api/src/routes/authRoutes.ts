@@ -271,7 +271,7 @@ authRouter.get("/auth/google/callback", async (req, res) => {
         ]
       },
       { $set: { googleSubject: identity.sub, lastLoginAt: new Date() } },
-      { new: true }
+      { returnDocument: "after" }
     ).lean<PublicUserSource>();
     if (!user) {
       // The person has proven they own this address, so saying it has no account reveals nothing to others.
@@ -316,7 +316,7 @@ authRouter.post("/auth/google/exchange", async (req, res) => {
       expiresAt: { $gt: new Date() }
     },
     { $set: { usedAt: new Date() } },
-    { new: true }
+    { returnDocument: "after" }
   ).lean<LoginTicket>();
   if (!ticket) throw new HttpError(401, "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.");
   res.clearCookie(GOOGLE_TICKET_COOKIE, googleTicketCookie());
@@ -358,7 +358,7 @@ authRouter.post("/auth/password-reset/confirm", async (req, res) => {
       expiresAt: { $gt: new Date() }
     },
     { $set: { usedAt: new Date() } },
-    { new: true }
+    { returnDocument: "after" }
   ).lean<{ userId: import("mongoose").Types.ObjectId }>();
   if (!token) throw new HttpError(422, "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.");
 
@@ -366,7 +366,7 @@ authRouter.post("/auth/password-reset/confirm", async (req, res) => {
   const user = await User.findOneAndUpdate(
     { _id: token.userId, organizationId: organization._id, active: true },
     { $set: { passwordHash, mustChangePassword: false }, $inc: { tokenVersion: 1 } },
-    { new: true }
+    { returnDocument: "after" }
   ).lean<PublicUserSource>();
   if (!user) throw new HttpError(422, "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.");
 

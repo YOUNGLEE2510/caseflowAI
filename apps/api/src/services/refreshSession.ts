@@ -62,7 +62,7 @@ export async function rotateRefreshSession(rawToken: string, res: Response) {
   if (!/^[a-f0-9]{64}$/.test(rawToken)) throw sessionExpired("malformed token");
   const session = await RefreshSession.findOneAndUpdate({
     tokenHash: hashRefreshToken(rawToken), consumedAt: null, revokedAt: null, expiresAt: { $gt: new Date() }
-  }, { $set: { consumedAt: new Date() } }, { new: true }).lean<RefreshSessionRecord>();
+  }, { $set: { consumedAt: new Date() } }, { returnDocument: "after" }).lean<RefreshSessionRecord>();
   if (!session) {
     const replay = await RefreshSession.findOne({ tokenHash: hashRefreshToken(rawToken), consumedAt: { $ne: null } }).lean<RefreshSessionRecord>();
     if (replay) await RefreshSession.updateMany({ familyId: replay.familyId }, { $set: { revokedAt: new Date() } });
