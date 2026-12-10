@@ -944,6 +944,7 @@ html[data-density="compact"] .incident-metrics > div { min-height: 44px; }
 .sidebar .nav-section-label, .eyebrow, .data-table th { text-transform: uppercase; letter-spacing: 0.04em; }
 .data-table th { font-size: 12px; }
 .assignment-options { list-style: none; padding: 0; margin: 0; }
+.assignment-options-status { padding: 14px 20px; margin: 0; color: var(--muted); }
 .assignment-options li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--border); }
 .assignment-options li:last-child { border-bottom: 0; }
 .assignment-options li > div { min-width: 0; overflow-wrap: anywhere; }
