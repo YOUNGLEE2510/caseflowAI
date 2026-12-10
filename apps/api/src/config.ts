@@ -46,7 +46,10 @@ const envSchema = z.object({
   S3_BUCKET: z.string().default("caseflow-files"),
   S3_ACCESS_KEY: z.string().default(""),
   S3_SECRET_KEY: z.string().default(""),
-  MALWARE_SCAN_MODE: z.enum(["disabled", "clamav"]).default("disabled"),
+  MALWARE_SCAN_MODE: z.enum(["disabled", "clamav", "cloudmersive"]).default("disabled"),
+  // Hosted scanner for serverless deployments, where no ClamAV daemon can run beside the API.
+  CLOUDMERSIVE_API_KEY: z.string().trim().default(""),
+  CLOUDMERSIVE_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(20000),
   CLAMAV_HOST: z.string().default("127.0.0.1"),
   CLAMAV_PORT: z.coerce.number().int().min(1).max(65535).default(3310),
   CLAMAV_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(20000),
@@ -86,6 +89,9 @@ const envSchema = z.object({
     if (!value.AI_INTERNAL_TOKEN) ctx.addIssue({ code: "custom", path: ["AI_INTERNAL_TOKEN"], message: "Pilot AI authentication is required" });
     if (!new URL(value.MONGODB_URI).username) ctx.addIssue({ code: "custom", path: ["MONGODB_URI"], message: "Pilot Mongo authentication is required" });
     if (value.MALWARE_SCAN_MODE === "disabled") ctx.addIssue({ code: "custom", path: ["MALWARE_SCAN_MODE"], message: "Pilot attachment scanning is required" });
+  }
+  if (value.MALWARE_SCAN_MODE === "cloudmersive" && !value.CLOUDMERSIVE_API_KEY) {
+    ctx.addIssue({ code: "custom", path: ["CLOUDMERSIVE_API_KEY"], message: "Cloudmersive scanning needs an API key" });
   }
   if (value.STORAGE_PROVIDER === "s3" && (!value.S3_ACCESS_KEY || !value.S3_SECRET_KEY)) {
     ctx.addIssue({ code: "custom", path: ["STORAGE_PROVIDER"], message: "S3 credentials are required" });

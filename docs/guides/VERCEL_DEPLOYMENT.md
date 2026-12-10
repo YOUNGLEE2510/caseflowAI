@@ -18,7 +18,9 @@ Không có worker chạy liên tục. Thay vào đó `src/serverlessMaintenance.
 
 Rate limit đăng nhập/đặt lại mật khẩu dùng bộ nhớ của từng instance; trên serverless mỗi instance có bộ đếm riêng. Đặt lại mật khẩu có thêm chống trùng theo người nhận trong MongoDB (tối đa 1 email mỗi 2 phút), không phụ thuộc instance.
 
-Không tắt scanner để cho phép upload. Khi không có ClamAV, giữ chế độ fail-closed, không nhận tệp mới. Vercel Functions còn có giới hạn kích thước request; không giả định mức upload local 25 MB dùng được nguyên trạng.
+Không tắt scanner để cho phép upload. Vercel không chạy được ClamAV bên cạnh API, nên bản Vercel dùng dịch vụ quét Cloudmersive (`MALWARE_SCAN_MODE=cloudmersive`). Scanner vẫn fail-closed: chỉ khi Cloudmersive trả `CleanResult: true` thì tệp mới được nhận; phát hiện mã độc trả 422; thiếu khóa, hết hạn mức, quá thời gian hoặc phản hồi lạ đều trả 503. Vercel Functions còn có giới hạn kích thước request (khoảng 4,5 MB); không giả định mức upload local 25 MB dùng được nguyên trạng.
+
+Tệp đính kèm được gửi tới Cloudmersive (máy chủ ở nước ngoài) để quét. Ảnh sự cố có thể chứa thông tin cá nhân, nên phải nêu bên xử lý này trong thông báo quyền riêng tư và trong phần đồng ý của người tham gia nghiên cứu. Gói miễn phí có hạn mức lượt gọi mỗi tháng; hết hạn mức thì upload tạm dừng (503) chứ không bỏ qua bước quét.
 
 ## Cấu hình server-only
 
@@ -30,7 +32,7 @@ Chỉ đưa các biến cần thiết lên project/environment đích; không đ
 - `AI_INTERNAL_TOKEN`, `AI_REQUEST_TIMEOUT_MS` đủ cho cold start; `AI_SERVICE_URL` do binding sinh, không gán localhost.
 - `CLASSIFIER_REVIEWED_TRAINING_JSON` là Secret phía máy chủ khi chủ dự án duyệt dùng tập dev: mảng `text,label`, không đưa vào Git, biến public hoặc log. Bản demo được yêu cầu dùng 300 câu nền + 68 câu dev. Sau deploy, xác nhận `trainingSamples=368` và `modelVersion` tại trang Vận hành hoặc `/api/system/status` bằng tài khoản có quyền; READY và health API không chứng minh AI đã nạp đúng dữ liệu. Khi nhập qua CLI trên Windows, dùng JSON body file cho API cấu hình nếu pipeline stdin làm hỏng JSON; không truyền giá trị trong flag/command line. Giữ tệp tạm trong thư mục bị Git bỏ qua và xoá sau khi dùng. Bỏ biến rồi redeploy để trở về baseline 300 câu.
 - Cloudinary credentials ở server, storage private; `UPLOAD_DIR=/tmp/caseflow-uploads`.
-- `MALWARE_SCAN_MODE=clamav`; không công khai scanner endpoint và không tắt quét để bypass lỗi.
+- `MALWARE_SCAN_MODE=cloudmersive` và `CLOUDMERSIVE_API_KEY` (Sensitive, chỉ Production), tùy chọn `CLOUDMERSIVE_TIMEOUT_MS` (mặc định 20000). Trên máy chủ có ClamAV riêng thì dùng `MALWARE_SCAN_MODE=clamav`. Không tắt quét để bypass lỗi.
 - Chỉ bật SMTP/OAuth/LLM khi đã cấu hình và kiểm thử riêng. Callback OAuth hiện tại localhost phải được đổi sang hostname HTTPS đích trước khi dùng.
 
 Nếu `MFA_ENCRYPTION_KEY` trước đây vắng mặt, ứng dụng local dùng khóa SHA-256 dẫn xuất từ `caseflow-mfa:<JWT_SECRET>`. Không tạo khóa ngẫu nhiên khác cho các bản ghi MFA đã tồn tại. Cần bảo toàn khóa tương đương và ghi nhận nguồn dẫn xuất khi chuyển sang pilot; không in khóa ra log/chat.
