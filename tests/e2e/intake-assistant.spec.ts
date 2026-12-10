@@ -83,7 +83,8 @@ test("changing the apartment context discards analysis from the previous locatio
   await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
   await expect(page).toHaveURL(/\/overview$/);
   await page.goto("/cases/new");
-  await page.getByLabel("Cơ sở", { exact: true }).selectOption("TOWER-A");
+  // Rental metadata loads asynchronously; wait for the selector, not the temporary text fallback.
+  await page.getByRole("combobox", { name: "Cơ sở", exact: true }).selectOption("TOWER-A");
   await page.getByRole("main").getByLabel("Căn hộ", { exact: true }).selectOption("A301");
   await page.getByLabel("Mô tả chi tiết").fill("Ổ điện phòng khách bốc khói, có mùi khét từ sáng nay.");
   await page.getByRole("button", { name: "Phân tích bằng AI" }).click();

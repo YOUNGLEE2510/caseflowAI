@@ -80,6 +80,16 @@ const deliver = async (userIds: unknown[], options?: { aiDerived?: boolean }) =>
 };
 
 describe("web push", () => {
+  it.each(["json", "base64"])("accepts a %s service account pasted with surrounding whitespace", async format => {
+    const { config } = await import("../src/config.js");
+    const { webPushConfig } = await import("../src/services/push.js");
+    const original = config.FIREBASE_SERVICE_ACCOUNT;
+    config.FIREBASE_SERVICE_ACCOUNT = `\uFEFF \n${format === "json" ? original : Buffer.from(original).toString("base64")}\n `;
+    try {
+      expect(webPushConfig()?.firebase.projectId).toBe("demo-project");
+    } finally { config.FIREBASE_SERVICE_ACCOUNT = original; }
+  });
+
   it("preserves an active device when the project endpoint returns an unrelated 404", async () => {
     const staff = await signIn("agent@push.test");
     await call("/push/devices", staff.token, "PUT", { token: deviceB });

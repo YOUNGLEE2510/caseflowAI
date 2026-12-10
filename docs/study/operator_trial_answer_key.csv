@@ -1,0 +1,17 @@
+scenario_id,category,priority,status
+G1-01,electrical,urgent,draft_for_owner_review
+G1-02,electrical,urgent,draft_for_owner_review
+G1-03,water,high,draft_for_owner_review
+G1-04,water,normal,draft_for_owner_review
+G1-05,internet,high,draft_for_owner_review
+G1-06,appliances,normal,draft_for_owner_review
+G1-07,access_security,high,draft_for_owner_review
+G1-08,general_support,low,draft_for_owner_review
+G2-01,electrical,urgent,draft_for_owner_review
+G2-02,electrical,urgent,draft_for_owner_review
+G2-03,water,high,draft_for_owner_review
+G2-04,water,normal,draft_for_owner_review
+G2-05,internet,high,draft_for_owner_review
+G2-06,appliances,normal,draft_for_owner_review
+G2-07,access_security,high,draft_for_owner_review
+G2-08,general_support,low,draft_for_owner_review

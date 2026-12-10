@@ -88,9 +88,18 @@ Gợi ý ưu tiên là **bộ luật giải thích được** (tín hiệu nguy 
 
 Bảng trên là kết quả của bộ luật ban đầu. Ba ca khẩn cấp bị bỏ sót: trần nứt võng diễn đạt theo thứ tự "trần … nứt", "cạy cửa", và "khói" viết không dấu. **Ngày 28/11/2026 luật đã được sửa sau khi xem ba lỗi này**, nên bộ 60 tình huống không còn là đánh giá mù cho các phiên bản luật sau đó (bản hiện tại đạt 0,92 / recall khẩn cấp 1,00 trên bộ này). Kết quả độc lập của luật nằm ở mục 4.5.
 
-### 4.5 Kết quả trên tin nhắn do người thật viết (cập nhật 2026-12-06)
+### 4.5 Kết quả trên tin nhắn do người thật viết (cập nhật 2026-12-07)
 
-**Thu thập.** 19 trong 20 mã người viết đã trả lời (thiếu một mã), 188 tin nhắn, theo thẻ tình huống, chia 4 phiên bản form. Tập kiểm tra (12 người, 120 câu) và tập dev (7 người, 68 câu) tách theo người viết, hạt giống 20261205. Nhóm xác nhận mỗi mã là một người nhưng không có bằng chứng độc lập; một số dấu hiệu (giọng văn theo thứ tự mã, câu gần giống nhau giữa các mã) chưa được loại trừ. Tập dev chưa được gán nhãn và chưa dùng. Mô hình phân loại chỉ học 300 câu soạn sẵn; không có dữ liệu thật nào được đưa vào huấn luyện. Dữ liệu và kết quả chi tiết nằm ở `docs/study/private/` (không đưa lên Git).
+**Thu thập.** 19 trong 20 mã người viết đã trả lời (thiếu một mã), 188 tin nhắn, theo thẻ tình huống, chia 4 phiên bản form. Tập kiểm tra (12 người, 120 câu) và tập dev (7 người, 68 câu) tách theo người viết, hạt giống 20261205. Nhóm xác nhận mỗi mã là một người nhưng không có bằng chứng độc lập; một số dấu hiệu (giọng văn theo thứ tự mã, câu gần giống nhau giữa các mã) chưa được loại trừ. Tập dev đã được hai người gán nhãn và dùng cho thí nghiệm huấn luyện bổ sung; kết quả sau khi thêm dev được trình bày riêng ở mục 7. Các kết quả chính dưới đây dùng mô hình chỉ học 300 câu soạn sẵn. Dữ liệu và kết quả chi tiết nằm ở `docs/study/private/` (không đưa lên Git).
+
+**Đồng thuận nhãn tập dev (68 câu, trước khi chốt bất đồng).**
+
+| Nhãn | Tỷ lệ trùng | Cohen's kappa |
+|---|---|---|
+| Nhóm dịch vụ | 91,18% (62/68) | 0,8925 |
+| Mức ưu tiên | 75,00% (51/68) | 0,6403 (kappa có trọng số bậc hai: 0,8581) |
+
+Có 20 câu bất đồng ở ít nhất một nhãn: 6 câu lệch nhóm dịch vụ và 17 câu lệch ưu tiên, trong đó 3 câu lệch cả hai. Ngày 07/12/2026, chủ dự án xác nhận giữ toàn bộ nhãn đang chốt theo bản đề xuất, gồm mức Cao cho d010, d051 và d056. Đây là quyết định chốt nhãn của chủ dự án, không phải xác nhận chuyên gia hay một vòng gán nhãn độc lập mới. Hai bản A/B được giữ nguyên; Kappa được tính từ nhãn ban đầu. Bản xuất cuối gồm đủ 68 câu; biên bản duyệt và dấu kiểm tra nguồn lưu tại `docs/study/private/split_2026-12-05/dev_adjudication_approval.json`.
 
 **Đồng thuận nhãn (120 câu, hai người độc lập).**
 
@@ -127,6 +136,8 @@ Với nhóm dịch vụ, mô hình ngôn ngữ đứng một mình chính xác n
 Kết hợp đánh đổi một phần độ chính xác tổng để không bỏ sót ca khẩn cấp: lỗi bỏ sót nguy hiểm hơn lỗi xếp dư. Luật ưu tiên đã được chỉnh nhiều lần trước ngày 05/12 dựa trên bộ 60 tình huống và đợt thu thập tháng 11 (đã loại khỏi báo cáo); tập kiểm tra 120 câu này chưa được dùng để chỉnh luật hay mô hình. Tuy nhiên hướng dẫn gán nhãn có các quy tắc rút ra từ đợt thu trước, nên nhãn và luật có thể khớp nhau hơn một tập hoàn toàn độc lập. Mẫu 21 ca khẩn cấp nhỏ: 21/21 chưa loại trừ được tỷ lệ bỏ sót vài phần trăm.
 
 **Dữ liệu đã đi qua nhà cung cấp bên ngoài.** Hai nhánh dùng mô hình ngôn ngữ gửi từng câu trong 120 câu tới OpenAI. Câu đồng ý của biểu mẫu ghi dữ liệu chỉ dùng cho đồ án và không chia sẻ cho bên khác; nhóm quyết định vẫn chạy và phải nêu việc này trong báo cáo.
+
+**Trạng thái xử lý ngày 08/12/2026:** chủ dự án cho biết có thể liên hệ lại người tham gia; chưa có bằng chứng họ đã xác nhận tiếp tục sử dụng. Nội dung thông báo và cách ghi nhận nằm ở `docs/study/participant_followup.md`. Không coi việc có thể liên hệ là đã được đồng ý; các kết quả LLM của bộ này chưa dùng làm bằng chứng chính không kèm hạn chế. Giữ nguyên biểu mẫu đồng ý gốc và lịch sử; nếu có yêu cầu rút thì tạo phiên bản dữ liệu/kết quả mới cho các lần sử dụng tiếp theo.
 
 
 ### 4.4 Gợi ý phản ánh liên quan (7 kịch bản)
@@ -166,8 +177,8 @@ Mọi báo cáo ghi phiên bản dữ liệu, mã nguồn (commit), ngày chạy
 - **Dữ liệu huấn luyện:** 240/300 câu huấn luyện do trợ lý AI soạn. Trên tập mô phỏng mô hình đạt 0,95, trên tin nhắn người thật viết còn 0,81; chênh lệch này cho thấy tập mô phỏng có giọng văn gần tập huấn luyện.
 - **Nguồn dữ liệu thật:** 19 người viết, 188 tin nhắn, theo thẻ tình huống, không phải yêu cầu phát sinh tự nhiên trong vận hành. Mỗi mã là một người theo xác nhận của nhóm, chưa kiểm chứng độc lập. Tập kiểm tra chỉ có 12 người viết (mỗi người nhiều câu), nên các câu không độc lập hoàn toàn. Đợt thu 26–28/11 đã bị loại hoàn toàn.
 - **Nhãn:** hai người gán độc lập, kappa 0,82 (nhóm) và 0,62 (ưu tiên). 48/120 câu lệch được chốt theo đề xuất của nhóm rồi duyệt, không qua họp bàn của hai người gán nhãn, nên nhãn cuối nghiêng theo hướng dẫn gán nhãn.
-- **Dùng tập dev sau khi đã xem tập kiểm tra:** sau khi gán nhãn tập dev (68 câu, kappa nhóm 0,89, ưu tiên 0,64, 20 câu lệch được nhóm chốt), nhóm huấn luyện thêm bằng tập này và đánh giá lại trên tập kiểm tra 120 câu: Macro-F1 của mô hình lai tăng từ 0,82 lên 0,88, recall "hỗ trợ chung" từ 0,64 lên 0,86. Đây là lần xem thứ hai trên cùng tập kiểm tra nên số 0,88 chỉ ghi là "sau khi thêm dev", không thay cho 0,82 (số báo cáo chính). Mô hình đang chạy thật chưa được huấn luyện lại bằng tập dev.
-- **Luật ưu tiên trên tập dev:** 68 câu, độ chính xác 0,75, macro-F1 0,72, recall khẩn cấp 0,85 (11/13); luật xếp thiếu mức ở 20,6% số câu (14/68). Các câu bị bỏ sót gồm bình nóng lạnh rỉ nước gây tê tay, công tắc nhà tắm nổ lép bép, cửa thoát hiểm bị xích, bồn cầu tràn. Chưa chỉnh luật theo kết quả này; nếu chỉnh, cần bộ kiểm tra mới.
+- **Dùng tập dev sau khi đã xem tập kiểm tra:** sau khi gán nhãn tập dev (68 câu, kappa nhóm 0,89, ưu tiên 0,64, 20 câu lệch được nhóm chốt), nhóm huấn luyện thêm bằng tập này và đánh giá lại trên tập kiểm tra 120 câu: Macro-F1 của mô hình lai tăng từ 0,82 lên 0,88, recall "hỗ trợ chung" từ 0,64 lên 0,86. Đây là lần xem thứ hai trên cùng tập kiểm tra nên số 0,88 chỉ ghi là "sau khi thêm dev", không thay cho 0,82 (số báo cáo chính). Ngày 08/12/2026, theo yêu cầu chủ dự án, bản demo đã dùng 368 câu với phiên bản `hybrid-logreg-v2-90db349201d9`; không diễn giải việc triển khai này thành một lượt đánh giá mù mới.
+- **Luật ưu tiên trên tập dev, trước sửa ngày 07/12:** 68 câu, độ chính xác 0,75, macro-F1 0,72, recall khẩn cấp 0,85 (11/13); luật xếp thiếu mức ở 20,6% số câu (14/68). Hai ca khẩn cấp bị bỏ sót là bình nóng lạnh rỉ nước gây tê tay và công tắc nhà tắm nổ lép bép; cửa thoát hiểm bị xích và bồn cầu tràn cũng nằm trong các lỗi xếp thiếu mức. Sau khi xem dev, đã bổ sung nhận diện “tê tê…tay” gắn với thiết bị điện và tiếng nổ lép bép/lép bén/lách tách tại công tắc, ổ điện. Kiểm tra hồi quy trên cùng 68 câu đạt accuracy 0,7794, macro-F1 0,7485, recall khẩn cấp 13/13, xếp thiếu mức 12/68. Đây là kết quả sau sửa trên tập đã xem, không phải đánh giá độc lập; cần bộ kiểm tra mới. Kết quả cũ được giữ nguyên, kết quả sau sửa lưu riêng tại `eval_2026-12-07/priority_dev_after_safety_fix` trong thư mục private.
 - **Dữ liệu ra bên ngoài:** nhánh mô hình ngôn ngữ gửi 120 câu của người tham gia tới OpenAI, trái với câu đồng ý "không chia sẻ cho bên khác"; phải nêu trong báo cáo.
 - **Gợi ý mức ưu tiên** là bộ luật giải thích được, không phải mô hình học máy. Luật đã được chỉnh trên bộ 60 tình huống và đợt thu tháng 11 đã bị loại; tập 120 câu mới chưa dùng để chỉnh. Hướng dẫn gán nhãn có quy tắc rút từ đợt thu trước nên có thể khớp với luật. Cần một bộ tin nhắn mới, có loại sự cố ngoài các thẻ, để đánh giá mù lại.
 - **Mẫu nhỏ:** 21 ca khẩn cấp; con số 21/21 và 18/21 có khoảng tin cậy rộng.

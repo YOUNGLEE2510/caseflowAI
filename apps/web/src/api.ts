@@ -15,6 +15,7 @@ const REFRESH_SETTLE_MS = 1500;
 let sessionGeneration = 0;
 let refreshing: Promise<boolean> | null = null;
 let lastRenewal: { from: string | null; to: string } | null = null;
+let restoredUser: unknown = null;
 let accessToken: string | null = null;
 
 // Remove tokens persisted by older clients; refresh cookies restore the session.
@@ -25,10 +26,17 @@ export function getToken() {
   return accessToken;
 }
 
+export function consumeRestoredUser<T>(): T | null {
+  const user = restoredUser as T | null;
+  restoredUser = null;
+  return user;
+}
+
 export function setToken(token: string | null, _remember = true) {
   accessToken = token;
   sessionGeneration += 1;
   lastRenewal = null;
+  restoredUser = null;
   localStorage.removeItem(TOKEN_KEY);
   sessionStorage.removeItem(TOKEN_KEY);
   if (token) {
@@ -64,6 +72,7 @@ export async function restoreSession(): Promise<boolean> {
     const data = await response.json();
     if (generation !== sessionGeneration || typeof data.token !== "string") return false;
     setToken(data.token, Boolean(data.remember));
+    restoredUser = data.user && typeof data.user === "object" ? data.user : null;
     lastRenewal = { from: previousToken, to: data.token };
     return true;
   };

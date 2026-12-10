@@ -14,9 +14,11 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import FeatureUnion, Pipeline
 from ..config import TRAINING_EXAMPLES, DOMAIN_PROFILE
 from .text_utils import summarize, extract_entities
+from .reviewed_training import parse_reviewed_training
 
 VARIANTS = ("word", "character", "hybrid")
 DATASET_SHA256 = sha256(json.dumps(TRAINING_EXAMPLES, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+REVIEWED_TRAINING = parse_reviewed_training(os.getenv("CLASSIFIER_REVIEWED_TRAINING_JSON", ""))
 
 
 def classifier_pipeline(variant: str = "word") -> Pipeline:
@@ -33,6 +35,14 @@ def training_rows() -> tuple[list[str], list[str]]:
     for label, examples in TRAINING_EXAMPLES.items():
         texts.extend(examples)
         labels.extend([label] * len(examples))
+    seen = {" ".join(value.casefold().split()) for value in texts}
+    for text, label in REVIEWED_TRAINING:
+        key = " ".join(text.casefold().split())
+        if key in seen:
+            raise ValueError("Reviewed training overlaps existing training examples")
+        seen.add(key)
+        texts.append(text)
+        labels.append(label)
     return texts, labels
 
 
@@ -42,7 +52,8 @@ def build_classifier(variant: str = "word") -> Pipeline:
 
 
 def load_or_train(variant: str, directory: Path) -> tuple[Pipeline, dict]:
-    signature = f"2:{variant}:{DATASET_SHA256}:{sklearn.__version__}"
+    dataset_hash = sha256(json.dumps(training_rows(), ensure_ascii=False).encode()).hexdigest() if REVIEWED_TRAINING else DATASET_SHA256
+    signature = f"2:{variant}:{dataset_hash}:{sklearn.__version__}"
     version = f"{variant}-logreg-v2-{sha256(signature.encode()).hexdigest()[:12]}"
     directory.mkdir(parents=True, exist_ok=True)
     artifact, manifest = directory / f"{version}.joblib", directory / f"{version}.json"
@@ -58,9 +69,10 @@ def load_or_train(variant: str, directory: Path) -> tuple[Pipeline, dict]:
         except (OSError, ValueError, KeyError, EOFError, TypeError):
             pass
     model = build_classifier(variant)
-    metadata = {"version": version, "variant": variant, "datasetSha256": DATASET_SHA256,
+    metadata = {"version": version, "variant": variant, "datasetSha256": dataset_hash,
                 "sklearnVersion": sklearn.__version__, "trainingSamples": len(training_rows()[0]),
-                "trainedAt": datetime.now(timezone.utc).isoformat(), "datasetKind": "sample",
+                "trainedAt": datetime.now(timezone.utc).isoformat(), "datasetKind": "reviewed-derived" if REVIEWED_TRAINING else "sample",
+                "extraTrainingSamples": len(REVIEWED_TRAINING),
                 "domainProfile": DOMAIN_PROFILE, "confidenceCalibrated": False}
     temporary = directory / f".{version}-{uuid4().hex}.tmp"
     temp_manifest = temporary.with_suffix(".json.tmp")
