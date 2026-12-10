@@ -934,3 +934,7 @@ html[data-density="compact"] .service-workspace .data-table td { padding-block: 
 
 /* Case queue: the assignee sits under the requester so no column is added to the fixed-width table. */
 .cases-table .cell-assignee { display: block; margin-top: 2px; color: var(--subtle); font-size: 12px; font-weight: 500; }
+
+/* Draft button above the reply box. */
+.reply-draft { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 0 18px 10px; color: var(--muted); font-size: 13px; }
+.reply-draft span { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }

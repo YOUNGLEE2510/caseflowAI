@@ -77,6 +77,7 @@ function formatFileSize(bytes: number) {
 import { RelatedIncidentPanel } from "../components/RelatedIncidentPanel";
 import { IntakeVerificationPanel } from "../components/IntakeVerificationPanel";
 import { AiHiddenNotice } from "../components/AiHiddenNotice";
+import { ReplyDraftButton } from "../components/ReplyDraftButton";
 import { IntakeAssistantPanel } from "../components/IntakeAssistantPanel";
 import { AiConfidence } from "../components/AiConfidence";
 
@@ -457,7 +458,7 @@ export function CaseDetailPage() {
           {narrow ? actionBar : null}
           {canOperate && !aiHidden && <RecommendationPanel key={record._id} caseId={record._id}
             onAction={action => { const target = document.getElementById(["assign", "review_routing", "review_sla"].includes(action) ? "case-routing" : "case-conversation"); target?.scrollIntoView({ block: "center" }); target?.focus(); }}
-            onDraft={value => { setComment(value); setInternal(true); }} />}
+            onDraft={value => { setComment(value.replace(/\s*\[S\d+\]/g, "").trim()); setInternal(false); }} />}
 
           {!canOperate && !record.mergedIntoId && ["resolved", "closed"].includes(record.status) ? (
             <section className="panel requester-resolution-panel">
@@ -601,6 +602,9 @@ export function CaseDetailPage() {
                 <div className="inline-empty">{text("Chưa có phản hồi trong hồ sơ này.", "There are no replies yet.")}</div>
               ) : null}
             </div>
+            {canOperate && !aiHidden && !record.mergedIntoId && !["resolved", "closed"].includes(record.status) ?
+              <ReplyDraftButton key={record._id} caseId={record._id} disabled={saving} hasText={Boolean(comment.trim())}
+                onDraft={value => { setComment(value); setInternal(false); }} /> : null}
             <form className="comment-form" onSubmit={addComment}>
               <textarea
                 aria-label={text("Nội dung phản hồi", "Reply content")}
