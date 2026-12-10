@@ -181,9 +181,9 @@ caseSchema.pre("validate", function () {
     this.searchVersion = 1;
   }
 });
-caseSchema.pre("insertMany", function (next, docs: Array<{ code?: string; title?: string; requesterName?: string; searchTokens?: string[]; searchVersion?: number }>) {
+// Mongoose 9 passes the documents first and no longer passes `next`.
+caseSchema.pre("insertMany", function (docs: Array<{ code?: string; title?: string; requesterName?: string; searchTokens?: string[]; searchVersion?: number }>) {
   for (const doc of docs) { doc.searchTokens = caseSearchTokens(doc); doc.searchVersion = 1; }
-  next();
 });
 caseSchema.index({ organizationId: 1, propertyCode: 1, createdAt: -1 }, {
   partialFilterExpression: { propertyCode: { $type: "string" } }
