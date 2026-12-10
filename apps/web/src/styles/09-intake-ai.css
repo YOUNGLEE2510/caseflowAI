@@ -534,7 +534,7 @@
   font-size: 12px;
   line-height: 1.45;
 }
-.service-workspace :is(strong, b) { font-weight: 800; }
+.service-workspace :is(strong, b) { font-weight: 700; }
 .service-workspace :is(.attachment-list small, .file-upload-area small, .file-upload-area p) { font-size: 14px; line-height: 1.5; }
 .service-workspace .file-upload-dropzone strong { font-size: var(--text-body); font-weight: 500; }
 .service-workspace .file-upload-dropzone span,

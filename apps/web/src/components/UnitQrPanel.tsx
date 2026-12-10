@@ -17,12 +17,12 @@ async function renderCard(url: string, unitCode: string, propertyName: string) {
   const context = card.getContext("2d")!;
   context.fillStyle = "#ffffff"; context.fillRect(0, 0, card.width, card.height);
   context.fillStyle = "#12382f"; context.textAlign = "center";
-  context.font = "600 30px 'Nunito', sans-serif";
+  context.font = "600 30px 'Be Vietnam Pro', sans-serif";
   context.fillText("Quét mã để báo sự cố", card.width / 2, 56);
   context.drawImage(qr, 40, 80);
-  context.font = "700 44px 'Nunito', sans-serif";
+  context.font = "700 44px 'Be Vietnam Pro', sans-serif";
   context.fillText(`Căn ${unitCode}`, card.width / 2, 610);
-  context.font = "400 22px 'Nunito', sans-serif";
+  context.font = "400 22px 'Be Vietnam Pro', sans-serif";
   context.fillStyle = "#44564f";
   context.fillText(propertyName.slice(0, 40), card.width / 2, 646);
   context.fillText("Khẩn cấp (cháy, điện giật, ngập): gọi 114", card.width / 2, 680);
