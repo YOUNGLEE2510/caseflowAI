@@ -21,7 +21,8 @@ test("key pages keep named controls, 24px targets, one heading and readable cont
         for (const route of account.routes) {
           await page.goto(`/${route}`);
           await page.evaluate(value => { localStorage.setItem("caseflow.theme", value); document.documentElement.setAttribute("data-theme", value); }, theme);
-          await page.waitForTimeout(1000);
+          await expect(page.locator(".content h1").first()).toBeVisible({ timeout: 15000 });
+          await expect(page.locator(".content .spinner")).toHaveCount(0, { timeout: 15000 });
           const result = await page.evaluate(() => {
             const visible = (el: Element) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none"; };
             const name = (el: Element) => (el.getAttribute("aria-label") || el.getAttribute("aria-labelledby") || (el as HTMLElement).innerText || el.getAttribute("title") || (el as HTMLInputElement).placeholder || "").trim();
