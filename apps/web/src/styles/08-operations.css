@@ -944,9 +944,10 @@ html[data-density="compact"] .incident-metrics > div { min-height: 44px; }
 .sidebar .nav-section-label, .eyebrow, .data-table th { text-transform: uppercase; letter-spacing: 0.04em; }
 .data-table th { font-size: 12px; }
 .assignment-options { list-style: none; padding: 0; margin: 0; }
-.assignment-options li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.assignment-options li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--border); }
+.assignment-options li:last-child { border-bottom: 0; }
 .assignment-options li > div { min-width: 0; overflow-wrap: anywhere; }
-.assignment-options small { display: block; }
+.assignment-options small { display: block; color: var(--muted); }
 .assignment-options button { flex-shrink: 0; width: 36px; height: 36px; }
 
 /* Incident cards: uniform 2-column command grid on desktop with less empty space per card. */
