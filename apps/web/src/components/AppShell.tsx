@@ -395,8 +395,8 @@ export function AppShell() {
               placeholder={text("Tìm hồ sơ...", "Search cases...")}
               aria-label={text("Tìm hồ sơ", "Search cases")}
             />
-            <button type="button" className="global-search-shortcut" onClick={() => setPaletteOpen(true)} title={text("Đi nhanh tới trang hoặc hồ sơ", "Jump to a page or case")} aria-label={text("Mở bảng đi nhanh (Ctrl K)", "Open quick jump (Ctrl K)")}>
-              <kbd>Ctrl</kbd><kbd>K</kbd>
+            <button type="button" className="global-search-shortcut" onClick={() => setPaletteOpen(true)} title={text("Đi nhanh tới trang hoặc hồ sơ", "Jump to a page or case")} aria-label={text("Ctrl K — Mở bảng đi nhanh", "Ctrl K — Open quick jump")}>
+              <kbd>Ctrl</kbd> <kbd>K</kbd>
             </button>
           </form>
 
@@ -465,7 +465,7 @@ export function AppShell() {
               ) : null}
             </div>
             <div className="account-menu" ref={accountRef}>
-            <button type="button" className="user-summary" aria-label={text("Menu tài khoản", "Account menu")} aria-expanded={accountOpen} onClick={() => setAccountOpen(current => !current)} onKeyDown={event => { if (event.key === "Escape") setAccountOpen(false); }}>
+            <button type="button" className="user-summary" title={text("Menu tài khoản", "Account menu")} aria-haspopup="menu" aria-expanded={accountOpen} onClick={() => setAccountOpen(current => !current)} onKeyDown={event => { if (event.key === "Escape") setAccountOpen(false); }}>
               <Avatar name={user?.name || ""} color={user?.avatarColor} size="small" />
               <span>
                 <strong>{user?.name}</strong>

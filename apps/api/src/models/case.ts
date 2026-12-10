@@ -31,7 +31,7 @@ const commentSchema = new Schema(
 );
 const caseSchema = new Schema(
   {
-    organizationId: { type: Schema.Types.ObjectId, ref: "Organization", required: true, index: true },
+    organizationId: { type: Schema.Types.ObjectId, ref: "Organization", required: true },
     code: { type: String, required: true, unique: true },
     idempotencyKeyHash: { type: String },
     requestFingerprint: { type: String },
@@ -39,10 +39,10 @@ const caseSchema = new Schema(
     description: { type: String, required: true, trim: true },
     serviceKey: { type: String, required: true, index: true },
     category: { type: String, required: true, index: true },
-    priority: { type: String, enum: PRIORITIES, default: "normal", index: true },
-    status: { type: String, enum: CASE_STATUSES, default: "new", index: true },
+    priority: { type: String, enum: PRIORITIES, default: "normal" },
+    status: { type: String, enum: CASE_STATUSES, default: "new" },
     channel: { type: String, enum: CHANNELS, default: "portal" },
-    requesterId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
+    requesterId: { type: Schema.Types.ObjectId, ref: "User", required: true },
     requesterName: { type: String, required: true },
     createdById: { type: Schema.Types.ObjectId, ref: "User", default: null },
     createdByName: { type: String, default: "" },
@@ -51,10 +51,10 @@ const caseSchema = new Schema(
     mergedIntoId: { type: Schema.Types.ObjectId, ref: "CaseRecord", default: null },
     mergedAt: { type: Date, default: null },
     mergedById: { type: Schema.Types.ObjectId, ref: "User", default: null },
-    assigneeId: { type: Schema.Types.ObjectId, ref: "User", default: null, index: true },
+    assigneeId: { type: Schema.Types.ObjectId, ref: "User", default: null },
     assigneeName: { type: String, default: "" },
-    team: { type: String, required: true, index: true },
-    dueAt: { type: Date, required: true, index: true },
+    team: { type: String, required: true },
+    dueAt: { type: Date, required: true },
     resolvedAt: { type: Date, default: null },
     closedAt: { type: Date, default: null },
     slaBreached: { type: Boolean, default: false },
@@ -182,7 +182,7 @@ caseSchema.pre("validate", function () {
   }
 });
 // Mongoose 9 passes the documents first and no longer passes `next`.
-caseSchema.pre("insertMany", function (docs: Array<{ code?: string; title?: string; requesterName?: string; searchTokens?: string[]; searchVersion?: number }>) {
+(caseSchema as unknown as { pre: (hook: string, fn: (docs: Array<{ code?: string; title?: string; requesterName?: string; searchTokens?: string[]; searchVersion?: number }>) => void) => void }).pre("insertMany", function (docs) {
   for (const doc of docs) { doc.searchTokens = caseSearchTokens(doc); doc.searchVersion = 1; }
 });
 caseSchema.index({ organizationId: 1, propertyCode: 1, createdAt: -1 }, {
@@ -198,6 +198,7 @@ caseSchema.index({ organizationId: 1, "intakeVerification.reporterPhone": 1, cre
 });
 caseSchema.index({ organizationId: 1, "ai.riskScore": -1 });
 caseSchema.index({ organizationId: 1, assigneeId: 1, status: 1 });
+caseSchema.index({ organizationId: 1, requesterId: 1, updatedAt: -1 });
 // Default queue order (updatedAt) and the team queue. Search uses searchTokens, so there is no text index.
 caseSchema.index({ organizationId: 1, updatedAt: -1, _id: 1 });
 caseSchema.index({ organizationId: 1, team: 1, status: 1, dueAt: 1 });

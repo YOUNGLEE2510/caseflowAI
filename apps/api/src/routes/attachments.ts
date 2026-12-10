@@ -305,7 +305,7 @@ attachmentRouter.delete("/attachments/:id", validateObjectId("id"), async (req, 
       __v: { $add: [{ $ifNull: ["$__v", 0] }, 1] },
       events: { $concatArrays: [{ $ifNull: ["$events", []] }, { $literal: [{ _id: attachment._id, type: "attachment_deleted", internal: attachment.internal,
         label: "Tệp đính kèm đã được xóa", actorId: new Types.ObjectId(req.auth!.id), actorName: req.auth!.name, createdAt: new Date() }] }] }
-    } }], { updatePipeline: true });
+    } }], { updatePipeline: true } as Parameters<typeof CaseRecord.updateOne>[2]);
     await Attachment.updateOne({ ...filter, deletionLease: lease }, { $set: { deletedAt: new Date(), deleting: false, originalName: "deleted-file" },
       $unset: { objectKey: 1, storagePath: 1, uploadFingerprint: 1, deletionLease: 1, deletionLeaseUntil: 1 } });
   } catch {

@@ -18,21 +18,23 @@ export interface PublicUserSource {
   active: boolean;
   mustChangePassword?: boolean;
   mfaEnabled?: boolean;
+  mfaSecret?: string | null;
   aiSuggestionsHidden?: boolean;
   aiVisibilityChangedAt?: Date | null;
   studyCode?: string | null;
 }
 
 export function publicUser(user: PublicUserSource, organization?: { name: string; slug: string } | null, mfaVerified = false) {
+  const mfaEnabled = Boolean(user.mfaEnabled && (user.mfaSecret === undefined || Boolean(user.mfaSecret)));
   return {
     id: String(user._id), organizationId: String(user.organizationId),
     organizationName: organization?.name || "", organizationSlug: organization?.slug || "",
     name: user.name, email: user.email, role: effectiveRole(user.role), team: user.team,
     personnelManager: effectiveRole(user.role) === "manager",
     title: user.title, avatarColor: user.avatarColor, active: user.active,
-    mustChangePassword: Boolean(user.mustChangePassword), mfaEnabled: Boolean(user.mfaEnabled),
+    mustChangePassword: Boolean(user.mustChangePassword), mfaEnabled,
     aiSuggestionsHidden: user.role !== "requester" && Boolean(user.aiSuggestionsHidden),
     studyCode: user.role !== "requester" ? user.studyCode || null : null,
-    securityRequired: Boolean(user.mustChangePassword || (user.mfaEnabled && !mfaVerified) || (config.DEPLOYMENT_MODE === "pilot" && mustEnrolSecondFactor(user.role, user.studyCode) && !user.mfaEnabled))
+    securityRequired: Boolean(user.mustChangePassword || (mfaEnabled && !mfaVerified) || (config.DEPLOYMENT_MODE === "pilot" && mustEnrolSecondFactor(user.role, user.studyCode) && !mfaEnabled))
   };
 }

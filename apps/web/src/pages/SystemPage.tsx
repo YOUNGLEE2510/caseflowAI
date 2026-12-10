@@ -26,6 +26,13 @@ interface SystemStatus {
     bytes: number;
     files: number;
   };
+  malwareScanner?: {
+    mode: "disabled" | "clamav" | "cloudmersive";
+  };
+  llm?: {
+    configured: boolean;
+    model: string | null;
+  };
   counts: {
     overdueCases: number;
     unassignedCases: number;
@@ -187,6 +194,28 @@ export function SystemPage() {
                   {status.data.storage.provider === "cloudinary" ? "Cloudinary" : status.data.storage.provider === "s3" ? text("Kho đối tượng S3", "S3 object storage") : text("Ổ đĩa cục bộ", "Local disk")}
                 </dd>
               </div>
+              {status.data.malwareScanner ? (
+                <div>
+                  <dt>{text("Quét mã độc", "Malware scanner")}</dt>
+                  <dd className={status.data.malwareScanner.mode === "disabled" ? "inactive-label" : "active-label"}>
+                    {status.data.malwareScanner.mode === "cloudmersive"
+                      ? "Cloudmersive API"
+                      : status.data.malwareScanner.mode === "clamav"
+                        ? "ClamAV"
+                        : text("Đang tắt (chỉ dùng local)", "Disabled (local only)")}
+                  </dd>
+                </div>
+              ) : null}
+              {status.data.llm ? (
+                <div>
+                  <dt>{text("Trợ lý LLM", "LLM assistant")}</dt>
+                  <dd className={status.data.llm.configured ? "active-label" : "inactive-label"}>
+                    {status.data.llm.configured
+                      ? `${text("Đã cấu hình", "Configured")}${status.data.llm.model ? ` · ${status.data.llm.model}` : ""}`
+                      : text("Chưa bật (chỉ dùng mô hình cục bộ)", "Not enabled (local model only)")}
+                  </dd>
+                </div>
+              ) : null}
               <div>
                 <dt>{text("Kiểm tra lúc", "Checked at")}</dt>
                 <dd>{formatDate(status.data.checkedAt)}</dd>

@@ -730,7 +730,8 @@ h3,
 @media (max-width: 680px) {
   .service-workspace .topbar { gap: 12px; padding-inline: 16px; }
   .service-workspace .topbar-actions { flex: 0 0 auto; gap: 8px; }
-  .service-workspace .mobile-brand { flex: 1 1 0; min-width: 0; gap: 10px; }
+  .service-workspace .mobile-brand { flex: 1 1 0; min-width: 0; min-height: 44px; gap: 10px; }
+  .service-workspace .topbar .user-summary { min-width: 44px; min-height: 44px; justify-content: center; }
   .service-workspace .mobile-brand > span:last-child { min-width: 0; }
   .service-workspace .mobile-brand :is(strong, small) {
     overflow: hidden;

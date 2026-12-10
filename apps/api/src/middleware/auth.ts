@@ -48,7 +48,7 @@ export async function authenticate(req: Request, res: Response, next: NextFuncti
     return;
   }
   try {
-    const user = await User.findOne({ _id: claims.id, organizationId: claims.organizationId, active: true }).lean<PublicUserSource>();
+    const user = await User.findOne({ _id: claims.id, organizationId: claims.organizationId, active: true }).select("+mfaSecret").lean<PublicUserSource & { mfaSecret?: string | null }>();
     const organization = await Organization.exists({ _id: claims.organizationId, status: "active" });
     if (!user || !organization || (user.tokenVersion || 0) !== (claims.tokenVersion || 0)) {
       res.status(401).json({ message: "Phiên đăng nhập đã bị thu hồi. Vui lòng đăng nhập lại." });
@@ -72,7 +72,8 @@ export async function authenticate(req: Request, res: Response, next: NextFuncti
       res.status(403).json({ message: "Bạn cần đổi mật khẩu được cấp trước khi tiếp tục.", code: "PASSWORD_CHANGE_REQUIRED" });
       return;
     }
-    if (!securityPath && ((user.mfaEnabled && !session?.mfaVerified) || (config.DEPLOYMENT_MODE === "pilot" && mustEnrolSecondFactor(user.role, user.studyCode) && !user.mfaEnabled))) {
+    const mfaActive = Boolean(user.mfaEnabled && user.mfaSecret);
+    if (!securityPath && ((mfaActive && !session?.mfaVerified) || (config.DEPLOYMENT_MODE === "pilot" && mustEnrolSecondFactor(user.role, user.studyCode) && !mfaActive))) {
       res.status(403).json({ message: "Cần hoàn tất xác thực hai bước trong Hồ sơ cá nhân.", code: "MFA_REQUIRED" });
       return;
     }

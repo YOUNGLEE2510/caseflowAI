@@ -39,6 +39,7 @@ export function setToken(token: string | null, _remember = true) {
   restoredUser = null;
   localStorage.removeItem(TOKEN_KEY);
   sessionStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(REFRESH_PENDING_KEY);
   if (token) {
     localStorage.removeItem(LOGGED_OUT_KEY);
     localStorage.setItem(SESSION_HINT_KEY, "1");
@@ -48,6 +49,23 @@ export function setToken(token: string | null, _remember = true) {
   }
 }
 
+function waitForPendingRefresh(): Promise<void> {
+  const wait = Number(localStorage.getItem(REFRESH_PENDING_KEY)) + REFRESH_SETTLE_MS - Date.now();
+  if (!(wait > 0 && wait <= REFRESH_SETTLE_MS)) return Promise.resolve();
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      window.removeEventListener("storage", onStorage);
+      resolve();
+    };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === REFRESH_PENDING_KEY && event.newValue === null) done();
+    };
+    const timer = setTimeout(done, wait);
+    window.addEventListener("storage", onStorage);
+  });
+}
+
 export async function restoreSession(): Promise<boolean> {
   if (localStorage.getItem(LOGGED_OUT_KEY) === "true" || localStorage.getItem(SESSION_HINT_KEY) === "0") return false;
   if (refreshing) return refreshing;
@@ -55,8 +73,8 @@ export async function restoreSession(): Promise<boolean> {
   const previousToken = getToken();
   const renew = async () => {
     // We hold the lock, so a leftover mark belongs to a page that went away mid-refresh.
-    const wait = Number(localStorage.getItem(REFRESH_PENDING_KEY)) + REFRESH_SETTLE_MS - Date.now();
-    if (wait > 0 && wait <= REFRESH_SETTLE_MS) await new Promise(resolve => setTimeout(resolve, wait));
+    // Wake immediately if another tab clears the marker; otherwise cap at REFRESH_SETTLE_MS.
+    await waitForPendingRefresh();
     localStorage.setItem(REFRESH_PENDING_KEY, String(Date.now()));
     // keepalive lets the request finish, and the new cookie be stored, even if the page is left.
     let response: Response;

@@ -22,3 +22,12 @@ export function stageLap(req: Request) {
     last = now;
   };
 }
+
+/** Formats recorded stage timings as a standard HTTP Server-Timing header (no PII). */
+export function formatServerTiming(timings?: Record<string, number>): string {
+  if (!timings) return "";
+  return Object.entries(timings)
+    .filter(([stage, duration]) => /^[a-z0-9_-]+$/i.test(stage) && Number.isFinite(duration) && duration >= 0)
+    .map(([stage, duration]) => `${stage};dur=${duration}`)
+    .join(", ");
+}

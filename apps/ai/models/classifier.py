@@ -2,6 +2,7 @@
 import json
 import os
 import logging
+import unicodedata
 from threading import RLock
 from datetime import datetime, timezone
 from hashlib import sha256
@@ -21,12 +22,28 @@ DATASET_SHA256 = sha256(json.dumps(TRAINING_EXAMPLES, sort_keys=True, ensure_asc
 REVIEWED_TRAINING = parse_reviewed_training(os.getenv("CLASSIFIER_REVIEWED_TRAINING_JSON", ""))
 
 
+def normalize_vietnamese_plain(text: str) -> str:
+    """Lowercase and strip Vietnamese diacritics (including đ -> d) for unaccented matching."""
+    decomposed = unicodedata.normalize("NFD", text.lower())
+    stripped = "".join(ch for ch in decomposed if unicodedata.category(ch) != "Mn")
+    return stripped.replace("đ", "d")
+
+
 def classifier_pipeline(variant: str = "word") -> Pipeline:
     if variant not in VARIANTS:
         raise ValueError(f"Unsupported variant: {variant}")
-    word = TfidfVectorizer(lowercase=True, ngram_range=(1, 2), sublinear_tf=True)
-    char = TfidfVectorizer(lowercase=True, strip_accents="unicode", analyzer="char_wb", ngram_range=(3, 5), sublinear_tf=True)
-    features = FeatureUnion([("word", word), ("character", char)], transformer_weights={"word": 0.65, "character": 0.35}) if variant == "hybrid" else word if variant == "word" else char
+    word = TfidfVectorizer(lowercase=True, token_pattern=r"(?u)\b\w+\b", ngram_range=(1, 2), sublinear_tf=True)
+    plain_word = TfidfVectorizer(preprocessor=normalize_vietnamese_plain, token_pattern=r"(?u)\b\w+\b", ngram_range=(1, 2), sublinear_tf=True)
+    char = TfidfVectorizer(preprocessor=normalize_vietnamese_plain, analyzer="char_wb", ngram_range=(3, 5), sublinear_tf=True)
+    if variant == "hybrid":
+        features = FeatureUnion(
+            [("word", word), ("plain_word", plain_word), ("character", char)],
+            transformer_weights={"word": 0.35, "plain_word": 0.35, "character": 0.30},
+        )
+    elif variant == "word":
+        features = word
+    else:
+        features = char
     return Pipeline([("features", features), ("classifier", LogisticRegression(max_iter=1000, class_weight="balanced", C=20.0, random_state=42))])
 
 
@@ -53,8 +70,8 @@ def build_classifier(variant: str = "word") -> Pipeline:
 
 def load_or_train(variant: str, directory: Path) -> tuple[Pipeline, dict]:
     dataset_hash = sha256(json.dumps(training_rows(), ensure_ascii=False).encode()).hexdigest() if REVIEWED_TRAINING else DATASET_SHA256
-    signature = f"2:{variant}:{dataset_hash}:{sklearn.__version__}"
-    version = f"{variant}-logreg-v2-{sha256(signature.encode()).hexdigest()[:12]}"
+    signature = f"4:{variant}:{dataset_hash}:{sklearn.__version__}"
+    version = f"{variant}-logreg-v4-{sha256(signature.encode()).hexdigest()[:12]}"
     directory.mkdir(parents=True, exist_ok=True)
     artifact, manifest = directory / f"{version}.joblib", directory / f"{version}.json"
     if artifact.is_file() and manifest.is_file():

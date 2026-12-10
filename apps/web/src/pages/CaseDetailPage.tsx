@@ -504,6 +504,25 @@ export function CaseDetailPage() {
             </section>
           ) : null}
 
+          {user?.role !== "requester" && record.satisfaction ? (
+            <section className="panel" aria-label={text("Đánh giá từ người thuê", "Resident satisfaction")}>
+              <div className="panel-heading">
+                <div>
+                  <span className="eyebrow">{text("Phản hồi cư dân", "Resident feedback")}</span>
+                  <h2>{text("Đánh giá kết quả xử lý", "Resolution rating")}</h2>
+                </div>
+                <Star size={19} fill="currentColor" aria-hidden="true" />
+              </div>
+              <div className="case-description-copy">
+                <p>
+                  <strong>{record.satisfaction}/5</strong>
+                  {record.satisfactionAt ? ` · ${new Date(record.satisfactionAt).toLocaleString(locale === "vi" ? "vi-VN" : "en-US")}` : ""}
+                </p>
+                <p>{record.satisfactionComment || text("Người thuê không để lại nhận xét thêm.", "No additional comment provided.")}</p>
+              </div>
+            </section>
+          ) : null}
+
           {record.cycles?.length ? <section className="panel">
             <div className="panel-heading"><h2>{text("Lịch sử các lần xử lý", "Previous resolution cycles")}</h2></div>
             {record.cycles.map(cycle => <details key={cycle.cycleNumber} className="analysis-content">

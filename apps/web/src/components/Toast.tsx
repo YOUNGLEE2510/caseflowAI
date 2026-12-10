@@ -58,7 +58,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div className="toast-container" aria-live="polite" aria-label="Notifications">
+      <div className="toast-container" role="region" aria-live="polite" aria-label="Notifications">
         {toasts.map((t) => {
           const Icon = icons[t.type];
           return (

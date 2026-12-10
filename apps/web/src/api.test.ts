@@ -11,6 +11,26 @@ describe("API session handling", () => {
     await expect(restoreSession()).rejects.toThrow("Network unavailable");
     expect(localStorage.getItem("caseflow_refresh_pending")).toBeNull();
   });
+  it("clears any stale pending refresh marker on setToken and wakes early on storage clear", async () => {
+    localStorage.setItem("caseflow_refresh_pending", String(Date.now()));
+    setToken("fresh-login");
+    expect(localStorage.getItem("caseflow_refresh_pending")).toBeNull();
+
+    setToken(null);
+    localStorage.clear();
+    localStorage.setItem("caseflow_refresh_pending", String(Date.now()));
+    const fetcher = vi.fn().mockResolvedValueOnce(new Response('{"token":"restored","remember":true}'));
+    vi.stubGlobal("fetch", fetcher);
+    const start = Date.now();
+    const pending = restoreSession();
+    // Simulate another tab finishing refresh 20ms later
+    setTimeout(() => {
+      localStorage.removeItem("caseflow_refresh_pending");
+      window.dispatchEvent(new StorageEvent("storage", { key: "caseflow_refresh_pending", newValue: null }));
+    }, 20);
+    expect(await pending).toBe(true);
+    expect(Date.now() - start).toBeLessThan(500);
+  });
   it("publishes the server AI visibility only for the current authenticated session", async () => {
     setToken("current");
     const listener = vi.fn();

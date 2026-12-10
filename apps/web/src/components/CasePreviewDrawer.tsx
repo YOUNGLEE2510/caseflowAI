@@ -17,9 +17,13 @@ export function CasePreviewDrawer({ item, showRequester, onClose }: { item: Case
   const titleId = useId();
   const due = dueInfo(item, locale, text);
   useEffect(() => {
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const dialog = ref.current!;
     dialog.showModal();
-    return () => dialog.close();
+    return () => {
+      dialog.close();
+      previousFocus?.focus();
+    };
   }, []);
   const location = [item.propertyCode, item.unitCode, item.assetCode].filter(Boolean).join(" · ");
   const rows: Array<[string, string | undefined]> = [

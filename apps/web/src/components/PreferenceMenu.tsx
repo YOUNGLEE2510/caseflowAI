@@ -54,7 +54,7 @@ export function PreferenceMenu<T extends string>({ label, value, options, onChan
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
-        aria-label={`${label}: ${current?.label || value}`}
+        aria-label={compact ? `${value.toUpperCase()} — ${label}: ${current?.label || value}` : `${label}: ${current?.label || value}`}
         title={`${label}: ${current?.label || value}`}
         onClick={() => (open ? setOpen(false) : openMenu())}
         onKeyDown={event => { if (event.key === "ArrowDown" && !open) { event.preventDefault(); openMenu(); } }}

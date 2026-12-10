@@ -1,6 +1,7 @@
 import { Router, type Request } from "express";
 import { recordStudyConfirmation } from "../services/studyHandling.js";
-import { availablePersonnelFilter, isScheduledNow } from "../services/personnelPolicy.js";
+import { availablePersonnelFilter } from "../services/personnelPolicy.js";
+import { buildAssignmentOptions, restartCaseSla as restartSla, type LeanServiceDefinition as LeanService } from "../services/caseActionHelpers.js";
 import { createHash } from "node:crypto";
 import mongoose from "mongoose";
 import { z } from "zod";
@@ -22,33 +23,6 @@ import { organizationCalendar } from "../services/workingHours.js";
 import { caseDueAt } from "../services/caseDeadline.js";
 export const caseActionsRouter = Router();
 
-async function restartSla(record: any) {
-  const [service, organization] = await Promise.all([
-    ServiceDefinition.findOne({ organizationId: record.organizationId, key: record.serviceKey }).lean<LeanService>(),
-    Organization.findById(record.organizationId).select("settings.holidayDates").lean()
-  ]);
-  if (!service) throw new HttpError(422, "Dịch vụ của hồ sơ không còn tồn tại.");
-  const now = new Date();
-  record.cycles.push({
-    cycleNumber: record.reopenCount + 1, startedAt: record.slaStartedAt || record.createdAt,
-    resolvedAt: record.resolvedAt, closedAt: record.closedAt, dueAt: record.dueAt,
-    team: record.team, serviceKey: record.serviceKey, slaPausedHours: record.slaPausedHours,
-    breached: Boolean(record.slaBreached || (record.resolvedAt && record.resolvedAt > record.dueAt)),
-    satisfaction: record.satisfaction, satisfactionComment: record.satisfactionComment, satisfactionAt: record.satisfactionAt
-  });
-  record.slaStartedAt = now;
-  record.slaPausedAt = null;
-  record.slaPausedHours = 0;
-  record.slaPausedClockHours = 0;
-  record.dueAt = caseDueAt(now, record.priority, service.slaHours, organizationCalendar((organization as { settings?: { holidayDates?: string[] } } | null)?.settings));
-  record.slaBreached = false;
-  record.slaBreachedAt = null;
-  record.ai.riskScore = 0;
-  record.ai.riskFactors = [];
-  record.satisfaction = null;
-  record.satisfactionComment = "";
-  record.satisfactionAt = null;
-}
 caseActionsRouter.get("/cases/:id/assignment-options", validateObjectId("id"), requireRoles("agent", "manager", "org_admin", "platform_admin"), async (req, res) => {
   const record = await CaseRecord.findOne({ _id: req.params.id, ...caseScope(req.auth!) }).lean<{ team: string; serviceKey: string; category: string }>();
   if (!record) throw new HttpError(404, "Không tìm thấy hồ sơ.");
@@ -60,38 +34,8 @@ caseActionsRouter.get("/cases/:id/assignment-options", validateObjectId("id"), r
     if (req.auth!.role === "agent" && service.team !== req.auth!.team) throw new HttpError(403, "Nhân viên chỉ có thể phân luồng hồ sơ trong đơn vị phụ trách.");
     Object.assign(record, { team: service.team, serviceKey: service.key, category: service.category });
   }
-  const [agents, workloads] = await Promise.all([
-    User.find({ organizationId: req.auth!.organizationId, role: "agent", active: true, ...availablePersonnelFilter(), team: record.team })
-      .select("name skills maxCaseload workingDays workStart workEnd").lean<Array<{ _id: mongoose.Types.ObjectId; name: string; skills: string[]; maxCaseload: number; workingDays?: number[]; workStart?: string; workEnd?: string }>>(),
-    CaseRecord.aggregate([
-      { $match: { organizationId: new mongoose.Types.ObjectId(req.auth!.organizationId), status: { $nin: ["resolved", "closed"] }, assigneeId: { $ne: null } } },
-      { $group: { _id: "$assigneeId", open: { $sum: 1 }, overdue: { $sum: { $cond: [{ $and: [{ $ne: ["$status", "waiting"] }, { $lt: ["$dueAt", new Date()] }] }, 1, 0] } } } }
-    ])
-  ]);
-  const loads = new Map(workloads.map((row) => [String(row._id), row]));
-  const options = agents.map((agent) => {
-    const load = loads.get(String(agent._id));
-    const open = Number(load?.open || 0);
-    const capacity = Number.isFinite(agent.maxCaseload) && agent.maxCaseload > 0 ? agent.maxCaseload : 15;
-    return { id: String(agent._id), name: agent.name, open, overdue: Number(load?.overdue || 0), capacity, scheduledNow: isScheduledNow(agent),
-      atCapacity: open >= capacity, skillMatch: (agent.skills || []).some((skill: string) => [record.serviceKey, record.category].includes(skill)), utilization: open / capacity };
-  }).sort((a, b) => Number(a.atCapacity) - Number(b.atCapacity) || Number(b.scheduledNow) - Number(a.scheduledNow) || Number(b.skillMatch) - Number(a.skillMatch) || a.utilization - b.utilization || a.overdue - b.overdue || a.id.localeCompare(b.id));
-  if (isAiHidden(req.auth)) {
-    // Manual condition: the list needed to assign by hand, without ranking or skill-match hints.
-    const plain = options.map(({ skillMatch: _skillMatch, ...option }) => option).sort((a, b) => a.name.localeCompare(b.name, "vi"));
-    res.json({ options: plain, generatedAt: new Date().toISOString(), policy: "alphabetical", advisory: false });
-    return;
-  }
-  res.json({ options, generatedAt: new Date().toISOString(), policy: "capacity-skill-utilization", advisory: true });
+  res.json(await buildAssignmentOptions(req.auth!.organizationId, record, isAiHidden(req.auth)));
 });
-interface LeanService {
-  _id: mongoose.Types.ObjectId;
-  key: string;
-  category: string;
-  team: string;
-  slaHours: number;
-  requiredFields: string[];
-}
 
 interface LeanAssignee {
   _id: mongoose.Types.ObjectId;

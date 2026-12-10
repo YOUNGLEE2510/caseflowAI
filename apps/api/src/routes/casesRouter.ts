@@ -12,7 +12,7 @@ import { z } from "zod";
 import { requireRoles, isAdmin } from "../middleware/auth.js";
 import { HttpError } from "../middleware/error.js";
 import { validateObjectId } from "../middleware/validateId.js";
-import { stageLap } from "../middleware/stageTimer.js";
+import { formatServerTiming, stageLap } from "../middleware/stageTimer.js";
 import {
   CASE_STATUSES,
   CaseRecord,
@@ -423,6 +423,8 @@ casesRouter.post("/cases", (_req, _res, next) => withAiBudget(config.CASE_TRIAGE
   });
 
   lap("push_urgent");
+  const serverTiming = formatServerTiming(req.stageTimings);
+  if (serverTiming) res.set("Server-Timing", serverTiming);
   res.status(201).json({ case: presentCase(record, req.auth!), similar: isAiHidden(req.auth) ? [] : similar });
 });
 
