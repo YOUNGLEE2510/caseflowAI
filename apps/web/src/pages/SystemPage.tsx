@@ -112,6 +112,8 @@ export function SystemPage() {
     if (!status.data.database.connected) healthIssues.push({ tone: "danger", text: text("MongoDB mất kết nối", "MongoDB is disconnected") });
     if (!status.data.ai.connected) healthIssues.push({ tone: "warning", text: status.data.ai.warming ? text("Dịch vụ AI đang khởi động", "AI service is starting") : text("Dịch vụ AI không kết nối, đang dùng bộ quy tắc dự phòng", "AI service is down, rule-based fallback is active") });
     if (failedJobs) healthIssues.push({ tone: "warning", text: text(`${failedJobs} tác vụ nền cần xử lý`, `${failedJobs} background job(s) need attention`) });
+    // Without the job list the page cannot say that nothing needs attention.
+    else if (jobs.error) healthIssues.push({ tone: "warning", text: text("Chưa đọc được trạng thái tác vụ nền", "Background job status is unavailable") });
     if (status.data.counts.overdueCases) healthIssues.push({ tone: "warning", text: text(`${status.data.counts.overdueCases} hồ sơ quá hạn`, `${status.data.counts.overdueCases} overdue case(s)`) });
   }
 
@@ -143,8 +145,10 @@ export function SystemPage() {
 
       {status.data && !status.loading ? (
         <>
-          <section className={`system-health ${healthIssues.some(item => item.tone === "danger") ? "system-health-danger" : healthIssues.length ? "system-health-warning" : "system-health-ok"}`} role="status" aria-label={text("Tóm tắt tình trạng", "Health summary")}>
-            <strong>{healthIssues.length ? text(`${healthIssues.length} mục cần chú ý`, `${healthIssues.length} item(s) need attention`) : text("Các thành phần đang hoạt động bình thường", "All checked components are working")}</strong>
+          <section className={`system-health ${healthIssues.some(item => item.tone === "danger") ? "system-health-danger" : healthIssues.length ? "system-health-warning" : jobs.data && !jobs.loading ? "system-health-ok" : ""}`} role="status" aria-label={text("Tóm tắt tình trạng", "Health summary")}>
+            <strong>{healthIssues.length ? text(`${healthIssues.length} mục cần chú ý`, `${healthIssues.length} item(s) need attention`)
+              : jobs.loading || !jobs.data ? text("Đang kiểm tra tác vụ nền…", "Checking background jobs…")
+              : text("Các thành phần đang hoạt động bình thường", "All checked components are working")}</strong>
             {healthIssues.length ? <ul>{healthIssues.map(item => <li key={item.text}>{item.text}</li>)}</ul> : null}
           </section>
           <section className="system-services">
