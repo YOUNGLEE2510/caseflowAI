@@ -70,11 +70,11 @@ docker compose --env-file .env.docker -f compose.yml -f compose.https.yml -f com
 
 Không bật profile `local-db` hoặc `legacy-s3` khi dùng Atlas/Cloudinary. Không chạy seed, `down -v`, volume prune, migration hoặc restore để thử máy chủ. Nếu kết nối database hiện tại, các worker nghiệp vụ bình thường có thể cập nhật SLA/outbox; cần environment/DB riêng cho kiểm thử cô lập trước khi chuyển traffic thật.
 
-`compose.oracle.yml` đặt ARM64, giới hạn RAM container tổng dưới 12 GB, ép rental/pilot/no-seed, giữ ClamAV và nạp nginx dành riêng cho đường vào HTTPS qua Caddy. Giới hạn RAM là điểm bắt đầu, chưa được benchmark; build tuần tự để giảm đỉnh tài nguyên. Giữ nguyên cấu hình local `nginx/default.conf`.
+`compose.oracle.yml` đặt ARM64, giới hạn RAM container tổng dưới 12 GB, ép rental/pilot/no-seed, giữ ClamAV và nạp nginx dành riêng cho đường vào HTTPS qua Caddy. Giới hạn RAM là điểm bắt đầu, chưa được benchmark; build tuần tự để giảm đỉnh tài nguyên. Giữ nguyên cấu hình local `docker/nginx/default.conf`.
 
 ## 7. Xác minh trước khi sử dụng
 
-- Image/requirements build được trên ARM64; nginx/Caddy parse config hợp lệ; mọi service healthy.
+- Image/requirements build được trên ARM64; docker/nginx/Caddy parse config hợp lệ; mọi service healthy.
 - Chứng chỉ HTTPS hợp lệ; chỉ 80/443 và SSH giới hạn được phép truy cập từ ngoài.
 - API `/api/health` kết nối đúng DB, AI health báo `domainProfile=rental`; scanner sẵn sàng và upload lỗi khi scanner bị ngắt.
 - Refresh cookie, OAuth callback, CORS/CSRF, giới hạn request và IP qua hai proxy đúng.

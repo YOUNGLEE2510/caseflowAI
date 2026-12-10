@@ -12,9 +12,9 @@ Railway không chạy nguyên file Docker Compose như một máy chủ Docker. 
 
 | Thành phần | Cách triển khai | Truy cập |
 |---|---|---|
-| Web/nginx | Build từ `Dockerfile.web` | Domain HTTPS công khai |
-| API Express | Build từ `Dockerfile.api`; ban đầu một replica | Qua reverse proxy web hoặc domain API được cấu hình riêng |
-| AI FastAPI | Build từ `Dockerfile.ai` | Mạng nội bộ, giữ `AI_INTERNAL_TOKEN` |
+| Web/nginx | Build từ `docker/Dockerfile.web` | Domain HTTPS công khai |
+| API Express | Build từ `docker/Dockerfile.api`; ban đầu một replica | Qua reverse proxy web hoặc domain API được cấu hình riêng |
+| AI FastAPI | Build từ `docker/Dockerfile.ai` | Mạng nội bộ, giữ `AI_INTERNAL_TOKEN` |
 | ClamAV | Container image riêng | Mạng nội bộ, không mở scanner ra Internet |
 | MongoDB | Tiếp tục MongoDB Atlas | Tài khoản DB ít quyền, quy tắc mạng phù hợp |
 | Tệp đính kèm | Tiếp tục Cloudinary private | Giữ cơ chế cấp quyền tải hiện tại |
@@ -60,7 +60,7 @@ Free giới hạn 0,5 GB RAM/service sau trial theo bảng giá đang công bố
 ## Các thay đổi kỹ thuật cần chuẩn bị, chưa thực hiện
 
 - Giữ build context tại gốc monorepo; Dockerfile web/API đang COPY root lockfile và cả hai workspace manifest. Chọn đúng Dockerfile cho mỗi service.
-- Sửa `nginx/default.conf`: hiện dùng DNS resolver Docker `127.0.0.11` và upstream `http://api:4000`; không dùng nguyên trạng trên Railway. Có thể giữ mô hình cùng origin để đơn giản cookie/CORS.
+- Sửa `docker/nginx/default.conf`: hiện dùng DNS resolver Docker `127.0.0.11` và upstream `http://api:4000`; không dùng nguyên trạng trên Railway. Có thể giữ mô hình cùng origin để đơn giản cookie/CORS.
 - Kiểm tra port thực tế và interface bind của từng service; AI đang bind `0.0.0.0:8001`, API dùng `config.PORT`, nginx dùng 80. Cấu hình Railway target port tương ứng hoặc hỗ trợ biến `PORT` phù hợp; không đổi port theo phỏng đoán.
 - Thiết lập `DOMAIN_PROFILE=rental`, `AUTO_SEED=false`, HTTPS public origin và môi trường pilot đáp ứng các kiểm tra cấu hình hiện có.
 - Kiểm tra trusted proxy và forwarded HTTPS: Railway kết thúc TLS ở proxy; cấu hình nginx hiện chuyển `$scheme` xuống API. Không tin tùy ý header do khách gửi, đồng thời phải để cookie/OAuth biết đúng origin HTTPS.

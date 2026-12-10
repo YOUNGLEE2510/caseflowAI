@@ -43,11 +43,11 @@ Yêu cầu dịch vụ gồm phản ánh của người thuê (gửi qua cổng,
 | `apps/api/src/evaluation/priority_scenarios.json` | 60 tình huống | Trợ lý AI soạn theo định nghĩa ưu tiên | Kiểm tra gợi ý ưu tiên |
 | `apps/ai/tests/fixtures/rental_related_scenarios.json` | 7 kịch bản | Nhóm tự viết | Kiểm tra gợi ý liên quan |
 
-Rủi ro chính: tập huấn luyện và tập kiểm tra mô phỏng do cùng nhóm/công cụ viết nên có "giọng văn" giống nhau, làm điểm cao hơn thực tế. Vì vậy kết quả cuối phải lấy trên tập do người thật viết (mục 6). Dữ liệu thật của người thuê, nếu có, phải được ẩn danh bằng `python -m apps.ai.prepare_caseflow_dataset` và chia theo thời gian hoặc theo người gửi, không chia ngẫu nhiên các câu của cùng một hồ sơ.
+Rủi ro chính: tập huấn luyện và tập kiểm tra mô phỏng do cùng nhóm/công cụ viết nên có "giọng văn" giống nhau, làm điểm cao hơn thực tế. Vì vậy kết quả cuối phải lấy trên tập do người thật viết (mục 6). Dữ liệu thật của người thuê, nếu có, phải được ẩn danh bằng `python -m apps.ai.training.prepare_caseflow_dataset` và chia theo thời gian hoặc theo người gửi, không chia ngẫu nhiên các câu của cùng một hồ sơ.
 
 ## 4. Thí nghiệm và kết quả hiện có
 
-Tái lập: `npm run evaluate:ai`, `npm run evaluate:retrieval`, `npm run evaluate:priority`, `python -m apps.ai.evaluate_related`. Báo cáo ghi tại `artifacts/ai-evaluation/`.
+Tái lập: `npm run evaluate:ai`, `npm run evaluate:retrieval`, `npm run evaluate:priority`, `python -m apps.ai.evaluation.evaluate_related`. Báo cáo ghi tại `artifacts/ai-evaluation/`.
 
 ### 4.1 Phân loại nhóm dịch vụ (60 câu kiểm tra mô phỏng, huấn luyện 300 câu)
 
@@ -165,10 +165,10 @@ Bộ quá nhỏ để kết luận; ngưỡng 0,5 chưa hiệu chỉnh. Cần m�
 
 Bộ công cụ và mẫu biểu ở `docs/study/` (`README.md` hướng dẫn chi tiết):
 
-1. **Gán nhãn độc lập** tập kiểm tra bởi hai người → `python -m apps.ai.analyze_study agreement …` (kappa, danh sách bất đồng). Đã làm với 120 câu, xem mục 4.5.
-2. **Tập kiểm tra do người thật viết** → `python apps/ai/evaluate.py --dataset … --output …`, thêm `--extra-train <csv>` để huấn luyện bổ sung bằng tập dev. Đã làm với 12 người viết, xem mục 4.5.
-3. **Thử nghiệm có/không gợi ý AI** với 5–8 người đóng vai điều phối, đối trọng thứ tự → `python -m apps.ai.analyze_study timing …` (trung vị, IQR, Wilcoxon cặp).
-4. **Bảng hỏi SUS** sau buổi thử → `python -m apps.ai.analyze_study sus …`.
+1. **Gán nhãn độc lập** tập kiểm tra bởi hai người → `python -m apps.ai.evaluation.analyze_study agreement …` (kappa, danh sách bất đồng). Đã làm với 120 câu, xem mục 4.5.
+2. **Tập kiểm tra do người thật viết** → `python apps/ai/evaluation/evaluate.py --dataset … --output …`, thêm `--extra-train <csv>` để huấn luyện bổ sung bằng tập dev. Đã làm với 12 người viết, xem mục 4.5.
+3. **Thử nghiệm có/không gợi ý AI** với 5–8 người đóng vai điều phối, đối trọng thứ tự → `python -m apps.ai.evaluation.analyze_study timing …` (trung vị, IQR, Wilcoxon cặp).
+4. **Bảng hỏi SUS** sau buổi thử → `python -m apps.ai.evaluation.analyze_study sus …`.
 
 Mọi báo cáo ghi phiên bản dữ liệu, mã nguồn (commit), ngày chạy và nêu rõ dữ liệu nào là mô phỏng. Không điền số giả cho các mục chưa đo.
 

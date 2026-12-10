@@ -26,5 +26,5 @@
 3. Turn the switch off as admin; the dispatcher reloads the page → AI panels reappear.
 4. Admin → export study CSV for today → one row per case handled, `condition` matches the switch
    state at confirmation, no names/phones/emails/descriptions.
-5. Run `python -m apps.ai.analyze_study timing <exported file>` after adding the
+5. Run `python -m apps.ai.evaluation.analyze_study timing <exported file>` after adding the
    `classification_correct` column — it must parse without edits to other columns.

@@ -45,4 +45,4 @@ Lưu trong `docs/study/private/operator_trial_2026-12-07/` (Git bỏ qua):
 - `observations.csv`: participant, case_code, condition, issue, assistance, excluded, exclusion_reason. Ghi lỗi quan sát được; không ghi nội dung cá nhân.
 - Đáp án đã khóa và bằng chứng phiên bản hệ thống lưu riêng, không gửi cho người làm thử trước buổi.
 
-Phân tích bằng `python -m apps.ai.analyze_study timing <timing.csv>` và `python -m apps.ai.analyze_study sus <sus.csv>`. Báo cáo thời gian trung vị từng người ở hai điều kiện, thay đổi độ đúng và SUS từng người. Nếu có ít hơn 5 người, ghi “thử nghiệm thăm dò”, không kết luận ý nghĩa thống kê hoặc AI chắc chắn giúp làm nhanh hơn.
+Phân tích bằng `python -m apps.ai.evaluation.analyze_study timing <timing.csv>` và `python -m apps.ai.evaluation.analyze_study sus <sus.csv>`. Báo cáo thời gian trung vị từng người ở hai điều kiện, thay đổi độ đúng và SUS từng người. Nếu có ít hơn 5 người, ghi “thử nghiệm thăm dò”, không kết luận ý nghĩa thống kê hoặc AI chắc chắn giúp làm nhanh hơn.

@@ -1,6 +1,6 @@
 # Tài liệu lưu trữ
 
-Các tài liệu trong thư mục này mô tả phương án đã thử hoặc nghiên cứu nhưng **không dùng cho bản bảo vệ**. Phương án chính là Vercel + MongoDB Atlas + Cloudinary ([VERCEL_DEPLOYMENT.md](../VERCEL_DEPLOYMENT.md)).
+Các tài liệu trong thư mục này mô tả phương án đã thử hoặc nghiên cứu nhưng **không dùng cho bản bảo vệ**. Phương án chính là Vercel + MongoDB Atlas + Cloudinary ([VERCEL_DEPLOYMENT.md](../guides/VERCEL_DEPLOYMENT.md)).
 
 | Tài liệu | Nội dung | Ghi chú |
 |---|---|---|

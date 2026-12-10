@@ -1,5 +1,5 @@
 import pytest
-from apps.ai.evaluate_sla import evaluate
+from apps.ai.evaluation.evaluate_sla import evaluate
 
 
 def test_sla_evaluation_compares_model_and_rule(tmp_path):

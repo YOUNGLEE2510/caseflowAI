@@ -7,9 +7,9 @@ Subcommands
   agreement  CSV id,text,annotator_a,annotator_b with category labels; reports Cohen's kappa.
 
 Examples
-  python -m apps.ai.analyze_study timing docs/study/timing.csv
-  python -m apps.ai.analyze_study sus docs/study/sus.csv
-  python -m apps.ai.analyze_study agreement docs/study/annotations.csv --output artifacts/study/agreement.json
+  python -m apps.ai.evaluation.analyze_study timing docs/study/timing.csv
+  python -m apps.ai.evaluation.analyze_study sus docs/study/sus.csv
+  python -m apps.ai.evaluation.analyze_study agreement docs/study/annotations.csv --output artifacts/study/agreement.json
 """
 from __future__ import annotations
 

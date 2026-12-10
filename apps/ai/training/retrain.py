@@ -9,7 +9,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
@@ -18,7 +18,7 @@ import sklearn
 from sklearn.metrics import classification_report, confusion_matrix, f1_score
 from apps.ai.config import CATEGORY_NAMES
 from apps.ai.models.classifier import classifier_pipeline, VARIANTS
-from apps.ai.prepare_caseflow_dataset import prepare_dataset
+from apps.ai.training.prepare_caseflow_dataset import prepare_dataset
 
 
 def retrain(source: Path, registry: Path, minimum_f1: float = 0.7) -> dict:
@@ -26,7 +26,7 @@ def retrain(source: Path, registry: Path, minimum_f1: float = 0.7) -> dict:
         raise ValueError("minimum_f1 must be between zero and one")
     snapshot = source.read_bytes()
     code_hash = hashlib.sha256(b"".join(path.read_bytes() for path in (
-        Path(__file__), Path(__file__).parent / "models" / "classifier.py",
+        Path(__file__), Path(__file__).resolve().parents[1] / "models" / "classifier.py",
         Path(__file__).parent / "prepare_caseflow_dataset.py"))).hexdigest()
     signature = snapshot + json.dumps([1, sklearn.__version__, minimum_f1, sorted(CATEGORY_NAMES), code_hash]).encode()
     version = hashlib.sha256(signature).hexdigest()

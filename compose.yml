@@ -45,7 +45,7 @@ services:
     restart: unless-stopped
     build:
       context: .
-      dockerfile: Dockerfile.web
+      dockerfile: docker/Dockerfile.web
     ports:
       - '127.0.0.1:8080:80'
     depends_on:
@@ -77,7 +77,7 @@ services:
     restart: unless-stopped
     build:
       context: .
-      dockerfile: Dockerfile.ai
+      dockerfile: docker/Dockerfile.ai
     environment:
       CLASSIFIER_VARIANT: hybrid
       CLASSIFIER_REVIEWED_TRAINING_JSON: ${CLASSIFIER_REVIEWED_TRAINING_JSON:-}
@@ -95,7 +95,7 @@ services:
     restart: unless-stopped
     build:
       context: .
-      dockerfile: Dockerfile.api
+      dockerfile: docker/Dockerfile.api
     environment:
       MONGODB_URI: ${MONGODB_URI:-mongodb://${MONGO_APP_USER}:${MONGO_APP_PASSWORD}@mongo:27017/?authSource=admin}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET before starting compose}
