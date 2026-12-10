@@ -224,6 +224,7 @@ export function NewCasePage() {
             <label className="field field-wide">
               <span>{text("Mô tả chi tiết", "Details")}</span>
               <textarea
+                aria-describedby="description-hint"
                 value={description}
                 onChange={(event) => {
                   setDescription(event.target.value);
@@ -238,7 +239,11 @@ export function NewCasePage() {
                 minLength={12}
                 maxLength={5000}
               />
-              <small>{description.length}/5,000 {text("ký tự", "characters")}</small>
+              <small id="description-hint" className={description.trim().length < 12 ? "field-hint-pending" : undefined}>
+                {description.trim().length < 12
+                  ? text(`Cần ít nhất 12 ký tự để gửi (còn thiếu ${12 - description.trim().length}).`, `At least 12 characters are needed to submit (${12 - description.trim().length} to go).`)
+                  : `${description.length}/5,000 ${text("ký tự", "characters")}`}
+              </small>
             </label>
             {user?.role !== "requester" ? <label className="field">
               <span>{text("Kênh tiếp nhận", "Intake channel")}</span>
@@ -322,7 +327,7 @@ export function NewCasePage() {
               {analyzing ? <span className="spinner" /> : <Sparkles size={17} />}
               {analyzing ? text("Đang phân tích", "Analyzing") : text("Phân tích bằng AI", "Analyze with AI")}
             </button> : null}
-            <button className="button button-primary" disabled={submitting || description.trim().length < 12}>
+            <button className="button button-primary" disabled={submitting || description.trim().length < 12} aria-describedby="description-hint">
               {submitting ? <span className="spinner spinner-light" /> : null}
               {text("Tạo hồ sơ", "Create request")}
               {!submitting ? <ArrowRight size={17} /> : null}

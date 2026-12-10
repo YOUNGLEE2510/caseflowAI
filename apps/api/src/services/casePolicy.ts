@@ -32,6 +32,7 @@ export function presentCase(record: any, viewer: Pick<AuthUser, "role" | "aiHidd
   delete value.requestFingerprint;
   delete value.searchTokens;
   delete value.searchVersion;
+  if (Array.isArray(value.comments)) value.comments = value.comments.map(({ clientKeyHash: _key, ...comment }: any) => comment);
     delete value.deliveryEvents;
   if (role !== "requester") return isAiHidden(viewer) ? stripAiFromCase(value) : value;
   return {

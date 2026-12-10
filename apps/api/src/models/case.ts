@@ -23,6 +23,8 @@ const commentSchema = new Schema(
     body: { type: String, required: true, trim: true },
     internal: { type: Boolean, default: false },
     attachmentIds: [{ type: Schema.Types.ObjectId, ref: "Attachment" }],
+    // SHA-256 of the author and the client's Idempotency-Key: a retried post after a lost response is not stored twice.
+    clientKeyHash: { type: String, default: undefined },
     createdAt: { type: Date, default: Date.now }
   },
   { _id: true }

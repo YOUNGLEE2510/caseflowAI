@@ -728,3 +728,6 @@
 .priority-suggestion-head > span { font-size: 0.82rem; color: var(--muted); }
 .priority-suggestion ul { margin: 0; padding-left: 18px; font-size: 0.85rem; overflow-wrap: anywhere; }
 .priority-suggestion .text-link { justify-self: start; }
+
+/* Says what is missing before the request can be sent, instead of only disabling the button. */
+.field small.field-hint-pending { color: var(--warning); font-weight: 600; }

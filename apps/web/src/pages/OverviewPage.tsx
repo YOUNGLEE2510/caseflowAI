@@ -91,7 +91,7 @@ export function OverviewPage() {
                 <span>{text("Yêu cầu chưa hoàn tất", "Open requests")}</span>
               </Link>
             </article>
-            <Link to={count("waiting") || !count("resolved") ? "/cases?status=waiting" : "/cases?status=resolved"} className="requester-summary-warning">
+            <Link to="/cases?status=awaiting_requester" className="requester-summary-warning">
               <strong>{waitingCount}</strong>
               <span>{text("Chờ bạn phản hồi", "Waiting for you")}</span>
             </Link>
