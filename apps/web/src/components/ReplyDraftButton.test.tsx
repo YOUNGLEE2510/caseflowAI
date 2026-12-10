@@ -16,10 +16,12 @@ afterEach(async () => { if (root) await act(async () => root!.unmount()); contai
 function server(recommendation: unknown, generation = true) {
   vi.mocked(api).mockImplementation(async (path: string) => (path === "/knowledge/capabilities" ? { generation } : { recommendation }) as never);
 }
+let typed = "";
 async function show(hasText = false) {
   const onDraft = vi.fn();
+  typed = "";
   container = document.createElement("div"); document.body.append(container); root = createRoot(container);
-  await act(async () => root!.render(<ReplyDraftButton caseId="c1" disabled={false} hasText={hasText} onDraft={onDraft} />));
+  await act(async () => root!.render(<ReplyDraftButton caseId="c1" disabled={false} hasText={hasText} getText={() => typed} onDraft={onDraft} />));
   return { onDraft, button: container.querySelector("button")! };
 }
 
@@ -47,4 +49,22 @@ it("stays out of the page when no model is configured", async () => {
   server(null, false);
   await show();
   expect(container.innerHTML).toBe("");
+});
+
+it("keeps text typed while the draft was being prepared and offers to replace or append", async () => {
+  let release: (value: unknown) => void = () => undefined;
+  vi.mocked(api).mockImplementation(async (path: string) => {
+    if (path === "/knowledge/capabilities") return { generation: true } as never;
+    if (path === "/recommendations") return new Promise(resolve => { release = resolve; }) as never;
+    return {} as never;
+  });
+  const { onDraft, button } = await show();
+  await act(async () => { button.click(); });
+  typed = "Em đang kiểm tra lại";
+  await act(async () => release({ recommendation: { _id: "r3", citations: [{ id: "k1", title: "Quy trình" }], items: [{ _id: "i3", action: "draft_reply", content: "Bản nháp." }] } }));
+  expect(onDraft).not.toHaveBeenCalled();
+  expect(container.textContent).toContain("chưa được chèn");
+  const append = [...container.querySelectorAll("button")].find(item => item.textContent === "Chèn vào cuối")!;
+  await act(async () => append.click());
+  expect(onDraft).toHaveBeenCalledWith("Em đang kiểm tra lại\n\nBản nháp.");
 });

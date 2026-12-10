@@ -948,3 +948,12 @@ html[data-density="compact"] .incident-metrics > div { min-height: 44px; }
 .assignment-options li > div { min-width: 0; overflow-wrap: anywhere; }
 .assignment-options small { display: block; }
 .assignment-options button { flex-shrink: 0; width: 36px; height: 36px; }
+
+/* Incident cards: uniform 2-column command grid on desktop with less empty space per card. */
+.service-workspace .incident-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.service-workspace .incident-card:first-child:nth-last-child(n + 2) { grid-column: auto; }
+.service-workspace .incident-card > p { padding: 12px 18px; }
+.service-workspace .incident-card > footer { padding: 10px 18px; }
+@media (max-width: 959px) {
+  .service-workspace .incident-grid { grid-template-columns: 1fr; }
+}

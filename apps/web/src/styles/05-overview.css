@@ -621,3 +621,10 @@ html[data-density="compact"] .operations-overview .metric-card { min-height: 104
 
 /* Filter selects: keep the clickable control at least 24px tall (WCAG 2.2 target size). */
 .compact-select select { min-height: 28px; }
+
+/* Operational KPI hierarchy: draw attention to SLA breach risk when non-zero. */
+.service-workspace .operations-overview .metric-card-warning {
+  box-shadow: inset 0 2px 0 var(--warning);
+  background: color-mix(in srgb, var(--warning-bg) 38%, var(--surface));
+}
+.service-workspace .operations-overview .metric-card-warning strong { color: var(--warning); }
