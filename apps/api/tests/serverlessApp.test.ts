@@ -62,3 +62,22 @@ it("triggers background maintenance only after a successful response", async () 
   expect((await fetch(`http://127.0.0.1:${address.port}/probe`)).status).toBe(200);
   await vi.waitFor(() => expect(afterResponse).toHaveBeenCalledTimes(1));
 });
+
+it("logs why initialization failed without exposing connection credentials", async () => {
+  const { createServerlessApp } = await import("../src/serverlessApp.js");
+  const express = (await import("express")).default;
+  const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  const failure = Object.assign(new Error("connect failed to mongodb+srv://appuser:s3cret@cluster0.example.net/db"), { name: "MongooseServerSelectionError", code: "ETIMEOUT" });
+  const app = createServerlessApp(express(), async () => { throw failure; });
+  const server = app.listen(0);
+  try {
+    const port = (server.address() as { port: number }).port;
+    const response = await fetch(`http://127.0.0.1:${port}/api/health`);
+    expect(response.status).toBe(503);
+    const line = String(logged.mock.calls.at(-1)?.[0]);
+    expect(line).toContain("serverless.init_failed");
+    expect(line).toContain("MongooseServerSelectionError");
+    expect(line).not.toContain("s3cret");
+    expect(line).toContain("//***@cluster0");
+  } finally { server.close(); logged.mockRestore(); }
+});

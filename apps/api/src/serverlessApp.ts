@@ -9,6 +9,11 @@ export function createServerlessApp(handler: Express, initialize: () => Promise<
   server.use((_req, res, next) => {
     pending ??= Promise.resolve().then(initialize).catch(error => {
       pending = undefined;
+      // Without this the 503 below is all anyone sees. Credentials in connection strings are masked.
+      const detail = error instanceof Error ? error : new Error(String(error));
+      console.error(JSON.stringify({ level: "error", event: "serverless.init_failed", name: detail.name,
+        code: (detail as { code?: unknown }).code ?? null,
+        message: detail.message.replace(/\/\/[^/@\s]+@/g, "//***@").slice(0, 300) }));
       throw error;
     });
     void pending.then(() => {
