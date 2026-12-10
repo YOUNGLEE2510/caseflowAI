@@ -790,6 +790,19 @@ describe("tenant and privacy boundaries", () => {
     expect((await retry.json()).case.comments.every((item: any) => item.clientKeyHash === undefined)).toBe(true);
     expect((await send("Nội dung khác với cùng khóa")).status).toBe(409);
   });
+  it("answers overlapping retries with the same key once, without a 409", async () => {
+    const created = await request("/cases", requester, "POST", { ...place, description: "Vòi nước bồn rửa bị rỉ liên tục" });
+    const id = created.body.case._id;
+    const send = () => fetch(`${base}/api/cases/${id}/comments`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token(requester)}`, "Idempotency-Key": "comment-overlap-fixture-01" },
+      body: JSON.stringify({ body: "Gửi đồng thời hai lần", internal: false })
+    });
+    const statuses = (await Promise.all([send(), send(), send()])).map(result => result.status).sort();
+    expect(statuses).toEqual([200, 200, 201]);
+    const stored = await models.CaseRecord.findById(id).lean<any>();
+    expect(stored.comments.filter((item: any) => item.body === "Gửi đồng thời hai lần")).toHaveLength(1);
+  });
   it("lists exactly the cases the requester home counts as waiting for them", async () => {
     const ids: string[] = [];
     for (const description of ["Bóng đèn phòng khách bị cháy", "Vòi sen phòng tắm bị rỉ nước", "Cửa sổ phòng ngủ khó đóng"]) {
