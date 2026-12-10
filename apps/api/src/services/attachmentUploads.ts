@@ -20,7 +20,7 @@ export async function settleUpload(record: Pick<UploadCase, "_id" | "organizatio
       attachmentBytes: { $max: [0, { $subtract: [{ $ifNull: ["$attachmentBytes", 0] }, reservation.size] }] }
     } : {}),
     __v: { $add: [{ $ifNull: ["$__v", 0] }, 1] }
-  } }]);
+  } }], { updatePipeline: true });
 }
 
 export async function recoverAttachmentUploads(now = new Date()) {
