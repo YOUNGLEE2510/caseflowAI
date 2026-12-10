@@ -1,6 +1,7 @@
 import { Router, type Request } from "express";
 import { recordStudyConfirmation } from "../services/studyHandling.js";
 import { availablePersonnelFilter, isScheduledNow } from "../services/personnelPolicy.js";
+import { createHash } from "node:crypto";
 import mongoose from "mongoose";
 import { z } from "zod";
 import { requireRoles } from "../middleware/auth.js";
@@ -503,6 +504,19 @@ caseActionsRouter.post("/cases/:id/comments", validateObjectId("id"), async (req
   const record = await CaseRecord.findOne(filter);
   if (!record) throw new HttpError(404, "Không tìm thấy hồ sơ.");
 
+  // A retry after a dropped connection carries the same key: answer with the stored comment instead of adding it again.
+  const rawKey = req.get("Idempotency-Key");
+  const clientKeyHash = rawKey === undefined ? undefined
+    : createHash("sha256").update(`${req.auth!.id}:${z.string().regex(/^[A-Za-z0-9_-]{16,128}$/).parse(rawKey)}`).digest("hex");
+  if (clientKeyHash) {
+    const previous = record.comments.find((comment: any) => comment.clientKeyHash === clientKeyHash);
+    if (previous) {
+      if (previous.body !== input.body || Boolean(previous.internal) !== input.internal) throw new HttpError(409, "Khóa gửi phản hồi đã được dùng cho nội dung khác.");
+      res.set("Idempotency-Replayed", "true").status(200).json({ case: presentCase(record, req.auth!) });
+      return;
+    }
+  }
+
   if (record.status === "closed") throw new HttpError(422, "Hãy mở lại hồ sơ trước khi gửi phản hồi.");
   if (record.comments.length >= 500) throw new HttpError(422, "Hồ sơ đã đạt giới hạn trao đổi. Vui lòng liên hệ người phụ trách.");
   if (req.auth!.role === "requester" && record.status === "waiting") {
@@ -517,6 +531,7 @@ caseActionsRouter.post("/cases/:id/comments", validateObjectId("id"), async (req
     authorName: req.auth!.name,
     body: input.body,
     internal: input.internal,
+    ...(clientKeyHash ? { clientKeyHash } : {}),
     createdAt: new Date()
   } as any);
   record.events.push({
@@ -527,7 +542,21 @@ caseActionsRouter.post("/cases/:id/comments", validateObjectId("id"), async (req
     actorName: req.auth!.name,
     createdAt: new Date()
   } as any);
-  await record.save();
+  try {
+    await record.save();
+  } catch (error) {
+    // Two overlapping posts with the same key: the one that lost the version race answers with the stored comment.
+    if (clientKeyHash && error instanceof mongoose.Error.VersionError) {
+      const current = await CaseRecord.findOne(filter);
+      const stored = current?.comments.find((comment: any) => comment.clientKeyHash === clientKeyHash);
+      if (current && stored) {
+        if (stored.body !== input.body || Boolean(stored.internal) !== input.internal) throw new HttpError(409, "Khóa gửi phản hồi đã được dùng cho nội dung khác.");
+        res.set("Idempotency-Replayed", "true").status(200).json({ case: presentCase(current, req.auth!) });
+        return;
+      }
+    }
+    throw error;
+  }
 
   await logAudit({
     ...auditFromReq(req),

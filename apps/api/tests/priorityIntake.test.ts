@@ -35,3 +35,22 @@ describe("Triage of resident reports before a service category is selected", () 
     expect(["normal", "low"]).toContain(suggestPriority({ text }).priority);
   });
 });
+
+describe("A stopped lift with the subject first and no \"bị\"", () => {
+  it.each([
+    "Thang máy kẹt giữa tầng 3, em đang ở trong.",
+    "thang may ket giua tang 3, em dang o trong",
+    "Thang máy đang kẹt ở tầng 5, trong đó có người",
+    "Thang máy tự nhiên kẹt cứng",
+  ])("is urgent: %s", text => {
+    expect(suggestPriority({ text, category: "general_support" }).priority).toBe("urgent");
+  });
+
+  it.each([
+    "Thang máy kết nối với bãi xe ở tầng hầm nào vậy ạ?",
+    "thang may ket noi voi bai xe o tang ham nao vay a",
+    "Nút thang máy kẹt, bấm không nhả",
+  ])("does not escalate: %s", text => {
+    expect(["normal", "low"]).toContain(suggestPriority({ text, category: "general_support" }).priority);
+  });
+});

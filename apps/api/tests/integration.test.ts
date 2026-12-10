@@ -124,6 +124,22 @@ describe("request-driven AI triage", () => {
       expect(result.status).toBe(201);
       expect(result.body.case.ai.processingStatus).toBe("failed");
       expect(result.body.case.ai.reviewStatus).toBe("pending");
+      // The rule-based priority suggestion does not depend on the model service.
+      expect(result.body.case.ai.suggestedPriority).not.toBe("");
+      expect(result.body.case.ai.priorityReasons.length).toBeGreaterThan(0);
+    } finally { config.CASE_TRIAGE_MODE = previous; failure.mockRestore(); }
+  });
+  it("still flags a dangerous report as urgent when the model service is down", async () => {
+    const { config } = await import("../src/config.js");
+    const ai = await import("../src/services/aiClient.js");
+    const failure = vi.spyOn(ai, "classifyText").mockRejectedValue(new Error("AI unavailable"));
+    const previous = config.CASE_TRIAGE_MODE;
+    config.CASE_TRIAGE_MODE = "inline";
+    try {
+      const result = await request("/cases", requester, "POST", { ...place, description: "Ổ điện trong bếp bốc khói và có mùi khét" });
+      expect(result.status).toBe(201);
+      expect(result.body.case.ai.processingStatus).toBe("failed");
+      expect(result.body.case.ai.suggestedPriority).toBe("urgent");
     } finally { config.CASE_TRIAGE_MODE = previous; failure.mockRestore(); }
   });
   it("finishes the submitted case without claiming other queued cases", async () => {
@@ -755,6 +771,53 @@ describe("tenant and privacy boundaries", () => {
     expect(await models.CaseRecord.countDocuments({ idempotencyKeyHash: { $exists: true } })).toBe(1);
     expect((await send(requester, { ...body, description: "A different request using the same key" })).status).toBe(409);
     expect((await send(admin)).status).toBe(201);
+  });
+  it("stores a retried comment once when the client repeats its key after a lost response", async () => {
+    const created = await request("/cases", requester, "POST", { ...place, description: "Cửa phòng tắm bị kẹt không đóng được" });
+    expect(created.status).toBe(201);
+    const id = created.body.case._id;
+    const send = (body: string) => fetch(`${base}/api/cases/${id}/comments`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token(requester)}`, "Idempotency-Key": "comment-retry-fixture-01" },
+      body: JSON.stringify({ body, internal: false })
+    });
+    const first = await send("Em gửi thêm ảnh sau ạ");
+    const retry = await send("Em gửi thêm ảnh sau ạ");
+    expect([first.status, retry.status]).toEqual([201, 200]);
+    expect(retry.headers.get("Idempotency-Replayed")).toBe("true");
+    const stored = await models.CaseRecord.findById(id).lean<any>();
+    expect(stored.comments.filter((item: any) => item.body === "Em gửi thêm ảnh sau ạ")).toHaveLength(1);
+    expect((await retry.json()).case.comments.every((item: any) => item.clientKeyHash === undefined)).toBe(true);
+    expect((await send("Nội dung khác với cùng khóa")).status).toBe(409);
+  });
+  it("answers overlapping retries with the same key once, without a 409", async () => {
+    const created = await request("/cases", requester, "POST", { ...place, description: "Vòi nước bồn rửa bị rỉ liên tục" });
+    const id = created.body.case._id;
+    const send = () => fetch(`${base}/api/cases/${id}/comments`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token(requester)}`, "Idempotency-Key": "comment-overlap-fixture-01" },
+      body: JSON.stringify({ body: "Gửi đồng thời hai lần", internal: false })
+    });
+    const statuses = (await Promise.all([send(), send(), send()])).map(result => result.status).sort();
+    expect(statuses).toEqual([200, 200, 201]);
+    const stored = await models.CaseRecord.findById(id).lean<any>();
+    expect(stored.comments.filter((item: any) => item.body === "Gửi đồng thời hai lần")).toHaveLength(1);
+  });
+  it("lists exactly the cases the requester home counts as waiting for them", async () => {
+    const ids: string[] = [];
+    for (const description of ["Bóng đèn phòng khách bị cháy", "Vòi sen phòng tắm bị rỉ nước", "Cửa sổ phòng ngủ khó đóng"]) {
+      const created = await request("/cases", requester, "POST", { ...place, description });
+      expect(created.status).toBe(201);
+      ids.push(created.body.case._id);
+    }
+    await models.CaseRecord.updateOne({ _id: ids[0] }, { status: "waiting" });
+    await models.CaseRecord.updateOne({ _id: ids[1] }, { status: "resolved" });
+    const listed = await request("/cases?status=awaiting_requester&limit=50", requester);
+    expect(listed.status).toBe(200);
+    const listedIds = listed.body.cases.map((item: any) => item._id);
+    expect(listedIds).toEqual(expect.arrayContaining([ids[0], ids[1]]));
+    expect(listedIds).not.toContain(ids[2]);
+    expect(listed.body.cases.every((item: any) => ["waiting", "resolved"].includes(item.status))).toBe(true);
   });
   it("rejects operator-shaped input and unknown fields", async () => {
     const result = await request("/cases", requester, "POST", { ...place, description: "I need assistance with my account", unexpected: "field" });

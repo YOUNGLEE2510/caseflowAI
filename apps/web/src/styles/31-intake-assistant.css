@@ -49,3 +49,6 @@
 .reason-row { display: flex; flex: 1 0 100%; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
 .reason-row .field { flex: 1 1 280px; min-width: 0; margin: 0; }
 .reason-row input { width: 100%; }
+
+/* Says what is missing before the request can be sent, instead of only disabling the button. */
+.field small.field-hint-pending { color: var(--warning); font-weight: 600; }

@@ -59,7 +59,11 @@ export async function processCaseTriage(target?: { caseId: string; organizationI
       }
     }
   } catch {
-    await CaseRecord.updateOne({ _id: record._id, __v: record.__v, "ai.reviewStatus": "pending" }, { $set: { "ai.processingStatus": "failed" }, $inc: { __v: 1 } });
+    // The priority rules need only the text, so a danger signal still reaches staff when the model service is down.
+    const priority = suggestPriority({ text: `${record.title}. ${record.description}`, category: record.category });
+    await CaseRecord.updateOne({ _id: record._id, __v: record.__v, "ai.reviewStatus": "pending" }, { $set: {
+      "ai.processingStatus": "failed", "ai.suggestedPriority": priority.priority, "ai.priorityReasons": priority.reasons
+    }, $inc: { __v: 1 } });
     console.warn("[Case triage] Analysis unavailable; manual processing remains available.");
   }
 }

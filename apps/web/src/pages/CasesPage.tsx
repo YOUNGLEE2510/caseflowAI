@@ -27,6 +27,7 @@ const statusTabs: Array<{ value: string; vi: string; en: string }> = [
   { value: "triaged", vi: "Đã phân loại", en: "Triaged" },
   { value: "in_progress", vi: "Đang xử lý", en: "In progress" },
   { value: "waiting", vi: "Đang chờ", en: "Waiting" },
+  { value: "awaiting_requester", vi: "Chờ người yêu cầu phản hồi", en: "Awaiting the requester" },
   { value: "resolved", vi: "Đã giải quyết", en: "Resolved" },
   { value: "closed", vi: "Đã đóng", en: "Closed" }
 ];
