@@ -4,6 +4,10 @@
 
 Profile căn hộ `DOMAIN_PROFILE=rental` dùng `apps/ai/data/rental_core.json` (60 câu nhóm tự viết) và `rental_train_extra.json` (240 câu do AI hỗ trợ soạn): 300 câu mô phỏng, 6 nhóm water/electrical/internet/appliances/access_security/general_support. Model TF-IDF + Logistic Regression có checksum và phiên bản; registry được tách theo domain trong Docker. Đây là model mẫu chưa hiệu chỉnh độ tin cậy, chưa được xác nhận bằng dữ liệu khách thuê thật.
 
+Ngày 07/12/2026, chủ dự án yêu cầu áp dụng thêm 68 câu dev đã gán và chốt nhãn cho bản demo. Biến **phía máy chủ** `CLASSIFIER_REVIEWED_TRAINING_JSON` nhận mảng JSON chỉ gồm `text,label`; để trống thì giữ baseline 300 câu. Có cấu hình hợp lệ thì dùng cùng pipeline lai với tổng 368 câu, phiên bản và checksum riêng; `/health` trả `trainingSamples`, `extraTrainingSamples`, `modelVersion`, không trả nội dung huấn luyện. Dữ liệu bổ sung nằm trong thư mục private và Secret của môi trường triển khai, không đưa lên Git hoặc dùng biến có tiền tố public. Cấu hình sai làm dịch vụ dừng khi khởi động để tránh âm thầm chạy sai phiên bản. Bỏ biến rồi triển khai/khởi động lại để quay về baseline. Chỉ xác nhận đã chạy bản 368 sau khi đọc health của đúng môi trường.
+
+Kết quả 0,8813 Macro-F1 của bản 368 câu là thí nghiệm sau khi đã xem tập test, không thay thế kết quả đánh giá ban đầu của baseline. Việc nạp dev không thay đổi nhãn chốt, không biến thử nghiệm này thành đánh giá mù mới.
+
 Kiểm tra nhanh bằng `DOMAIN_PROFILE=rental python -m apps.ai.evaluate_rental` (PowerShell: đặt `$env:DOMAIN_PROFILE="rental"` trước). Báo cáo tại `artifacts/ai-evaluation/rental.json` có confusion matrix, precision/recall/F1 và dự đoán sai trên 12 câu kiểm tra mô phỏng riêng. Bộ này chỉ kiểm tra pipeline, không phải benchmark độc lập.
 
 Các ghi chú tạm hoãn bên dưới áp dụng cho dữ liệu nghiệp vụ thật, không cấm huấn luyện profile căn hộ mẫu theo yêu cầu. Không thu thập tệp riêng tư hay tự sinh thêm dữ liệu qua API.

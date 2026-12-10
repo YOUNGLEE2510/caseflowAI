@@ -13,10 +13,10 @@ interface ServiceAccount { project_id: string; client_email: string; private_key
 export const MAX_PUSH_DEVICES = 5;
 
 function serviceAccount(): ServiceAccount | null {
-  const raw = config.FIREBASE_SERVICE_ACCOUNT;
+  const raw = config.FIREBASE_SERVICE_ACCOUNT.trim();
   if (!raw) return null;
   try {
-    const value = JSON.parse(raw.startsWith("{") ? raw : Buffer.from(raw, "base64").toString("utf8")) as ServiceAccount;
+    const value = JSON.parse(raw.startsWith("{") ? raw : Buffer.from(raw, "base64").toString("utf8").trim()) as ServiceAccount;
     return value.project_id && value.client_email && value.private_key ? value : null;
   } catch {
     return null;

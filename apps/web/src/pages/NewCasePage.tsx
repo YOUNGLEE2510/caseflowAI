@@ -335,7 +335,7 @@ export function NewCasePage() {
           </div>
         </section>
 
-        <div className="page-stack" style={{ minWidth: 0 }}>
+        <div className="page-stack intake-aside" style={{ minWidth: 0 }}>
         {aiHidden ? <AiHiddenNotice /> : user?.role === "requester"
           ? <RecommendationPanel autoSuggest description={description} serviceKey={serviceKey} customFields={customFields} /> : null}
         {analyzing && !aiHidden ? <aside className="panel ai-preview" aria-live="polite">

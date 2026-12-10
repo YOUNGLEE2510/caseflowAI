@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode
 } from "react";
-import { api, getToken, restoreSession, setToken } from "./api";
+import { api, consumeRestoredUser, getToken, restoreSession, setToken } from "./api";
 import type { User } from "./types";
 import { ErrorState } from "./components/ui";
 
@@ -57,7 +57,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let current = true;
     setAuthError("");
     (async () => {
-      if (!getToken() && !(await restoreSession())) return null;
+      if (!getToken()) {
+        if (!(await restoreSession())) return null;
+        if (!current) return null;
+        const restored = consumeRestoredUser<User>();
+        if (restored) return { user: restored };
+      }
       return api<{ user: User }>("/auth/me");
     })()
       .then((response) => { if (current && response) setUser(response.user); })

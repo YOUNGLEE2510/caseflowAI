@@ -9,6 +9,7 @@ Phạm vi được chọn: web + API + AI trên Vercel Services (beta), không �
 - AI không có public rewrite. Binding của API cấp URL qua `AI_SERVICE_URL`; giữ `AI_INTERNAL_TOKEN` để xác thực ở tầng ứng dụng.
 - API serverless chỉ mở kết nối database dùng chung theo instance, không tự seed, migrate hay tạo timer nền. Khởi tạo thất bại trả 503 có request ID và cho phép thử lại request sau.
 - Model mẫu AI dùng cache `/tmp`, không phải registry bền vững cho huấn luyện/promotion. Không tự đưa artifact đã recover vào runtime.
+- Vùng chạy được cố định `sin1` (Singapore) trong `vercel.json`. Trong lượt kiểm tra 08/12/2026, cùng khóa và mô hình, lời gọi từ `hkg1` trả HTTP 403 còn bản `sin1` gọi LLM thành công. Khi thay vùng, kiểm tra lại nhà cung cấp, kết nối Atlas và cold start; không đổi khóa chỉ dựa vào lỗi `provider_unavailable`. Danh sách vị trí được OpenAI hỗ trợ: https://developers.openai.com/api/docs/supported-countries; mã vùng Vercel: https://vercel.com/docs/regions.
 - Giữ các security header của web; `.vercelignore` loại toàn bộ `.env`, artifacts, uploads, Git metadata và dependency/build output cục bộ.
 
 ## Giới hạn đã chấp nhận
@@ -27,6 +28,7 @@ Chỉ đưa các biến cần thiết lên project/environment đích; không đ
 - `DOMAIN_PROFILE=rental`, `AUTO_SEED=false`, `DEPLOYMENT_MODE=pilot`.
 - `WEB_ORIGIN` là HTTPS origin của domain đích; `TRUST_PROXY_HOPS` phù hợp Vercel và được kiểm tra thực tế.
 - `AI_INTERNAL_TOKEN`, `AI_REQUEST_TIMEOUT_MS` đủ cho cold start; `AI_SERVICE_URL` do binding sinh, không gán localhost.
+- `CLASSIFIER_REVIEWED_TRAINING_JSON` là Secret phía máy chủ khi chủ dự án duyệt dùng tập dev: mảng `text,label`, không đưa vào Git, biến public hoặc log. Bản demo được yêu cầu dùng 300 câu nền + 68 câu dev. Sau deploy, xác nhận `trainingSamples=368` và `modelVersion` tại trang Vận hành hoặc `/api/system/status` bằng tài khoản có quyền; READY và health API không chứng minh AI đã nạp đúng dữ liệu. Khi nhập qua CLI trên Windows, dùng JSON body file cho API cấu hình nếu pipeline stdin làm hỏng JSON; không truyền giá trị trong flag/command line. Giữ tệp tạm trong thư mục bị Git bỏ qua và xoá sau khi dùng. Bỏ biến rồi redeploy để trở về baseline 300 câu.
 - Cloudinary credentials ở server, storage private; `UPLOAD_DIR=/tmp/caseflow-uploads`.
 - `MALWARE_SCAN_MODE=clamav`; không công khai scanner endpoint và không tắt quét để bypass lỗi.
 - Chỉ bật SMTP/OAuth/LLM khi đã cấu hình và kiểm thử riêng. Callback OAuth hiện tại localhost phải được đổi sang hostname HTTPS đích trước khi dùng.

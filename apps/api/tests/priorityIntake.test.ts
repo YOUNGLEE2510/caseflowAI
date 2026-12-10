@@ -2,6 +2,35 @@ import { describe, expect, it } from "vitest";
 import { suggestPriority } from "../src/services/prioritySuggestion.js";
 
 describe("Triage of resident reports before a service category is selected", () => {
+  // Regression cases derived after reviewing the labelled dev set, not a blind evaluation set.
+  it.each([
+    "Bình nóng lạnh rỉ nước, đụng vô thì tê tê phê phê cả tay",
+    "Sờ vào máy giặt thấy tê tê ở bàn tay",
+    "binh nong lanh ri nuoc, dung vo thi te te ca tay",
+    "Công tắc trong nhà tắm nổ lép bép khi bật",
+    "Cong tac nha tam no lep ben nhu phao hoa",
+    "Ổ cắm phát tiếng nổ lách tách",
+  ])("flags electrical contact and crackling as urgent: %s", text => {
+    expect(suggestPriority({ text }).priority).toBe("urgent");
+  });
+
+  it.each([
+    "Ngồi làm việc lâu nên tay em tê tê, nhờ đổi bàn giúp",
+    "Loa tivi phát tiếng lép bép khi xem phim",
+    "Bình nóng lạnh không nóng, cần đặt lịch sửa",
+    "Công tắc vẫn hoạt động, hỏi lịch kiểm tra định kỳ",
+    "Máy lạnh không làm mát, không có khói hoặc mùi khét",
+    "Dieu hoa khong mat, khong co khoi hoac mui khet",
+    "Ổ cắm không có khói, lửa hay mùi khét, chỉ lỏng chân cắm",
+  ])("does not infer electrical danger from unrelated symptoms: %s", text => {
+    expect(suggestPriority({ text }).priority).not.toBe("urgent");
+  });
+
+  it("retains a positive danger signal after a negated one", () => {
+    expect(suggestPriority({ text: "Không có khói nhưng ổ điện có mùi khét" }).priority).toBe("urgent");
+    expect(suggestPriority({ text: "Không có khói, mùi khét bốc lên từ ổ điện" }).priority).toBe("urgent");
+  });
+
   it.each([
     "Cả phòng cháy rồi, cứu với",
     "O dien dang bi chay",

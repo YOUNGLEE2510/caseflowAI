@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { api, getToken, restoreSession, setToken } from "./api";
+import { api, consumeRestoredUser, getToken, restoreSession, setToken } from "./api";
 
 beforeEach(() => { setToken(null); localStorage.clear(); sessionStorage.clear(); });
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
@@ -52,9 +52,11 @@ describe("API session handling", () => {
   });
   it("restores a session from before the marker existed, and asks only once when there is none", async () => {
     localStorage.clear();
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(new Response('{"token":"restored","remember":true}')));
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(new Response('{"token":"restored","remember":true,"user":{"id":"u1","name":"Minh"}}')));
     expect(await restoreSession()).toBe(true);
     expect(getToken()).toBe("restored");
+    expect(consumeRestoredUser<{ id: string; name: string }>()).toEqual({ id: "u1", name: "Minh" });
+    expect(consumeRestoredUser()).toBeNull();
     expect(localStorage.getItem("caseflow_session_hint")).toBe("1");
 
     setToken(null);
@@ -65,6 +67,13 @@ describe("API session handling", () => {
     expect(await restoreSession()).toBe(false);
     expect(fetcher).toHaveBeenCalledOnce();
     expect(localStorage.getItem("caseflow_session_hint")).toBe("0");
+  });
+  it("clears any restored user payload when setToken is called", async () => {
+    localStorage.clear();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(new Response('{"token":"restored","remember":true,"user":{"id":"u2"}}')));
+    expect(await restoreSession()).toBe(true);
+    setToken(null);
+    expect(consumeRestoredUser()).toBeNull();
   });
   it("renews an expired access token and retries once", async () => {
     setToken("expired", false);

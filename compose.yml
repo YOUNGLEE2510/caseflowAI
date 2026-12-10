@@ -61,7 +61,8 @@ services:
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-}
       MONGO_APP_USER: ${MONGO_APP_USER:-caseflow}
       MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:-}
-      MONGO_REPLICA_KEY: ${MONGO_REPLICA_KEY:?Run npm run docker:up to generate replica credentials}
+      # The local-db profile enforces this in mongo-start.sh; Atlas-only commands need no replica key.
+      MONGO_REPLICA_KEY: ${MONGO_REPLICA_KEY:-}
     volumes:
       - mongo-data:/data/db
       - ./docker/mongo-init.js:/docker-entrypoint-initdb.d/01-caseflow.js:ro
@@ -79,6 +80,7 @@ services:
       dockerfile: Dockerfile.ai
     environment:
       CLASSIFIER_VARIANT: hybrid
+      CLASSIFIER_REVIEWED_TRAINING_JSON: ${CLASSIFIER_REVIEWED_TRAINING_JSON:-}
       DOMAIN_PROFILE: ${DOMAIN_PROFILE:-rental}
       MODEL_REGISTRY_DIR: /app/model-store/registry/${DOMAIN_PROFILE:-rental}
       AI_INTERNAL_TOKEN: ${AI_INTERNAL_TOKEN:?Run npm run docker:up to generate internal credentials}

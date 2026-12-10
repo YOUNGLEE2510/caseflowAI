@@ -140,7 +140,8 @@ export function OverviewPage() {
       detail: text("theo dự báo gần nhất", "latest available prediction"),
       icon: TriangleAlert,
       trend: metricTrend(data.metrics.atRiskTrend, true),
-      to: "/cases?queue=at_risk"
+      to: "/cases?queue=at_risk",
+      tone: data.metrics.atRisk > 0 ? "warning" : undefined
     },
     {
       label: text("Đã giải quyết", "Resolved"),
@@ -206,7 +207,7 @@ export function OverviewPage() {
         {metrics.map((metric) => {
           const Icon = metric.icon;
           return (
-            <article className={`metric-card${"to" in metric && metric.to && metric.value ? " metric-card-link" : ""}`} key={metric.label}>
+            <article className={`metric-card${"to" in metric && metric.to && metric.value ? " metric-card-link" : ""}${"tone" in metric && metric.tone ? ` metric-card-${metric.tone}` : ""}`} key={metric.label}>
               <div className="metric-card-heading">
                 <span className="metric-icon"><Icon size={16} /></span>
                 <span>{metric.label}</span>

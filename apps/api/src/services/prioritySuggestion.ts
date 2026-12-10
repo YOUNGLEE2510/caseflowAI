@@ -1,7 +1,7 @@
 /**
  * Explainable priority suggestion for an incoming request.
  *
- * There is no labelled priority data yet, so this is a transparent rule layer on top of the
+ * This is a transparent rule layer, evaluated against labelled priority data, on top of the
  * ML outputs (category label, related open cases) rather than a trained model. Every
  * suggestion carries the reasons that produced it; staff confirm or change the priority.
  * Requesters cannot set priority themselves, so this suggestion never changes it automatically.
@@ -31,12 +31,17 @@ interface Signal {
 const BENIGN_ACCENTED = [
   /phòng (chống )?cháy,? chữa cháy/g, /phòng chống cháy( nổ)?/g, /(diễn tập|tập huấn|quy định|thiết bị|an toàn) (phòng )?cháy( nổ)?/g,
   /(bình|vòi|hệ thống) chữa cháy/g, /chữa cháy/g, /(cửa|tường) chống cháy/g, /chống cháy/g,
-  /cháy (sợi đốt|hẳn|bóng|rơ-?le|cầu chì)/g, /không (thấy|có|ngửi thấy) (khói|cháy|lửa|mùi khét)/g,
+  /cháy (sợi đốt|hẳn|bóng|rơ-?le|cầu chì)/g,
+  // Extend a negation through an explicit conjunction; a comma alone can start a positive clause.
+  /không (thấy|có|ngửi thấy) (khói|cháy|lửa|mùi khét)(\s*,\s*(khói|cháy|lửa|mùi khét))*\s+(hoặc|và|hay)\s+(khói|cháy|lửa|mùi khét)/g,
+  /không (thấy|có|ngửi thấy) (khói|cháy|lửa|mùi khét)/g,
 ];
 const BENIGN_PLAIN = [
   /phong (chong )?chay,? chua chay/g, /phong chong chay( no)?/g, /(dien tap|tap huan|quy dinh|thiet bi|an toan) (phong )?chay( no)?/g,
   /(binh|voi|he thong) chua chay/g, /chua chay/g, /(cua|tuong) chong chay/g, /chong chay/g,
-  /chay (soi dot|han|bong|ro-?le|cau chi)/g, /khong (thay|co|ngui thay) (khoi|chay|lua|mui khet)/g,
+  /chay (soi dot|han|bong|ro-?le|cau chi)/g,
+  /khong (thay|co|ngui thay) (khoi|chay|lua|mui khet)(\s*,\s*(khoi|chay|lua|mui khet))*\s+(hoac|va|hay)\s+(khoi|chay|lua|mui khet)/g,
+  /khong (thay|co|ngui thay) (khoi|chay|lua|mui khet)/g,
 ];
 // A resident who says the alarm is false still needs a same-day check, but not an emergency dispatch.
 const FALSE_ALARM = /bao (dong|chay) gia|bao nham|khong co (chay|dam chay)/;
@@ -69,6 +74,10 @@ const SIGNALS: Signal[] = [
       /dien giat/,
       /giat dien/,
       /\bte tay\b/,
+      // Repeated tingling is common informal wording; tie it to an electrical appliance.
+      /\b(binh nong lanh|may giat|tu lanh|bep dien|bep tu|o cam|o dien|cong tac)\b[^.!?\n]{0,100}\bte( te)?\b[^.!?\n]{0,25}\b(tay|chan|nguoi)\b/,
+      // Crackling at a socket/switch is different from a noisy speaker or gas ignition fault.
+      /\b(o cam|o dien|cong tac|day dien|cau dao|aptomat|tu dien|phich cam)\b[^.!?\n]{0,40}\bno (lep bep|lep ben|lach tach)\b/,
       /no (tung|bung)/,
     ],
   },
