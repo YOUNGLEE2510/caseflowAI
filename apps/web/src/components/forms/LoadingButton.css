@@ -1,0 +1,24 @@
+.u438 { position: relative; display: inline-flex; }
+.u438-b { --w: auto; position: relative; display: inline-flex; align-items: center; justify-content: center; width: var(--w); height: 48px; padding: 0; border: 0; border-radius: 24px; background: var(--ux-accent); color: var(--ux-accent-ink); font: inherit; font-size: 15px; font-weight: 650; letter-spacing: -.01em; box-shadow: 0 1px 0 rgba(255, 255, 255, .2) inset, 0 10px 24px -12px var(--ux-accent), 0 2px 4px -2px var(--ux-shadow); cursor: pointer; transform: scale(var(--k, 1)); transition: width .46s cubic-bezier(.65, 0, .35, 1), background-color .35s var(--ux-ease), box-shadow .3s var(--ux-ease), transform .5s cubic-bezier(.34, 1.7, .5, 1); }
+.u438-b:hover:not(:disabled) { --k: 1.02; }
+.u438-b:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
+.u438-b.is-down { --k: .93; transition: width .46s cubic-bezier(.65, 0, .35, 1), background-color .35s var(--ux-ease), box-shadow .3s var(--ux-ease), transform .12s var(--ux-ease); }
+.u438-b.is-grow { transition: width .62s cubic-bezier(.34, 1.32, .5, 1), background-color .35s var(--ux-ease), box-shadow .3s var(--ux-ease), transform .5s cubic-bezier(.34, 1.7, .5, 1); }
+.u438 .u438-b:focus-visible { outline: 2px solid var(--ux-accent); outline-offset: 4px; }
+.u438-l { display: inline-flex; align-items: center; gap: 8px; padding: 0 26px; white-space: nowrap; transition: opacity .22s var(--ux-ease), filter .22s var(--ux-ease), transform .3s var(--ux-ease); }
+.u438-l svg { width: 16px; height: 16px; flex: none; }
+.u438-b[data-s="busy"] .u438-l, .u438-b[data-s="ok"] .u438-l { opacity: 0; filter: blur(4px); transform: scale(.9); }
+.u438-b[data-s="idle"].is-grow .u438-l { transition-delay: .16s; }
+.u438-sp, .u438-ck { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; opacity: 0; transform: scale(.4); transition: opacity .2s var(--ux-ease), transform .4s cubic-bezier(.34, 1.6, .5, 1); pointer-events: none; }
+.u438-sp { border-radius: 50%; border: 2.5px solid color-mix(in srgb, currentColor 28%, transparent); border-top-color: currentColor; animation: u438-spin .75s linear infinite; }
+@keyframes u438-spin { to { rotate: 360deg; } }
+.u438-b[data-s="busy"] .u438-sp { opacity: 1; transform: none; transition-delay: .22s; }
+.u438-ck { fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+.u438-ck path { stroke-dasharray: 20; stroke-dashoffset: 20; transition: stroke-dashoffset .38s var(--ux-ease) .12s; }
+.u438-b[data-s="ok"] { background: var(--ux-mint); color: #fff; box-shadow: 0 1px 0 rgba(255, 255, 255, .2) inset, 0 10px 24px -12px var(--ux-mint), 0 2px 4px -2px var(--ux-shadow); animation: u438-pop .5s cubic-bezier(.34, 1.7, .5, 1); }
+@keyframes u438-pop { 40% { transform: scale(1.12); } }
+.u438-b[data-s="ok"] .u438-ck { opacity: 1; transform: none; }
+.u438-b[data-s="ok"] .u438-ck path { stroke-dashoffset: 0; }
+.u438-ring { position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 2px var(--ux-mint); opacity: 0; pointer-events: none; }
+.u438-b[data-s="ok"] .u438-ring { animation: u438-ring .7s var(--ux-ease) .1s; }
+@keyframes u438-ring { 0% { opacity: .7; transform: scale(1); } 100% { opacity: 0; transform: scale(1.7); } }

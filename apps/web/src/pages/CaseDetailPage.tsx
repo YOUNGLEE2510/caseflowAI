@@ -1,4 +1,6 @@
 import { CaseProgress } from "../components/CaseProgress";
+import { AssigneeSelect } from "../components/AssigneeSelect";
+import { LoadingButton } from "../components/forms/LoadingButton";
 import { useEffect, useRef, useState } from "react";
 import { useToast } from "../components/Toast";
 import { useMediaQuery } from "../hooks/useMediaQuery";
@@ -233,8 +235,9 @@ export function CaseDetailPage() {
     }
   }
 
-  async function uploadAttachments() {
-    if (!files.length) return;
+  async function uploadAttachments(): Promise<boolean> {
+    if (!files.length) return false;
+    let succeeded = false;
     setUploading(true);
     setAttachmentError("");
     try {
@@ -256,6 +259,7 @@ export function CaseDetailPage() {
       }
       setFiles(failed);
       await Promise.all([reloadAttachments(), reload()]);
+      succeeded = !failed.length;
       if (failed.length) {
         setAttachmentError(
           text(
@@ -273,6 +277,7 @@ export function CaseDetailPage() {
     } finally {
       setUploading(false);
     }
+    return succeeded;
   }
 
   async function downloadAttachment(attachment: Attachment) {
@@ -349,24 +354,18 @@ export function CaseDetailPage() {
               ))}
             </select>
           </label>
-          <label>
-            <span>{text("Người xử lý", "Assignee")}</span>
-            <select
-              value={record.assigneeId || ""}
-              aria-label={text("Người xử lý", "Assignee")}
-              onChange={(event) => updateCase({ assigneeId: event.target.value || null })}
-              disabled={saving || aiReviewPending}
-            >
-              <option value="">{text("Chưa phân công", "Unassigned")}</option>
-              {agents
-                .filter((agent) => !record.team || agent.team === record.team || agent.id === record.assigneeId)
-                .map((agent) => (
-                  <option key={agent.id} value={agent.id}>
-                    {agent.name} · {agent.team}
-                  </option>
-                ))}
-            </select>
-          </label>
+          <AssigneeSelect
+            label={text("Người xử lý", "Assignee")}
+            value={record.assigneeId || ""}
+            unassignedLabel={text("Chưa phân công", "Unassigned")}
+            searchLabel={text("Tìm theo tên", "Search names")}
+            noMatchLabel={text("Không có ai khớp", "No one matches")}
+            disabled={saving || aiReviewPending}
+            onChange={(assigneeId) => updateCase({ assigneeId })}
+            options={agents
+              .filter((agent) => !record.team || agent.team === record.team || agent.id === record.assigneeId)
+              .map((agent) => ({ id: agent.id, name: agent.name, detail: agent.team, color: agent.avatarColor }))}
+          />
           <span className="action-spacer" />
           {aiReviewPending ? (
             <button
@@ -586,15 +585,15 @@ export function CaseDetailPage() {
                 selectLabel={text("Chọn tệp", "Choose files")}
                 removeLabel={text("Xóa tệp", "Remove file")}
               />
-              <button
-                type="button"
-                className="button button-secondary button-small"
-                onClick={uploadAttachments}
+              <LoadingButton
+                onRun={uploadAttachments}
                 disabled={!files.length || uploading || record.status === "closed"}
+                busyLabel={text("Đang tải lên", "Uploading")}
+                doneLabel={text("Đã tải lên", "Uploaded")}
               >
-                {uploading ? <span className="spinner" /> : <Paperclip size={16} />}
-                {uploading ? text("Đang tải lên", "Uploading") : text("Tải tệp lên", "Upload files")}
-              </button>
+                <Paperclip size={16} aria-hidden="true" />
+                {text("Tải tệp lên", "Upload files")}
+              </LoadingButton>
             </div>
             {attachmentLoadError || attachmentError ? (
               <div className="form-error" role="alert">{attachmentError || attachmentLoadError}</div>

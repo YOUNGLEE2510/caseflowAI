@@ -7,6 +7,7 @@ import { BrandLogo } from "../components/BrandLogo";
 import { LocaleSwitcher } from "../components/LocaleSwitcher";
 import { ThemeSwitcher } from "../components/ThemeSwitcher";
 import { Modal } from "../components/Modal";
+import { EmailField } from "../components/forms/EmailField";
 import { useLocale } from "../i18n";
 import { useConfirmation } from "../components/ConfirmationProvider";
 
@@ -178,16 +179,7 @@ export function LoginPage() {
                 required
               />}
             </label>
-            <label className="field">
-              <span>{text("Email tài khoản", "Account email")}</span>
-              <input
-                type="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                autoComplete="email"
-                required
-              />
-            </label>
+            <EmailField label={text("Email tài khoản", "Account email")} value={email} onChange={setEmail} autoComplete="email" required />
             <div className="field">
               <label htmlFor="login-password">{text("Mật khẩu", "Password")}</label>
               <span className="password-field">
@@ -243,7 +235,7 @@ export function LoginPage() {
           <form className="form-stack" onSubmit={requestPasswordReset}>
             <p className="modal-copy">{text("Nhập mã đơn vị vận hành và email tài khoản. Nếu thông tin hợp lệ, hướng dẫn đặt lại mật khẩu sẽ được gửi qua email.", "Enter your property operator code and account email. If the details are valid, password reset instructions will be emailed to you.")}</p>
             <label className="field"><span>{text("Mã đơn vị vận hành", "Property operator code")}</span><input value={organizationSlug} onChange={(event) => setOrganizationSlug(event.target.value.toLowerCase())} required /></label>
-            <label className="field"><span>{text("Email tài khoản", "Account email")}</span><input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required /></label>
+            <EmailField label={text("Email tài khoản", "Account email")} value={email} onChange={setEmail} autoComplete="email" required />
             {resetMessage ? <p className="form-notice" role="status">{resetMessage}</p> : null}
             <footer className="editor-actions">
               <button type="button" className="button button-secondary" onClick={() => setResetOpen(false)}>{text("Hủy", "Cancel")}</button>

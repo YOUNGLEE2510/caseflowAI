@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent as ReactMouseEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from "react";
 import {
   Bell,
   Activity,
@@ -9,8 +9,6 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
-  PanelLeftClose,
-  PanelLeftOpen,
   Search,
   Siren,
   Users,
@@ -33,8 +31,10 @@ import { LocaleSwitcher } from "./LocaleSwitcher";
 import { ThemeSwitcher } from "./ThemeSwitcher";
 import { DensitySwitcher } from "./DensitySwitcher";
 import { LogoMark } from "./BrandLogo";
-import { Avatar, formatRelative } from "./ui";
+import { formatRelative } from "./ui";
 import { useConfirmation } from "./ConfirmationProvider";
+import { AccountMenu } from "./AccountMenu";
+import "./SidebarMotion.css";
 
 interface NavItem {
   to: string;
@@ -157,8 +157,6 @@ export function AppShell() {
     return () => document.removeEventListener("keydown", handleShortcut);
   }, []);
   const [notificationOpen, setNotificationOpen] = useState(false);
-  const [accountOpen, setAccountOpen] = useState(false);
-  const accountRef = useRef<HTMLDivElement>(null);
   const [notifications, setNotifications] = useState<NotificationRecord[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [notificationLoading, setNotificationLoading] = useState(false);
@@ -181,6 +179,29 @@ export function AppShell() {
       try { localStorage.setItem("caseflow.sidebar.collapsed", String(!current)); } catch { /* The toggle still works when browser storage is unavailable. */ }
       return !current;
     });
+  }
+
+  const navRef = useRef<HTMLElement>(null);
+  const pillRef = useRef<HTMLSpanElement>(null);
+  const pillPlaced = useRef(false);
+  useLayoutEffect(() => {
+    const pill = pillRef.current;
+    const item = navRef.current?.querySelector<HTMLElement>(".nav-item.active");
+    if (!pill) return;
+    if (!item) { pill.classList.remove("is-on"); pillPlaced.current = false; return; }
+    if (!pillPlaced.current) pill.style.transition = "none";
+    pill.style.setProperty("--py", `${item.offsetTop}px`);
+    pill.style.height = `${item.offsetHeight}px`;
+    pill.classList.add("is-on");
+    if (!pillPlaced.current) { void pill.offsetWidth; pill.style.transition = ""; pillPlaced.current = true; }
+  });
+  function moveInNav(event: ReactKeyboardEvent<HTMLElement>) {
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    const items = Array.from(navRef.current?.querySelectorAll<HTMLElement>(".nav-item") || []);
+    const index = items.indexOf(document.activeElement as HTMLElement);
+    if (index < 0) return;
+    const next = items[index + (event.key === "ArrowDown" ? 1 : -1)];
+    if (next) { event.preventDefault(); next.focus(); }
   }
 
   const loadNotifications = useCallback(async () => {
@@ -222,7 +243,6 @@ export function AppShell() {
 
   useEffect(() => {
     function closeOnOutsideClick(event: MouseEvent) {
-      if (accountRef.current && !accountRef.current.contains(event.target as Node)) setAccountOpen(false);
       if (notificationRef.current && !notificationRef.current.contains(event.target as Node)) {
         setNotificationOpen(false);
       }
@@ -231,7 +251,7 @@ export function AppShell() {
     return () => document.removeEventListener("mousedown", closeOnOutsideClick);
   }, []);
 
-  useEffect(() => { setNotificationOpen(false); setAccountOpen(false); }, [location.pathname]);
+  useEffect(() => { setNotificationOpen(false); }, [location.pathname]);
 
   function submitGlobalSearch(event: FormEvent) {
     event.preventDefault();
@@ -276,7 +296,7 @@ export function AppShell() {
   }
 
   return (
-    <div className={`app-frame service-workspace ${collapsed ? "sidebar-collapsed" : ""} ${user?.role === "requester" ? "resident-workspace" : "staff-workspace"}`}>
+    <div className={`app-frame service-workspace u417 ${collapsed ? "sidebar-collapsed" : ""} ${user?.role === "requester" ? "resident-workspace" : "staff-workspace"}`}>
       <aside ref={sidebarRef} className={`sidebar ${mobileOpen ? "sidebar-open" : ""}`} id="workspace-sidebar" inert={mobileViewport && !mobileOpen} role={mobileViewport && mobileOpen ? "dialog" : undefined} aria-modal={mobileViewport && mobileOpen ? true : undefined} aria-label={text("Menu chính", "Main menu")}>
         <div className="brand">
           <Link to="/overview" className="brand-link" onClick={() => setMobileOpen(false)}>
@@ -288,10 +308,6 @@ export function AppShell() {
               <small>{text("Vận hành căn hộ", "Apartment operations")}</small>
             </span>
           </Link>
-          <button className="sidebar-collapse icon-button" type="button" onClick={toggleSidebar} aria-expanded={!collapsed} aria-label={collapsed ? text("Mở rộng sidebar", "Expand sidebar") : text("Thu gọn sidebar", "Collapse sidebar")} title={collapsed ? text("Mở rộng sidebar", "Expand sidebar") : text("Thu gọn sidebar", "Collapse sidebar")}>
-            <span className="collapsed-brand-mark" aria-hidden="true"><LogoMark size={30} /></span>
-            {collapsed ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}
-          </button>
           <button
             className="icon-button sidebar-close"
             onClick={() => setMobileOpen(false)}
@@ -302,7 +318,8 @@ export function AppShell() {
           </button>
         </div>
 
-        <nav className="main-nav" aria-label={text("Điều hướng chính", "Main navigation")}>
+        <nav className="main-nav" ref={navRef} onKeyDown={moveInNav} aria-label={text("Điều hướng chính", "Main navigation")}>
+          <span className="u417-pl" ref={pillRef} aria-hidden="true" />
           <span className="nav-section-label">{text("Công việc", "Workspace")}</span>
           {allowedWorkspaceItems.map((item) => {
             const Icon = item.icon;
@@ -344,6 +361,18 @@ export function AppShell() {
             );
           })}
         </nav>
+
+        <button
+          className="u417-tg"
+          type="button"
+          onClick={toggleSidebar}
+          aria-controls="workspace-sidebar"
+          aria-expanded={!collapsed}
+          aria-label={collapsed ? text("Mở rộng sidebar", "Expand sidebar") : text("Thu gọn sidebar", "Collapse sidebar")}
+          title={collapsed ? text("Mở rộng sidebar", "Expand sidebar") : text("Thu gọn sidebar", "Collapse sidebar")}
+        >
+          <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5" /></svg>
+        </button>
 
         <div className="sidebar-footer">
           {/* On phones the language and theme switches live here to keep the top bar uncluttered. */}
@@ -464,22 +493,9 @@ export function AppShell() {
                 </section>
               ) : null}
             </div>
-            <div className="account-menu" ref={accountRef}>
-            <button type="button" className="user-summary" title={text("Menu tài khoản", "Account menu")} aria-haspopup="menu" aria-expanded={accountOpen} onClick={() => setAccountOpen(current => !current)} onKeyDown={event => { if (event.key === "Escape") setAccountOpen(false); }}>
-              <Avatar name={user?.name || ""} color={user?.avatarColor} size="small" />
-              <span>
-                <strong>{user?.name}</strong>
-                <small>{user?.title || user?.role}</small>
-              </span>
-            </button>
-            {accountOpen ? <div className="account-popover" onKeyDown={event => { if (event.key === "Escape") setAccountOpen(false); }}>
-              <Link className="button button-secondary" to="/profile">{text("Hồ sơ cá nhân", "My profile")}</Link>
-              <button className="button button-secondary" type="button" onClick={async () => {
-                setAccountOpen(false);
-                if (await confirm({ title: text("Đăng xuất?", "Sign out?"), message: text("Bạn sẽ kết thúc phiên làm việc hiện tại.", "Your current session will end.") })) await logout();
-              }}><LogOut size={16} />{text("Đăng xuất", "Sign out")}</button>
-            </div> : null}
-            </div>
+            <AccountMenu user={user} onSignOut={async () => {
+              if (await confirm({ title: text("Đăng xuất?", "Sign out?"), message: text("Bạn sẽ kết thúc phiên làm việc hiện tại.", "Your current session will end.") })) await logout();
+            }} />
           </div>
         </header>
 

@@ -1,0 +1,21 @@
+.u408 { position: relative; }
+.u408-tr[aria-expanded="true"] .avatar { box-shadow: 0 0 0 3px var(--ux-page), 0 0 0 5px var(--ux-accent); }
+.u408-tr .avatar { transition: box-shadow .3s, transform .45s var(--ux-spring); }
+.u408-tr:hover .avatar { transform: scale(1.05); }
+.u408-tr:active .avatar { transform: scale(.94); transition-duration: .3s, .1s; }
+.u408-m { position: absolute; right: 0; top: calc(100% + 12px); z-index: 45; width: 232px; padding: 6px; border-radius: 16px; background: var(--ux-surface); box-shadow: inset 0 0 0 1px var(--ux-line), 0 22px 44px -18px var(--ux-shadow-strong), 0 4px 12px -6px var(--ux-shadow); transform-origin: calc(100% - 22px) -35px; transform: scale(.16); opacity: 0; visibility: hidden; transition: transform .28s var(--ux-ease), opacity .2s, visibility 0s .28s; }
+.u408-m::before { content: ""; position: absolute; right: 17px; top: -5px; width: 10px; height: 10px; border-radius: 2px; background: var(--ux-surface); box-shadow: -1px -1px 0 0 var(--ux-line); transform: rotate(45deg); }
+.u408.is-open .u408-m { transform: none; opacity: 1; visibility: visible; transition: transform .55s var(--ux-spring), opacity .15s, visibility 0s; }
+.u408-m > * { position: relative; opacity: 0; transform: translateY(-6px); transition: opacity .15s, transform .35s var(--ux-spring); }
+.u408.is-open .u408-m > * { opacity: 1; transform: none; transition-delay: calc(70ms + var(--i) * 35ms); }
+.u408-hd { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 8px 10px 10px; }
+.u408-hd b { font-size: 14px; font-weight: 650; letter-spacing: -.01em; color: var(--ux-ink); overflow-wrap: anywhere; }
+.u408-hd span { font-size: 12px; color: var(--ux-ink-3); overflow-wrap: anywhere; }
+.u408-it { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 0 10px; border: 0; border-radius: 10px; background: none; font: inherit; font-size: 13.5px; font-weight: 500; color: var(--ux-ink); text-align: left; text-decoration: none; cursor: pointer; }
+.u408-it:hover, .u408-it:focus-visible { background: var(--ux-surface-2); outline: none; }
+.u408-it svg { width: 18px; height: 18px; flex: none; color: var(--ux-ink-2); }
+.u408-it.is-out { color: var(--ux-danger); }
+.u408-it.is-out svg { color: var(--ux-danger); }
+.u408-it.is-out:hover, .u408-it.is-out:focus-visible { background: color-mix(in srgb, var(--ux-danger) 10%, transparent); }
+.u408-hr { height: 1px; margin: 5px 4px; background: var(--ux-line); }
+@media (max-width: 420px) { .u408-m { width: min(232px, calc(100vw - 24px)); } }

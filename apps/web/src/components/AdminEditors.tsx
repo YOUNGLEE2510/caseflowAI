@@ -3,7 +3,7 @@ import { Save } from "lucide-react";
 import { api } from "../api";
 import { useLocale } from "../i18n";
 import type { KnowledgeArticle, ServiceDefinition, User } from "../types";
-import { ErrorState } from "./ui";
+import { EmailField, ErrorState } from "./ui";
 import { Modal } from "./Modal";
 import { useConfirmation } from "./ConfirmationProvider";
 import { categoryLabels } from "../utils/labels";
@@ -64,7 +64,7 @@ export function UserEditor({ member, onClose, onSaved }: EditorActions & { membe
   return <Modal title={member ? text("Sửa thành viên", "Edit member") : text("Thêm thành viên", "Add member")} onClose={onClose}>
     <form className="form-stack" onSubmit={submit}>
       <label className="field"><span>{text("Họ tên", "Full name")}</span><input required minLength={2} maxLength={100} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
-      <label className="field"><span>Email</span><input type="email" required disabled={Boolean(member)} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
+      <EmailField label="Email" required disabled={Boolean(member)} value={form.email} onChange={(email) => setForm({ ...form, email })} />
       {!member && <label className="field"><span>{text("Mật khẩu ban đầu", "Initial password")}</span><input type="password" required minLength={10} maxLength={128} autoComplete="new-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></label>}
       <label className="field"><span>{text("Vai trò", "Role")}</span><select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as User["role"], personnelManager: e.target.value === "requester" ? false : form.personnelManager })}><option value="requester">{text("Người thuê", "Resident")}</option><option value="agent">{text("Nhân viên", "Agent")}</option><option value="manager">{text("Quản lý", "Manager")}</option></select></label>
       <label className="field"><span>{text("Đơn vị", "Team")}</span><input required={form.role === "agent"} maxLength={60} value={form.team} onChange={(e) => setForm({ ...form, team: e.target.value })} /></label>
