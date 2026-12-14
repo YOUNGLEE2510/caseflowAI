@@ -70,9 +70,46 @@ export async function notify(params: NotifyParams) {
 }
 
 export async function notifyMany(userIds: string[], base: Omit<NotifyParams, "userId">) {
-  if (userIds.length === 0) return;
+  const uniqueIds = Array.from(new Set(userIds.filter(Boolean)));
+  if (uniqueIds.length === 0) return;
   try {
-    for (const userId of userIds) await notify({ ...base, userId });
+    const record = base.relatedCaseId
+      ? await CaseRecord.findOne({ _id: base.relatedCaseId, organizationId: base.organizationId })
+          .select("deliveryEvents")
+          .lean<{ deliveryEvents?: Array<{ _id: unknown }> }>()
+      : null;
+    const event = record?.deliveryEvents?.at(-1);
+    let insertedUserIds: string[] = [];
+
+    if (event) {
+      const ops = uniqueIds.map((userId) => {
+        const deliveryKey = `${base.organizationId}:${event._id}:${userId}:${base.type}`;
+        return {
+          updateOne: {
+            filter: { deliveryKey },
+            update: { $setOnInsert: { ...base, userId, deliveryKey } },
+            upsert: true
+          }
+        };
+      });
+      const result = await Notification.bulkWrite(ops, { ordered: false });
+      const upsertedIndices = Object.keys(result.upsertedIds || {}).map(Number);
+      insertedUserIds = upsertedIndices.map((idx) => uniqueIds[idx]).filter(Boolean);
+    } else {
+      await Notification.insertMany(
+        uniqueIds.map((userId) => ({ ...base, userId })),
+        { ordered: false }
+      );
+      insertedUserIds = uniqueIds;
+    }
+
+    if (base.type === "case_assigned" && insertedUserIds.length > 0) {
+      queuePush(base.organizationId, insertedUserIds, {
+        title: base.title,
+        body: "Mở CaseFlow để xem chi tiết.",
+        url: base.actionUrl || "/cases"
+      });
+    }
   } catch (error) {
     console.error("Bulk notification failed:", error);
   }

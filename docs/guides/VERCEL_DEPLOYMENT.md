@@ -94,3 +94,16 @@ Trên Vercel không có tiến trình chạy liên tục. Công việc nền đ�
 - Hoặc một dịch vụ giám sát bên ngoài (ví dụ UptimeRobot) ping `/api/health` mỗi 5 phút.
 
 Sau khi bật lịch: kiểm tra trong nhật ký Vercel rằng có yêu cầu `/api/health` đều đặn khi ngoài giờ, tạo một hồ sơ có hạn gần và xác nhận cảnh báo SLA đến đúng lúc. Không đặt lịch ping bằng cách tạo hồ sơ hoặc gọi API có ghi dữ liệu.
+
+## Kiểm chứng vận hành ngày 14/12/2026 (`https://www.caseflow.agency`)
+
+- **Domain & bảo mật**: `https://caseflow-rental.vercel.app` chuyển hướng `308` sang `https://www.caseflow.agency`; `GET /api/health` trả `HTTP 200`, `database: connected`, `X-Vercel-Id: hkg1::sin1::...`, đầy đủ `HSTS`, `CSP`, `X-Frame-Options`, `X-Content-Type-Options`, `Permissions-Policy`.
+- **Benchmark đọc production (20 req/endpoint)**:
+  - `GET /api/health`: 20/20 `200`, 100% `hkg1::sin1`, `min = 80 ms`, `P50 = 104 ms`, `P95/max = 2.881 ms` (request đầu gồm cold start/TLS).
+  - `GET /`: 20/20 `200`, edge `hkg1`, `min = 41 ms`, `P50 = 76 ms`, `P95/max = 598 ms`.
+- **Load test cô lập (`tests/load/load-smoke.mjs`, `MongoMemoryReplSet`, concurrency = 10, 0% lỗi)**:
+  - `GET /api/health` (100 req): `437,8 RPS`, `P50 = 10 ms`, `P95 = 60 ms`.
+  - Nghiệp vụ có xác thực (90 req — `/api/dashboard`, `/api/cases?limit=20`, `/api/knowledge`): `51,4 RPS`, `P50 = 183 ms`, `P95 = 292 ms` (đạt ngân sách `P95 <= 1.500 ms`).
+- **Tối ưu `POST /api/cases` (`CF-03`)**: Đo `Server-Timing` phát hiện `notifyMany` chiếm ~75% thời gian tạo hồ sơ (`139,7 ms`, tổng `P50 = 192 ms`) do truy vấn `CaseRecord` và ghi `Notification` tuần tự từng người nhận; sau khi gom về 1 `findOne` + 1 `Notification.bulkWrite`/`insertMany`, khâu `notify` giảm còn `25,1 ms` và tổng tạo hồ sơ giảm còn `P50 = 78 ms` (`P95 = 133 ms`, nhanh hơn ~5,5× ở bước thông báo).
+- **Kiểm toán index Atlas (`CF-10`, chỉ đọc)**: chạy `npx tsx apps/api/src/scripts/auditCaseIndexes.ts` với `MONGODB_URI` trỏ tới cluster cần kiểm tra để liệt kê `$indexStats` và danh sách lệnh `dropIndex(...)` cho các index đơn cũ trước khi xóa thủ công.
+- **Backup & Restore thử nghiệm (`CF-05`)**: dùng `apps/api/src/scripts/databaseBackup.ts` (đã có kiểm thử tự động trong `apps/api/tests/databaseBackup.test.ts`), luôn restore vào một database rỗng riêng biệt.
