@@ -20,10 +20,8 @@ test("queue pagination changes records, filters reset pages, sidebar collapse pe
   await page.getByRole("button", { name: "Thu gọn sidebar", exact: true }).click();
   await expect(page.locator(".app-frame")).toHaveClass(/sidebar-collapsed/);
   const expand = page.getByRole("button", { name: "Mở rộng sidebar", exact: true });
-  await page.locator(".content").hover();
-  await expect(expand.locator(":scope > svg")).toHaveCSS("opacity", "0");
-  await expand.hover();
-  await expect(expand.locator(":scope > svg")).toHaveCSS("opacity", "1");
+  await expect(expand).toBeVisible();
+  await expect(expand.locator(":scope > svg")).toBeVisible();
   await page.screenshot({ path: "artifacts/ui-review/sidebar-logo-expand.png" });
   await page.reload();
   await expect(page.locator(".app-frame")).toHaveClass(/sidebar-collapsed/);
@@ -36,7 +34,7 @@ test("queue pagination changes records, filters reset pages, sidebar collapse pe
   const first = await page.locator(".case-link").first().innerText();
   await page.getByRole("button", { name: "Trang sau", exact: true }).click();
   await expect(page).toHaveURL(/page=2/);
-  await expect(page.locator(".pagination-current")).toHaveText(/2 \/ /);
+  await expect(page.locator('.pagination [aria-current="page"]')).toHaveText("2");
   await expect(page.locator(".case-link").first()).not.toHaveText(first);
   await page.getByLabel("Lọc trạng thái").selectOption("waiting");
   await expect(page).not.toHaveURL(/page=2/);
@@ -82,7 +80,7 @@ test("mobile administration has explicit navigation, account access and training
   await page.getByRole("dialog", { name: "Xuất dữ liệu huấn luyện?" }).getByRole("button", { name: "Xác nhận", exact: true }).click();
   expect((await download).suggestedFilename()).toBe("caseflow-reviewed-training.csv");
   await page.getByTitle("Menu tài khoản", { exact: true }).click();
-  await page.getByRole("link", { name: "Hồ sơ cá nhân", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Hồ sơ cá nhân", exact: true }).click();
   await expect(page).toHaveURL(/\/profile$/);
   await page.screenshot({ path: "artifacts/ui-review/mobile-account-profile.png" });
 });

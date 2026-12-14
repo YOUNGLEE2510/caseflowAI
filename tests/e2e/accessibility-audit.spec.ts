@@ -46,7 +46,7 @@ test.describe("CF-12 & CF-13: Accessibility and Agent responsive audit", () => {
     await expect(page.locator(".content .spinner")).toHaveCount(0);
 
     // Tab forward then Shift+Tab backward must move focus cleanly
-    await page.locator(".sidebar a").first().focus();
+    await page.locator(".sidebar .main-nav a").first().focus();
     const firstHref = await page.evaluate(() => (document.activeElement as HTMLAnchorElement)?.getAttribute("href") || "");
     expect(firstHref).toBeTruthy();
 

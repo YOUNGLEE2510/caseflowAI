@@ -1,0 +1,23 @@
+.u434 { --u434-h: 52px; --u434-r: 14px; }
+.field.u434 { --u434-h: 42px; --u434-r: 6px; }
+.signin .signin-panel .field.u434 { --u434-h: 46px; --u434-r: 8px; }
+.u434-f { position: relative; display: flex; align-items: center; height: var(--u434-h); padding: 0 10px 0 12px; border-radius: var(--u434-r); background: var(--ux-surface); box-shadow: 0 0 0 1px var(--ux-line-2), 0 8px 20px -14px var(--ux-shadow-strong); cursor: text; transition: box-shadow .3s var(--ux-ease); }
+.u434-f.is-focus { box-shadow: 0 0 0 1.5px var(--ux-accent), 0 0 0 6px var(--ux-accent-soft), 0 8px 20px -14px var(--ux-shadow-strong); }
+.u434-f.is-err { box-shadow: 0 0 0 1.5px var(--ux-danger), 0 0 0 6px color-mix(in srgb, var(--ux-danger) 14%, transparent); }
+.u434-f.is-err.shake-a { animation: u434-shake .45s cubic-bezier(.36, .07, .19, .97); }
+.u434-f.is-err.shake-b { animation: u434-shake-b .45s cubic-bezier(.36, .07, .19, .97); }
+.u434-f.is-ok { box-shadow: 0 0 0 1.5px var(--ux-mint), 0 0 0 6px color-mix(in srgb, var(--ux-mint) 14%, transparent); }
+.u434-f.is-disabled { background: var(--ux-surface-2); cursor: not-allowed; }
+@keyframes u434-shake-b { 15%, 85% { transform: translateX(-2px); } 30%, 70% { transform: translateX(5px); } 45%, 55% { transform: translateX(-7px); } }
+@keyframes u434-shake { 15%, 85% { transform: translateX(-2px); } 30%, 70% { transform: translateX(5px); } 45%, 55% { transform: translateX(-7px); } }
+.field.u434 .u434-f input.u434-in, .signin .signin-panel .field.u434 .u434-f input.u434-in { flex: 1; min-width: 0; width: auto; height: 100%; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; outline: none; font: inherit; font-size: 15px; font-weight: 500; color: var(--ux-ink); }
+.field.u434 .u434-f input.u434-in:hover, .signin .signin-panel .field.u434 .u434-f input.u434-in:hover { border: 0; }
+.u434 .u434-in:focus-visible { outline: none; }
+.u434-msg { display: grid; margin: 2px 0 0 2px; font-size: 13px; line-height: 1.4; }
+.u434-msg.has-help { min-height: 20px; }
+.u434-msg span { grid-area: 1 / 1; opacity: 0; transform: translateY(-6px); transition: opacity .2s var(--ux-ease), transform .45s cubic-bezier(.3, 1.5, .5, 1); }
+.u434-msg span:empty { display: none; }
+.u434-msg .h { color: var(--ux-ink-3); }
+.u434-msg .e { color: var(--ux-danger); }
+.u434-msg .s { color: var(--success); }
+.u434[data-s="idle"] .u434-msg .h, .u434[data-s="err"] .u434-msg .e, .u434[data-s="ok"] .u434-msg .s { opacity: 1; transform: none; }

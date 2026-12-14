@@ -1,22 +1,33 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { CornerDownLeft, FileText, Search, type LucideIcon } from "lucide-react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { FileText, Search, type LucideIcon } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { useLocale } from "../i18n";
 import type { CaseRecord } from "../types";
+import "./motion/uxTokens.css";
+import "./CommandPalette.css";
 
 export interface PaletteDestination { to: string; label: string; icon: LucideIcon }
 interface Entry { key: string; to: string; label: string; detail?: string; icon: LucideIcon }
 
-/** Lowercase and strip Vietnamese diacritics so "ho so" finds "Hồ sơ". */
 function fold(value: string) {
   return value.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/gi, "d").toLowerCase();
 }
 
-/**
- * Keyboard launcher (Ctrl/⌘ K): jump to a page the user may open, or find a case by code or
- * title. Case results come from the same scoped /cases search as the queue page.
- */
+function Highlight({ value, term }: { value: string; term: string }) {
+  const needle = fold(term);
+  if (!needle) return <>{value}</>;
+  let folded = "";
+  const starts: number[] = [];
+  for (let index = 0; index < value.length; index += 1) { starts.push(folded.length); folded += fold(value[index]); }
+  const at = folded.indexOf(needle);
+  if (at < 0) return <>{value}</>;
+  const from = starts.findIndex(start => start >= at);
+  let to = starts.findIndex(start => start >= at + needle.length);
+  if (to < 0) to = value.length;
+  return <>{value.slice(0, from)}<mark>{value.slice(from, to)}</mark>{value.slice(to)}</>;
+}
+
 export function CommandPalette({ destinations, onClose }: { destinations: PaletteDestination[]; onClose: () => void }) {
   const { text } = useLocale();
   const navigate = useNavigate();
@@ -25,6 +36,9 @@ export function CommandPalette({ destinations, onClose }: { destinations: Palett
   const [cases, setCases] = useState<CaseRecord[]>([]);
   const [searching, setSearching] = useState(false);
   const [active, setActive] = useState(0);
+  const listRef = useRef<HTMLUListElement>(null);
+  const pillRef = useRef<HTMLElement>(null);
+  const pillShown = useRef(false);
 
   useEffect(() => {
     const dialog = dialogRef.current!;
@@ -63,6 +77,19 @@ export function CommandPalette({ destinations, onClose }: { destinations: Palett
 
   useEffect(() => { setActive(0); }, [term, cases.length]);
 
+  useLayoutEffect(() => {
+    const pill = pillRef.current;
+    const row = listRef.current?.querySelector<HTMLElement>(`#command-${active}`);
+    if (!pill) return;
+    if (!row) { pill.style.opacity = "0"; pillShown.current = false; return; }
+    if (!pillShown.current) pill.style.transition = "none";
+    pill.style.setProperty("--py", `${row.offsetTop}px`);
+    pill.style.height = `${row.offsetHeight}px`;
+    pill.style.opacity = "1";
+    if (!pillShown.current) { void pill.offsetWidth; pill.style.transition = ""; pillShown.current = true; }
+    row.scrollIntoView({ block: "nearest" });
+  }, [active, entries]);
+
   function open(entry: Entry | undefined) {
     if (!entry) return;
     onClose();
@@ -84,8 +111,8 @@ export function CommandPalette({ destinations, onClose }: { destinations: Palett
       onCancel={onClose}
       onClick={event => { if (event.target === dialogRef.current) onClose(); }}
     >
-      <div className="command-palette-body" onKeyDown={handleKey}>
-        <label className="command-palette-input">
+      <div className="command-palette-body u429 cf-ux is-open" onKeyDown={handleKey}>
+        <label className="command-palette-input u429-f">
           <Search size={18} aria-hidden="true" />
           <input
             autoFocus
@@ -102,7 +129,8 @@ export function CommandPalette({ destinations, onClose }: { destinations: Palett
           />
           <kbd>Esc</kbd>
         </label>
-        <ul id="command-palette-list" role="listbox" className="command-palette-list">
+        <ul id="command-palette-list" role="listbox" className="command-palette-list" ref={listRef}>
+          <li role="presentation" aria-hidden="true" className="u429-pill-row"><i className="u429-pill" ref={pillRef} /></li>
           {entries.map((entry, index) => {
             const Icon = entry.icon;
             return (
@@ -114,13 +142,14 @@ export function CommandPalette({ destinations, onClose }: { destinations: Palett
                   id={`command-${index}`}
                   role="option"
                   aria-selected={index === active}
-                  className={index === active ? "active" : ""}
+                  className={`u429-o ${index === active ? "active" : ""}`}
+                  style={{ "--i": Math.min(index, 8) } as CSSProperties}
                   onMouseMove={() => setActive(index)}
                   onClick={() => open(entry)}
                 >
                   <Icon size={17} aria-hidden="true" />
-                  <span className="command-palette-label"><strong>{entry.label}</strong>{entry.detail ? <small>{entry.detail}</small> : null}</span>
-                  {index === active ? <CornerDownLeft size={15} aria-hidden="true" /> : null}
+                  <span className="command-palette-label"><strong>{entry.key === "search" ? entry.label : <Highlight value={entry.label} term={term} />}</strong>{entry.detail ? <small><Highlight value={entry.detail} term={term} /></small> : null}</span>
+                  <span className="u429-en" aria-hidden="true">↵</span>
                 </button>
               </li>
             );

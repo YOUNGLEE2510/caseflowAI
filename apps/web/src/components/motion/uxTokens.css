@@ -1,0 +1,35 @@
+.cf-ux {
+  --ux-surface: var(--surface);
+  --ux-surface-2: var(--surface-muted);
+  --ux-surface-3: var(--surface-sunken);
+  --ux-ink: var(--ink);
+  --ux-ink-2: var(--muted);
+  --ux-ink-3: var(--subtle);
+  --ux-line: var(--border-subtle);
+  --ux-line-2: var(--border-strong);
+  --ux-accent: var(--brand-solid);
+  --ux-accent-text: var(--brand-text);
+  --ux-accent-soft: var(--focus-ring-soft);
+  --ux-accent-ink: var(--on-brand);
+  --ux-danger: var(--danger);
+  --ux-mint: var(--success-solid);
+  --ux-page: var(--canvas);
+  --ux-shadow: rgba(18, 34, 31, 0.14);
+  --ux-shadow-strong: rgba(18, 34, 31, 0.3);
+  --ux-ease: cubic-bezier(.2, .8, .2, 1);
+  --ux-spring: cubic-bezier(.34, 1.45, .64, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+.cf-ux, .cf-ux *, .cf-ux *::before, .cf-ux *::after { box-sizing: border-box; }
+:root[data-theme="dark"] .cf-ux { --ux-shadow: rgba(0, 0, 0, 0.45); --ux-shadow-strong: rgba(0, 0, 0, 0.72); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .cf-ux { --ux-shadow: rgba(0, 0, 0, 0.45); --ux-shadow-strong: rgba(0, 0, 0, 0.72); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cf-ux, .cf-ux *, .cf-ux *::before, .cf-ux *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
