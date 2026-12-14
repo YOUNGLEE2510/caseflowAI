@@ -130,7 +130,7 @@ Có 20 câu bất đồng ở ít nhất một nhãn: 6 câu lệch nhóm dịch
 | 300 câu soạn sẵn (cùng cấu hình bảng trên) | 0,82 | 0,83 | 0,64 (hỗ trợ chung) | 0,44 ms |
 | 300 câu soạn sẵn + 68 câu dev (368 câu, cấu hình bản demo) | 0,90 | 0,90 | 0,87 (cấp thoát nước) | 0,39 ms |
 
-So với bản trước, Macro-F1 thay đổi trong khoảng một câu đúng thêm (0,82 → 0,83; 0,88 → 0,90). Cả 120 câu kiểm tra đều có dấu, nên phần xử lý không dấu gần như không được tập này kiểm tra. Thời gian/câu đo trên máy cá nhân, chỉ dùng để so sánh tương đối. Kết quả lưu tại `docs/study/private/eval_2026-12-14/` (không đưa lên Git).
+So với bản trước, Macro-F1 tăng từ 0,82 lên 0,83 khi học 300 câu và từ 0,88 lên 0,90 khi thêm dev; mức chênh nhỏ so với cỡ mẫu 120 câu. Cả 120 câu kiểm tra đều có dấu, nên phần xử lý không dấu gần như không được tập này kiểm tra. Thời gian/câu đo trên máy cá nhân, chỉ dùng để so sánh tương đối. Kết quả lưu tại `docs/study/private/eval_2026-12-14/` (không đưa lên Git).
 
 Với nhóm dịch vụ, mô hình ngôn ngữ đứng một mình chính xác nhất, nhưng chậm hơn trên 80 lần, tốn phí và phải gửi nội dung phản ánh cho nhà cung cấp bên ngoài. Mô hình cục bộ đạt 0,81 và là phương án dự phòng khi không gọi được dịch vụ ngoài.
 
