@@ -23,7 +23,7 @@
 .personnel-form label { display: grid; gap: 6px; font-size: 14px; }
 .personnel-wide { grid-column: 1 / -1; }
 .personnel-leaves { display: grid; gap: 12px; margin-top: 24px; }
-.personnel-leave { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px; border: 1px solid var(--border-strong); border-radius: 6px; background: white; }
+.personnel-leave { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface); }
 .personnel-leave p { margin-top: 6px; overflow-wrap: anywhere; font-size: 14px; font-weight: 400; }
 @media(max-width: 640px) { .personnel-form { grid-template-columns: minmax(0, 1fr); } .personnel-leave { flex-direction: column; align-items: stretch; } }
 @media(max-width: 640px) {
@@ -36,4 +36,10 @@
   .personnel-table th:nth-child(7), .personnel-table td:nth-child(7) { display: none; }
   .personnel-table th:last-child, .personnel-table td:last-child { width: 56px; }
   .personnel-page fieldset label:not(:has(input[type="checkbox"])) { display: grid; gap: 6px; }
+}
+@media (min-width: 1025px) {
+  .personnel-table table { min-width: 0; }
+  .personnel-table th, .personnel-table td { padding: 12px 10px; }
+  .personnel-table th { white-space: normal; }
+  .personnel-table .load-meter { min-width: 120px; }
 }

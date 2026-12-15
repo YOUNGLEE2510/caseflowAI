@@ -1,4 +1,4 @@
-.u417 .main-nav { position: relative; }
+.u417 .main-nav { position: relative; flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--sidebar-border) transparent; }
 .u417-pl { position: absolute; left: 0; right: 0; top: 0; height: 44px; border-radius: 8px; background: var(--sidebar-active); box-shadow: inset 3px 0 var(--sidebar-accent); transform: translateY(var(--py, 0px)); opacity: 0; pointer-events: none; transition: transform .55s cubic-bezier(.3, 1.45, .5, 1), height .3s cubic-bezier(.2, .8, .2, 1), opacity .2s; }
 .u417-pl.is-on { opacity: 1; }
 .app-frame.u417 .main-nav .nav-item { position: relative; }

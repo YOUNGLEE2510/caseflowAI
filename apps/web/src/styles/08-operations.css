@@ -191,7 +191,7 @@
 }
 .service-list-heading,
 .service-list > button {
-  grid-template-columns: minmax(260px, 1.8fr) minmax(150px, 1fr) 70px 110px;
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr) 70px max-content;
 }
 .service-list,
 .user-list {
@@ -285,7 +285,7 @@
 }
 .user-list-heading,
 .user-list > button {
-  grid-template-columns: minmax(250px, 1.5fr) minmax(145px, 0.8fr) minmax(130px, 0.7fr) 104px;
+  grid-template-columns: minmax(0, 1.5fr) minmax(112px, 0.8fr) minmax(0, 0.8fr) max-content;
 }
 .user-list > button {
   min-height: 92px;
@@ -298,10 +298,12 @@
 @media (max-width: 1180px) {
   .service-admin-layout,
   .user-admin-layout {
-    grid-template-columns: minmax(520px, 1fr) 320px;
+    grid-template-columns: minmax(0, 1fr);
   }
   .service-config-panel,
   .user-permission-panel {
+    position: static;
+    min-height: 0;
     padding: 16px;
   }
 }
@@ -712,13 +714,14 @@
 }
 .unit-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
 }
 .unit-tile {
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 6px;
-  justify-items: start;
   min-width: 0;
   padding: 10px 12px;
   border: 1px solid var(--border);
@@ -768,6 +771,8 @@
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+  margin-top: auto;
+  padding-top: 2px;
   color: var(--muted);
   font-size: 12px;
 }
@@ -959,3 +964,8 @@ html[data-density="compact"] .incident-metrics > div { min-height: 44px; }
 @media (max-width: 959px) {
   .service-workspace .incident-grid { grid-template-columns: 1fr; }
 }
+
+/* Member and service rows shrink to their panel: long names and e-mails wrap instead of being cut. */
+.user-list .member-cell, .user-list .member-cell > span:not(.avatar), .service-list > button > * { min-width: 0; }
+.user-list .member-cell strong { overflow-wrap: anywhere; }
+.user-list .member-cell small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

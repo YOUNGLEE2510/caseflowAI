@@ -21,6 +21,8 @@ const roleLabels: Record<Role, { vi: string; en: string }> = {
   org_admin: { vi: "Quản lý", en: "Manager" },
   platform_admin: { vi: "Quản lý", en: "Manager" }
 };
+const FILTER_ROLES = ["requester", "agent", "manager"] as const;
+const roleGroup = (role: Role) => (role === "org_admin" || role === "platform_admin" ? "manager" : role);
 
 const permissionsByRole: Record<Role, Array<{ vi: string; en: string; enabled: boolean }>> = {
   requester: [
@@ -67,7 +69,7 @@ export function UsersPage() {
   const [page, setPage] = useState(1);
   const [busy, setBusy] = useState(false);
   const filteredUsers = data?.users.filter(member => matchesSearch([member.name, member.email, member.team, roleLabels[member.role][locale]].join(" "), query)
-    && (!roleFilter || member.role === roleFilter)
+    && (!roleFilter || roleGroup(member.role) === roleFilter)
     && (!stateFilter || (stateFilter === "active" ? member.active !== false : member.active === false))) || [];
   const totalPages = Math.ceil(filteredUsers.length / 8);
   const displayPage = Math.min(page, Math.max(1, totalPages));
@@ -132,7 +134,7 @@ export function UsersPage() {
               />
             </label>
             <div className="member-filters">
-              <select aria-label={text("Lọc vai trò", "Filter role")} value={roleFilter} onChange={event => { setRoleFilter(event.target.value); setPage(1); }}><option value="">{text("Mọi vai trò", "All roles")}</option>{Object.entries(roleLabels).map(([role, label]) => <option key={role} value={role}>{label[locale]}</option>)}</select>
+              <select aria-label={text("Lọc vai trò", "Filter role")} value={roleFilter} onChange={event => { setRoleFilter(event.target.value); setPage(1); }}><option value="">{text("Mọi vai trò", "All roles")}</option>{FILTER_ROLES.map(role => <option key={role} value={role}>{roleLabels[role][locale]}</option>)}</select>
               <select aria-label={text("Lọc tài khoản", "Filter accounts")} value={stateFilter} onChange={event => { setStateFilter(event.target.value); setPage(1); }}><option value="">{text("Mọi tài khoản", "All accounts")}</option><option value="active">{text("Hoạt động", "Active")}</option><option value="inactive">{text("Đã khóa", "Disabled")}</option></select>
             </div>
 

@@ -791,8 +791,10 @@
   .cases-table .cell-code { grid-area: code; }
   .cases-table .cell-title { grid-area: title; }
   .cases-table .cell-requester { display: none; }
+  .cases-table tr { grid-template-areas: "code updated" "title title" "status status" "priority preview"; }
   .cases-table .cell-status { grid-area: status; align-self: center; }
-  .cases-table .cell-priority { grid-area: priority; display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+  .cases-table .cell-priority { grid-area: priority; display: flex; align-items: center; justify-content: flex-start; gap: 8px; flex-wrap: wrap; }
+  .cases-table .cell-preview { grid-area: preview; justify-self: end; align-self: center; width: auto; }
   .cases-table .cell-updated { grid-area: updated; color: var(--subtle); font-size: 11px; text-align: right; }
 }
 
@@ -938,3 +940,15 @@ html[data-density="compact"] .service-workspace .data-table td { padding-block: 
 /* Draft button above the reply box. */
 .reply-draft { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 0 18px 10px; color: var(--muted); font-size: 13px; }
 .reply-draft span { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+
+/* Long case titles shrink with an ellipsis instead of widening the table. */
+.case-title-cell strong, .case-title-cell small { max-width: 0; min-width: 100%; }
+@media (min-width: 1025px) {
+  .priority-table, .cases-table { min-width: 0; }
+  :is(.priority-table, .cases-table) :is(th, td) { padding-inline: 12px; }
+}
+
+/* Phones: "back to queue" links get a full-size tap area. */
+@media (max-width: 760px) {
+  .back-link { display: inline-flex; align-items: center; min-height: 44px; }
+}

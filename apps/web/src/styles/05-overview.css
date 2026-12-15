@@ -628,3 +628,19 @@ html[data-density="compact"] .operations-overview .metric-card { min-height: 104
   background: color-mix(in srgb, var(--warning-bg) 38%, var(--surface));
 }
 .service-workspace .operations-overview .metric-card-warning strong { color: var(--warning); }
+
+/* Phones: the priority list becomes cards, like the case queue, instead of a table hidden behind a sideways scroll. */
+@media (max-width: 760px) {
+  .priority-table, .priority-table tbody, .priority-table tr, .priority-table td { display: block; width: 100%; }
+  .priority-table { min-width: 0; }
+  .priority-table thead { display: none; }
+  .priority-table tbody { display: flex; flex-direction: column; gap: 10px; padding: 10px; }
+  .priority-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "code due" "title title" "status priority"; gap: 8px 10px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+  .service-workspace .data-table.priority-table td { height: auto; padding: 0; border: 0; }
+  .priority-table td:nth-child(1) { grid-area: code; }
+  .priority-table td:nth-child(2) { grid-area: title; }
+  .priority-table td:nth-child(3) { display: none; }
+  .priority-table td:nth-child(4) { grid-area: status; }
+  .priority-table td:nth-child(5) { grid-area: priority; justify-self: end; }
+  .priority-table td:nth-child(6) { grid-area: due; text-align: right; }
+}
