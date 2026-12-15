@@ -775,7 +775,7 @@ h3,
 .service-workspace .account-menu { position: relative; }
 .service-workspace .account-popover { position: absolute; right: 0; top: calc(100% + 12px); z-index: 45; width: 210px; padding: 8px; display: grid; gap: 8px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); box-shadow: 0 6px 20px #102e2620; }
 
-@media (min-width: 1025px) {
+@media (min-width: 901px) {
   .service-workspace.sidebar-collapsed .sidebar { width: var(--sidebar-w-collapsed); padding-inline: 12px; }
   .service-workspace.sidebar-collapsed .app-main { margin-left: var(--sidebar-w-collapsed); }
   .service-workspace.sidebar-collapsed .brand-copy,
@@ -793,7 +793,7 @@ h3,
   .service-workspace.sidebar-collapsed .main-nav { margin-top: 16px; }
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 900px) {
   .service-workspace .sidebar-collapse { display: none; }
 }
 

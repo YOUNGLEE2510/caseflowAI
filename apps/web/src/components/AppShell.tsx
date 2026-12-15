@@ -184,17 +184,30 @@ export function AppShell() {
   const navRef = useRef<HTMLElement>(null);
   const pillRef = useRef<HTMLSpanElement>(null);
   const pillPlaced = useRef(false);
-  useLayoutEffect(() => {
+  const placePill = useCallback((animate = true) => {
     const pill = pillRef.current;
     const item = navRef.current?.querySelector<HTMLElement>(".nav-item.active");
     if (!pill) return;
     if (!item) { pill.classList.remove("is-on"); pillPlaced.current = false; return; }
-    if (!pillPlaced.current) pill.style.transition = "none";
+    const jump = !pillPlaced.current || !animate;
+    if (jump) pill.style.transition = "none";
     pill.style.setProperty("--py", `${item.offsetTop}px`);
     pill.style.height = `${item.offsetHeight}px`;
     pill.classList.add("is-on");
-    if (!pillPlaced.current) { void pill.offsetWidth; pill.style.transition = ""; pillPlaced.current = true; }
-  });
+    if (jump) { void pill.offsetWidth; pill.style.transition = ""; pillPlaced.current = true; }
+  }, []);
+  useLayoutEffect(() => { placePill(); });
+  // Menu items change height with the window (compact rules for short screens) and when fonts load,
+  // so the highlight follows the active item's size and position instead of keeping the first measurement.
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => placePill(false));
+    observer.observe(nav);
+    nav.querySelectorAll(".nav-item, .nav-section-label").forEach(node => observer.observe(node));
+    void document.fonts?.ready.then(() => placePill(false));
+    return () => observer.disconnect();
+  }, [placePill, allowedWorkspaceItems.length, allowedAdminItems.length]);
   function moveInNav(event: ReactKeyboardEvent<HTMLElement>) {
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
     const items = Array.from(navRef.current?.querySelectorAll<HTMLElement>(".nav-item") || []);
