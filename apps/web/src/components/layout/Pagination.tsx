@@ -99,7 +99,7 @@ export function Pagination({
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" /></svg>
         </button>
       </div>
-      <span className="sr-only" role="status">{announce}</span>
+      <span className="sr-only" aria-live="polite" aria-atomic="true">{announce}</span>
     </nav>
   );
 }

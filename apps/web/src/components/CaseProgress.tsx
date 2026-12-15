@@ -60,7 +60,7 @@ export function CaseProgress({ record }: { record: Pick<CaseRecord, "status" | "
           );
         })}
       </ol>
-      <p className="sr-only" role="status">{announce}</p>
+      <p className="sr-only" aria-live="polite" aria-atomic="true">{announce}</p>
       {due ? <p className={`case-progress-due due-${due.tone}`}>
         <span>{text("Hạn xử lý", "Due")}</span>
         <b>{due.label}</b>

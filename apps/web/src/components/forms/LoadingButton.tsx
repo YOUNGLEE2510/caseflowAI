@@ -71,7 +71,7 @@ export function LoadingButton({ children, onRun, disabled, busyLabel, doneLabel 
         <svg className="u438-ck" viewBox="0 0 24 24" aria-hidden="true"><path d="m5.5 12.5 4.5 4.5 8.5-9.5" /></svg>
         <i className="u438-ring" aria-hidden="true" />
       </button>
-      <span className="sr-only" role="status">{announce}</span>
+      <span className="sr-only" aria-live="polite" aria-atomic="true">{announce}</span>
     </span>
   );
 }

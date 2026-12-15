@@ -130,7 +130,7 @@ export function LocaleSwitcher({ compact = false }: { compact?: boolean }) {
           </li>
         ))}
       </ul>
-      <p className="sr-only" role="status">{announce}</p>
+      <p className="sr-only" aria-live="polite" aria-atomic="true">{announce}</p>
     </div>
   );
 }

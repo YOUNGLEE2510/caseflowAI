@@ -205,7 +205,9 @@ test("request intake, real file round-trip, staff review and private notes", asy
     await staff.goto(caseUrl);
     await staff.getByRole("button", { name: "Xác nhận phân luồng" }).click();
     await expect(staff.getByRole("button", { name: "Xác nhận phân luồng" })).not.toBeVisible();
-    await staff.getByLabel("Người xử lý", { exact: true }).selectOption({ label: "Hoàng Gia Thư · Kỹ thuật điện lạnh" });
+    await staff.getByRole("button", { name: /^Người xử lý/ }).click();
+    await staff.getByRole("option", { name: /Hoàng Gia Thư/ }).click();
+    await expect(staff.getByRole("button", { name: /^Người xử lý/ })).toContainText("Hoàng Gia Thư");
     await expect(staff.getByLabel("Trạng thái", { exact: true }).locator('option[value="in_progress"]')).toHaveCount(1);
     await staff.getByLabel("Trạng thái", { exact: true }).selectOption("in_progress");
     await expect(staff.getByLabel("Trạng thái", { exact: true })).toHaveValue("in_progress");

@@ -135,7 +135,7 @@ export function FileUploadArea({
             onChange={(e) => handleFiles(e.target.files)}
           />
         </div>
-        <p className="sr-only" role="status">{announce}</p>
+        <p className="sr-only" aria-live="polite" aria-atomic="true">{announce}</p>
       </div>
       {fileError ? (
         <p role="alert" className="field-error">

@@ -168,7 +168,7 @@ export function AssigneeSelect({ label, value, options, unassignedLabel, searchL
           )) : <div className="u430-no">{noMatchLabel}</div>}
         </div>
       </div>
-      <p className="sr-only" role="status">{announce}</p>
+      <p className="sr-only" aria-live="polite" aria-atomic="true">{announce}</p>
     </div>
   );
 }
