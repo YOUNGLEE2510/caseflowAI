@@ -5,3 +5,10 @@
  */
 export const mustEnrolSecondFactor = (storedRole: string, studyCode?: string | null) =>
   !studyCode && (storedRole === "org_admin" || storedRole === "platform_admin");
+
+/**
+ * Residents report problems, sometimes urgent ones, and should not be slowed down by a second factor.
+ * Two-factor sign-in therefore only applies to staff accounts. A resident account that turned it on before
+ * this rule existed is treated as if it were off: no code is asked at sign-in and it cannot be enabled again.
+ */
+export const secondFactorApplies = (storedRole: string) => storedRole !== "requester";

@@ -1,4 +1,4 @@
-import { mustEnrolSecondFactor } from "./mfaPolicy.js";
+import { mustEnrolSecondFactor, secondFactorApplies } from "./mfaPolicy.js";
 import { effectiveRole } from "../models/constants.js";
 import type { Types } from "mongoose";
 import type { UserRole } from "../models/constants.js";
@@ -25,7 +25,7 @@ export interface PublicUserSource {
 }
 
 export function publicUser(user: PublicUserSource, organization?: { name: string; slug: string } | null, mfaVerified = false) {
-  const mfaEnabled = Boolean(user.mfaEnabled && (user.mfaSecret === undefined || Boolean(user.mfaSecret)));
+  const mfaEnabled = secondFactorApplies(user.role) && Boolean(user.mfaEnabled && (user.mfaSecret === undefined || Boolean(user.mfaSecret)));
   return {
     id: String(user._id), organizationId: String(user.organizationId),
     organizationName: organization?.name || "", organizationSlug: organization?.slug || "",

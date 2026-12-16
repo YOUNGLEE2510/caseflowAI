@@ -10,13 +10,15 @@ import { ErrorState } from "./ui";
 export function SecuritySettings({ organizationSlug = "" }: { organizationSlug?: string }) {
   const { text } = useLocale();
   const confirm = useConfirmation();
-  const security = useApiData<{ mfaEnabled: boolean; mfaVerified: boolean; mfaRequired: boolean; mustChangePassword: boolean; signInMethod?: "password" | "google" | "microsoft"; providerReauthFresh?: boolean }>("/profile/security");
+  const security = useApiData<{ mfaAvailable?: boolean; mfaEnabled: boolean; mfaVerified: boolean; mfaRequired: boolean; mustChangePassword: boolean; signInMethod?: "password" | "google" | "microsoft"; providerReauthFresh?: boolean }>("/profile/security");
   const [setupUri, setSetupUri] = useState("");
   const [qrImage, setQrImage] = useState("");
   useEffect(() => {
     if (!setupUri) { setQrImage(""); return; }
     QRCode.toDataURL(setupUri, { margin: 1, width: 220 }).then(setQrImage).catch(() => setQrImage(""));
   }, [setupUri]);
+  // Older API responses have no mfaAvailable field; treat them as staff accounts.
+  const mfaAvailable = security.data?.mfaAvailable !== false;
   const provider = security.data?.signInMethod && security.data.signInMethod !== "password" ? security.data.signInMethod : null;
   const providerName = provider === "microsoft" ? "Microsoft" : "Google";
   const [password, setPassword] = useState("");
@@ -51,8 +53,9 @@ export function SecuritySettings({ organizationSlug = "" }: { organizationSlug?:
     <div className="form-stack profile-password-form">
       {security.error && <ErrorState message={security.error} onRetry={security.reload} />}
       {security.data?.mustChangePassword && <p role="alert">{text("Cần đổi mật khẩu được cấp trước khi sử dụng hệ thống.", "Change your temporary password before continuing.")}</p>}
-      {security.data && <p role="status">{security.data.mfaEnabled ? text("Xác thực hai bước đã bật", "Two-factor authentication enabled") : security.data.mfaRequired ? text("Quản trị viên cần bật xác thực hai bước", "Administrators must enable two-factor authentication") : text("Xác thực hai bước chưa bật", "Two-factor authentication disabled")}</p>}
-      {security.data && !security.data.mfaEnabled && !security.data.mustChangePassword && !secret && <form className="form-stack" onSubmit={event => { event.preventDefault(); void action("setup"); }}>
+      {security.data && !mfaAvailable && <p role="status">{text("Tài khoản cư dân đăng nhập bằng mật khẩu, không cần mã xác thực hai bước, để bạn báo sự cố nhanh nhất có thể.", "Resident accounts sign in with a password only, without a two-factor code, so you can report a problem as quickly as possible.")}</p>}
+      {security.data && mfaAvailable && <p role="status">{security.data.mfaEnabled ? text("Xác thực hai bước đã bật", "Two-factor authentication enabled") : security.data.mfaRequired ? text("Tài khoản này cần bật xác thực hai bước", "This account must enable two-factor authentication") : text("Xác thực hai bước chưa bật", "Two-factor authentication disabled")}</p>}
+      {security.data && mfaAvailable && !security.data.mfaEnabled && !security.data.mustChangePassword && !secret && <form className="form-stack" onSubmit={event => { event.preventDefault(); void action("setup"); }}>
         {provider && security.data.providerReauthFresh ? <p className="form-hint">{text(`Bạn vừa đăng nhập bằng ${providerName} nên có thể thiết lập ngay, không cần mật khẩu.`, `You just signed in with ${providerName}, so you can set this up without a password.`)}</p> : null}
         {provider && !security.data.providerReauthFresh ? <p className="form-hint">{text(`Tài khoản đăng nhập bằng ${providerName}: đăng nhập lại để xác nhận danh tính (hiệu lực 10 phút), hoặc nhập mật khẩu nếu bạn có.`, `${providerName} account: sign in again to confirm it is you (valid for 10 minutes), or enter your password if you have one.`)}</p> : null}
         {!(provider && security.data.providerReauthFresh) ? <label className="field"><span>{text("Mật khẩu hiện tại", "Current password")}</span><input type="password" autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} required={!provider} /></label> : null}
@@ -67,7 +70,7 @@ export function SecuritySettings({ organizationSlug = "" }: { organizationSlug?:
       {secret && qrImage ? <figure className="mfa-qr"><img src={qrImage} width={220} height={220} alt={text("Mã QR thiết lập ứng dụng Authenticator", "Authenticator setup QR code")} />
         <figcaption>{text("Quét bằng Google Authenticator, Microsoft Authenticator hoặc ứng dụng tương tự, rồi nhập mã 6 số bên dưới.", "Scan with Google Authenticator, Microsoft Authenticator or a similar app, then enter the 6-digit code below.")}</figcaption></figure> : null}
       {secret && <label className="field"><span>{text("Khóa thiết lập ứng dụng Authenticator", "Authenticator setup key")}</span><input readOnly value={secret} aria-label={text("Khóa 2FA", "2FA key")} /></label>}
-      {(secret || security.data?.mfaEnabled && !security.data.mfaVerified) && <form className="form-stack" onSubmit={event => { event.preventDefault(); void action(secret ? "enable" : "verify"); }}>
+      {(secret || mfaAvailable && security.data?.mfaEnabled && !security.data.mfaVerified) && <form className="form-stack" onSubmit={event => { event.preventDefault(); void action(secret ? "enable" : "verify"); }}>
         <label className="field"><span>{text("Mã Authenticator hoặc mã khôi phục", "Authenticator or recovery code")}</span><input autoComplete="one-time-code" value={code} onChange={event => setCode(event.target.value.trim())} maxLength={20} required /></label>
         <button className="button button-primary" disabled={busy}><ShieldCheck size={16} />{text("Xác nhận 2FA", "Verify 2FA")}</button>
       </form>}

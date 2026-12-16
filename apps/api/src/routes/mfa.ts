@@ -1,4 +1,4 @@
-import { mustEnrolSecondFactor } from "../services/mfaPolicy.js";
+import { mustEnrolSecondFactor, secondFactorApplies } from "../services/mfaPolicy.js";
 import { Router } from "express";
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
@@ -42,6 +42,7 @@ const providerReauth = (session: SessionAuth | null) => {
   return { method, fresh: Boolean(method && session?.authenticatedAt && Date.now() - new Date(session.authenticatedAt).getTime() < PROVIDER_REAUTH_MS) };
 };
 
+const residentMessage = "Tài khoản cư dân không dùng xác thực hai bước.";
 const hasActiveMfa = (user?: { mfaEnabled?: boolean; mfaSecret?: string | null } | null) =>
   Boolean(user?.mfaEnabled && user?.mfaSecret);
 
@@ -58,9 +59,10 @@ mfaRouter.get("/profile/security", async (req, res) => {
   const user = await User.findOne(scope(req)).select("+mfaSecret").lean<{ mfaEnabled?: boolean; mfaSecret?: string | null; mustChangePassword?: boolean; role: string; studyCode?: string | null }>();
   const session = await currentSession(req);
   const reauth = providerReauth(session);
-  const mfaEnabled = hasActiveMfa(user);
+  const mfaAvailable = Boolean(user && secondFactorApplies(user.role));
+  const mfaEnabled = mfaAvailable && hasActiveMfa(user);
   res.setHeader("Cache-Control", "no-store");
-  res.json({ mfaEnabled, mfaVerified: Boolean(session?.mfaVerified),
+  res.json({ mfaAvailable, mfaEnabled, mfaVerified: Boolean(session?.mfaVerified),
     mfaRequired: config.DEPLOYMENT_MODE === "pilot" && Boolean(user && mustEnrolSecondFactor(user.role, user.studyCode)), mustChangePassword: Boolean(user?.mustChangePassword),
     signInMethod: reauth.method || "password", providerReauthFresh: reauth.fresh });
 });
@@ -71,6 +73,7 @@ mfaRouter.post("/profile/mfa/setup", async (req, res) => {
   if (!req.auth!.sessionId) throw new HttpError(401, "Vui lòng đăng nhập lại để cấu hình 2FA.");
   const user = await User.findOne(scope(req)).select("+passwordHash +mfaSecret");
   if (!user) throw new HttpError(401, "Thông tin xác thực không hợp lệ.");
+  if (!secondFactorApplies(user.role)) throw new HttpError(403, residentMessage);
   if (password === undefined) {
     // No password: only a fresh Google/Microsoft sign-in in this session proves identity.
     if (!providerReauth(await currentSession(req)).fresh) throw new HttpError(401, "Vui lòng đăng nhập lại bằng Google hoặc nhập mật khẩu để thiết lập 2FA.");
@@ -88,6 +91,7 @@ mfaRouter.post("/profile/mfa/enable", async (req, res) => {
   await consumeAuthAttempt(req.auth!.id, "mfa", 10);
   if (!req.auth!.sessionId) throw new HttpError(401, "Vui lòng đăng nhập lại.");
   const user = await User.findOne(scope(req)).select("+mfaPendingSecret +mfaPendingUntil +mfaSecret");
+  if (user && !secondFactorApplies(user.role)) throw new HttpError(403, residentMessage);
   if (!user?.mfaPendingSecret || !user.mfaPendingUntil || user.mfaPendingUntil <= new Date()) throw new HttpError(422, "Thiết lập đã hết hạn.");
   const delta = totp(open(user.mfaPendingSecret), req.auth!.email).validate({ token: code, window: 1 });
   if (delta === null) throw new HttpError(422, "Mã xác thực không hợp lệ.");
@@ -109,6 +113,7 @@ mfaRouter.post("/profile/mfa/verify", async (req, res) => {
   await consumeAuthAttempt(req.auth!.id, "mfa-verify", 10);
   if (!req.auth!.sessionId) throw new HttpError(401, "Vui lòng đăng nhập lại.");
   const user = await User.findOne(scope(req)).select("+mfaSecret +mfaLastStep +mfaRecoveryHashes");
+  if (user && !secondFactorApplies(user.role)) throw new HttpError(403, residentMessage);
   if (!hasActiveMfa(user)) throw new HttpError(422, "2FA chưa được bật.");
   let changed;
   if (/^\d{6}$/.test(code)) {
