@@ -232,8 +232,10 @@ export function RentalPage() {
                 value={draft.code} onChange={event => {
                   if (event.target.value.trim().toUpperCase() !== draft.code.trim().toUpperCase()) setUnitLookup(null);
                   edit({ code: event.target.value });
-                }} aria-describedby="catalog-code-status" /></label>
+                }} aria-describedby="catalog-code-status" aria-invalid={Boolean(draft.code.trim()) && !/^[a-z0-9-]{1,32}$/i.test(draft.code.trim())} /></label>
               <p id="catalog-code-status" className="form-hint" aria-live="polite">{!draft.code.trim() ? text("Chữ, số và dấu gạch ngang, tối đa 32 ký tự.", "Letters, digits and hyphens, up to 32 characters.")
+                : !/^[a-z0-9-]{1,32}$/i.test(draft.code.trim()) ? text("Mã chỉ gồm chữ, số và dấu gạch ngang (không dấu cách, không dấu gạch dưới), tối đa 32 ký tự.", "Use only letters, digits and hyphens (no spaces or underscores), up to 32 characters.")
+                : kind !== "property" && !property ? text("Chọn cơ sở trước để kiểm tra mã này.", "Choose a property first so this code can be checked.")
                 : kind === "unit" && unitKey && !unitReady
                   ? unitLookup?.key === unitKey && unitLookup.error ? text("Không kiểm tra được mã căn. Hãy thử lại.", "Could not check the unit. Try again.") : text("Đang kiểm tra mã căn…", "Checking the unit code…")
                 : existing ? text("Mã đã có: biểu mẫu đã điền thông tin hiện tại, lưu sẽ cập nhật mục này.", "Existing code: the form shows its current values and saving updates it.")
