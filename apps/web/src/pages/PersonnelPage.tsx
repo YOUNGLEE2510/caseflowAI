@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PersonnelLeave } from "../components/PersonnelLeave";
 import "./personnel.css";
 import { Save, Pencil, X } from "lucide-react";
@@ -38,6 +38,16 @@ export function PersonnelPage() {
   const [search, setSearch] = useState("");
   const { data, loading, error, reload } = useApiData<{ members: Member[]; total: number; totalPages: number }>(`/personnel?page=${page}&limit=20&q=${encodeURIComponent(search)}`);
   const [editing, setEditing] = useState<Member | null>(null);
+  const editorRef = useRef<HTMLFormElement>(null);
+  const editingId = editing?._id;
+  // Bring the edit form into view when a row's pencil is pressed, and put the keyboard in its first field.
+  useEffect(() => {
+    const form = editorRef.current;
+    if (!editingId || !form) return;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    form.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    form.querySelector<HTMLInputElement>("input")?.focus({ preventScroll: true });
+  }, [editingId]);
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const confirm = useConfirmation();
@@ -81,7 +91,7 @@ export function PersonnelPage() {
       </tr>)}
     </tbody></table>{!data?.members.length && <p>{text("Chưa có nhân viên trong phạm vi của bạn.", "No staff in your scope yet.")}</p>}</div>
     <Pagination page={page} totalPages={data?.totalPages || 0} total={data?.total || 0} limit={20} onPageChange={setPage} />
-    {editing && <form className="panel" onSubmit={event => { event.preventDefault(); void save(); }} style={{ padding: 24, display: "grid", gap: 16, maxWidth: 640 }}>
+    {editing && <form ref={editorRef} className="panel personnel-editor" aria-label={text(`Sửa hồ sơ ${editing.name}`, `Edit ${editing.name}`)} onSubmit={event => { event.preventDefault(); void save(); }} style={{ padding: 24, display: "grid", gap: 16, maxWidth: 640 }}>
       <h2>{editing.name}</h2>
       <p>{text("30 ngày", "30 days")} · {text("Đúng hạn", "On time")}: {editing.quality?.onTime || 0}/{editing.quality?.total || 0} · {text("Hài lòng", "Satisfaction")}: {editing.quality?.csat == null ? text("Chưa có đánh giá", "No ratings yet") : `${editing.quality.csat.toFixed(1)}/5 (${editing.quality.rated} ${text("đánh giá", "ratings")})`}</p>
       {([["employeeCode", text("Mã nhân viên", "Employee code")], ["title", text("Chức danh", "Title")], ["phone", text("Số điện thoại", "Phone")]] as const).map(([key, label]) => <label key={key}>{label}<input maxLength={key === "title" ? 120 : key === "phone" ? 30 : 40} value={editing[key] || ""} onChange={event => setEditing({ ...editing, [key]: event.target.value })} /></label>)}

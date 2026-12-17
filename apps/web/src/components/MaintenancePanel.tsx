@@ -6,6 +6,7 @@ import { useAuth } from "../auth";
 import { useLocale } from "../i18n";
 import { useConfirmation } from "./ConfirmationProvider";
 import { Modal } from "./Modal";
+import { toLocalInput } from "../utils/datetime";
 
 type Task = { _id: string; __v: number; title: string; assetCode: string; dueAt: string; status: string; result: string };
 export function MaintenancePanel({ assets }: { assets: { code: string; name: string }[] }) {
@@ -105,7 +106,7 @@ export function MaintenancePanel({ assets }: { assets: { code: string; name: str
           {assets.map(asset => <option key={asset.code} value={asset.code}>{asset.code} · {asset.name}</option>)}</select></label>
         <label className="field"><span>{text("Kỹ thuật viên", "Technician")}</span><select required name="assigneeId"><option value="">{text("Chọn người xử lý", "Select technician")}</option>
           {data?.owners.map(owner => <option key={owner._id} value={owner._id}>{owner.name}</option>)}</select></label>
-        <label className="field"><span>{text("Hạn sửa chữa", "Due date")}</span><input type="datetime-local" name="dueAt" required /></label>
+        <label className="field"><span>{text("Hạn sửa chữa", "Due date")}</span><input type="datetime-local" name="dueAt" required min={toLocalInput(new Date())} /></label>
         {failure ? <p role="alert" className="form-error">{failure}</p> : null}
         <button className="button button-primary" disabled={busy || !data}><Save size={16} />{text("Tạo phiếu sửa", "Create repair task")}</button>
       </div>

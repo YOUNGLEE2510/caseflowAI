@@ -212,6 +212,7 @@ describe("shared rental incidents", () => {
     expect(created.status).toBe(200);
     expect((await request(path, admin, "PUT", body)).body.id).toBe(created.body.id);
     expect((await request(path, admin, "PUT", { ...body, title: "Changed repair task" })).status).toBe(409);
+    expect((await request("/rental/tasks/repair-test-past-due-0001", admin, "PUT", { ...body, dueAt: new Date(Date.now() - 86_400_000).toISOString() })).status).toBe(422);
     expect((await request("/rental/tasks", requester)).status).toBe(403);
     expect((await request("/rental/tasks", outsider)).body.tasks).toHaveLength(0);
     const task = await MaintenanceTask.findById(created.body.id);
@@ -293,6 +294,7 @@ describe("shared rental incidents", () => {
     const update = { version: current.__v, ownerId: String(agent._id), appointmentAt: new Date().toISOString(),
       severity: "medium", status: "resolved", resolution: "Đã kiểm tra và phục hồi nguồn cấp chung" };
     expect((await request(path, admin, "PATCH", { ...update, ownerId: String(outsider._id) })).status).toBe(422);
+    expect((await request(path, admin, "PATCH", { ...update, appointmentAt: new Date(Date.now() - 86_400_000).toISOString() })).status).toBe(422);
     expect((await request(path, admin, "PATCH", update)).status).toBe(204);
     expect((await request(path, admin, "PATCH", update)).status).toBe(409);
     expect((await models.CaseRecord.find({ _id: { $in: [first.body.case._id, second.body.case._id] } })).map(item => item.status)).toEqual(["new", "new"]);

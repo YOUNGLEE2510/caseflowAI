@@ -14,18 +14,29 @@ export function CaseProgress({ record }: { record: Pick<CaseRecord, "status" | "
     text("Tiếp nhận", "Received"), text("Phân loại", "Triage"), text("Xử lý", "Work"),
     text("Giải quyết", "Resolution"), text("Đóng hồ sơ", "Closure"),
   ];
-  const position = record.status === "closed" ? steps.length
-    : ({ new: 0, triaged: 1, in_progress: 2, waiting: 2, resolved: 3 } as Record<string, number>)[record.status] ?? 0;
+  // A step is ticked once the case has reached that milestone; the step after it is the one in progress.
+  // "Work" is the only step that lasts, so it stays current while the case is being handled.
+  const position = ({ new: 1, triaged: 2, in_progress: 2, waiting: 2, resolved: 4, closed: steps.length } as Record<string, number>)[record.status] ?? 0;
   const previous = useRef(position);
   const [from, setFrom] = useState(position);
   const [announce, setAnnounce] = useState("");
-  const labelFor = (index: number) => index === 2 && record.status === "waiting" ? text("Chờ phản hồi", "Waiting") : steps[index];
+  const labelFor = (index: number) => index !== 2 ? steps[index]
+    : record.status === "waiting" ? text("Chờ phản hồi", "Waiting")
+      : record.status === "in_progress" ? text("Đang xử lý", "In progress") : steps[index];
+  const statusAnnouncement: Record<string, string> = {
+    new: text("Đã tiếp nhận, chờ phân loại", "Received, awaiting triage"),
+    triaged: text("Đã phân loại, chờ xử lý", "Triaged, awaiting work"),
+    in_progress: text("Đang xử lý", "In progress"),
+    waiting: text("Chờ phản hồi", "Waiting"),
+    resolved: text("Đã giải quyết, chờ đóng hồ sơ", "Resolved, awaiting closure"),
+    closed: text("Hồ sơ đã đóng", "Case closed")
+  };
 
   useEffect(() => {
     if (previous.current === position) return;
     setFrom(previous.current);
     previous.current = position;
-    setAnnounce(position >= steps.length ? text("Hồ sơ đã đóng", "Case closed") : labelFor(position));
+    setAnnounce(statusAnnouncement[record.status] || labelFor(Math.min(position, steps.length - 1)));
   }, [position]);
 
   const step = reducedMotion() ? 0 : STEP_DELAY;

@@ -43,3 +43,4 @@
   .personnel-table th { white-space: normal; }
   .personnel-table .load-meter { min-width: 120px; }
 }
+.personnel-editor { scroll-margin-top: 96px; }

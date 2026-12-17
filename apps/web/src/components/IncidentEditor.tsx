@@ -4,6 +4,7 @@ import { api } from "../api";
 import { useApiData } from "../hooks/useApiData";
 import { useLocale } from "../i18n";
 import type { Incident } from "../types";
+import { toLocalInput } from "../utils/datetime";
 import { useConfirmation } from "./ConfirmationProvider";
 
 export function IncidentEditor({ incident, onSaved }: { incident: Incident; onSaved: () => void }) {
@@ -19,11 +20,8 @@ export function IncidentEditor({ incident, onSaved }: { incident: Incident; onSa
   const [status, setStatus] = useState(incident.status);
   const [resolution, setResolution] = useState(incident.resolution || "");
   const [rootCause, setRootCause] = useState(incident.rootCause || "");
-  const [appointment, setAppointment] = useState(() => {
-    if (!incident.appointmentAt) return "";
-    const date = new Date(incident.appointmentAt);
-    return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-  });
+  const [initialAppointment] = useState(() => incident.appointmentAt ? toLocalInput(new Date(incident.appointmentAt)) : "");
+  const [appointment, setAppointment] = useState(initialAppointment);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -59,7 +57,9 @@ export function IncidentEditor({ incident, onSaved }: { incident: Incident; onSa
           {data?.owners.map(owner => <option key={owner._id} value={owner._id}>{owner.name}</option>)}
         </select>
       </label>
-      <label className="field"><span>{text("Lịch hẹn sửa", "Repair appointment")}</span><input type="datetime-local" value={appointment} onChange={event => setAppointment(event.target.value)} /></label>
+      <label className="field"><span>{text("Lịch hẹn sửa", "Repair appointment")}</span><input type="datetime-local" value={appointment}
+        min={appointment !== initialAppointment ? toLocalInput(new Date()) : undefined} onChange={event => setAppointment(event.target.value)} />
+        <small className="form-hint">{text("Chỉ đặt lịch từ thời điểm hiện tại trở đi.", "Appointments must be in the future.")}</small></label>
       <label className="field"><span>{text("Trạng thái", "Status")}</span>
         <select value={status} onChange={event => setStatus(event.target.value as Incident["status"])}>
           <option value="monitoring">{text("Đang theo dõi", "Monitoring")}</option>
