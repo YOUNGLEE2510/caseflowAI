@@ -92,8 +92,15 @@ describe("QR tokens", () => {
     expect(parsed).toMatchObject({ unitId, version: 3 });
     expect(qr.verifyQrSignature(parsed, org)).toBe(true);
     expect(qr.verifyQrSignature(parsed, new mongoose.Types.ObjectId().toHexString())).toBe(false);
-    const tampered = `${token.slice(0, -2)}${token.endsWith("AA") ? "AB" : "AA"}`;
+    const dot = token.indexOf(".") + 1;
+    const tampered = `${token.slice(0, dot)}${token[dot] === "A" ? "B" : "A"}${token.slice(dot + 1)}`;
     expect(qr.parseQrToken(tampered) && qr.verifyQrSignature(qr.parseQrToken(tampered)!, org)).toBeFalsy();
+    // The last character carries unused bits: another spelling of the same bytes is rejected, not accepted.
+    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    const index = alphabet.indexOf(token.at(-1)!);
+    const sameBytes = `${token.slice(0, -1)}${alphabet[(index & ~15) | ((index + 1) & 15)]}`;
+    expect(Buffer.from(sameBytes.split(".")[1], "base64url")).toEqual(Buffer.from(token.split(".")[1], "base64url"));
+    expect(qr.parseQrToken(sameBytes)).toBeNull();
     expect(qr.parseQrToken("not-a-token")).toBeNull();
     expect(qr.normalizePhone("+84 901.234-567")).toBe("0901234567");
   });

@@ -32,6 +32,8 @@ export function parseQrToken(token: string) {
   const head = Buffer.from(headPart, "base64url");
   const signature = Buffer.from(macPart, "base64url");
   if (head.length !== 16 || signature.length !== 16) return null;
+  // Base64url leaves unused bits in the last character; accept only the one spelling signQrToken produces.
+  if (head.toString("base64url") !== headPart || signature.toString("base64url") !== macPart) return null;
   const unitId = head.subarray(0, 12).toString("hex");
   const version = head.readUInt32BE(12);
   if (version < 1 || !mongoose.isValidObjectId(unitId)) return null;
