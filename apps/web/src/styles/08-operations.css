@@ -861,6 +861,8 @@
 .rental-form-body { display: grid; gap: 14px; padding: 0 20px 20px; }
 .table-pager { padding: 12px 20px 16px; border-top: 1px solid var(--border); }
 .rental-form-body .button { justify-self: start; }
+/* Clear the fixed header and the phone tab bar when the history is scrolled into view. */
+.asset-history { scroll-margin: 96px 0 96px; }
 .asset-history-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .asset-history-heading h3 { margin: 0; font-size: 15px; }
 .repair-count { color: var(--muted); font-size: 13px; font-weight: 600; }
@@ -875,6 +877,11 @@
 }
 
 @media (max-width: 640px) {
+  /* Keep the History button in view while the asset table scrolls sideways on a phone. */
+  .rental-asset-table th:last-child,
+  .rental-asset-table td.table-actions { position: sticky; right: 0; z-index: 1; box-shadow: -8px 0 8px -8px rgb(0 0 0 / 0.35); }
+  .rental-asset-table th:last-child { background: var(--surface-soft); }
+  .rental-asset-table td.table-actions { background: var(--surface); }
   .rental-summary { gap: 8px; }
   .rental-summary > div { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 10px 12px; font-size: 13px; }
   .rental-summary svg { display: none; }

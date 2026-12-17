@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Building2, DoorOpen, History, QrCode, Save, Wrench, X } from "lucide-react";
 import { api } from "../api";
@@ -71,6 +71,13 @@ export function RentalPage() {
   const [draft, setDraft] = useState<Draft>({ code: "", ...EMPTY_DRAFT });
   const toast = useToast();
   const [history, setHistory] = useState<{ asset: string; data: AssetHistory } | null>(null);
+  const historyRef = useRef<HTMLDivElement>(null);
+  // The history opens under the asset table, which can be off screen on a phone: bring it into view.
+  useEffect(() => {
+    if (!history) return;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    historyRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "nearest" });
+  }, [history?.asset]);
   const properties = usePaged(data?.properties || []);
   const units = usePaged(data?.units || []);
   const assets = usePaged(data?.assets || []);
@@ -168,7 +175,7 @@ export function RentalPage() {
             </section>
             <section className="panel">
               <div className="panel-heading"><h2>{text("Thiết bị", "Assets")}</h2></div>
-              {data.assets.length ? <><div className="table-scroll"><table className="data-table">
+              {data.assets.length ? <><div className="table-scroll"><table className={canManage ? "data-table rental-asset-table" : "data-table"}>
                 <thead><tr><th>{text("Thiết bị", "Asset")}</th><th>{text("Vị trí", "Location")}</th><th>{text("Nhóm", "Category")}</th>{canManage ? <th><span className="sr-only">{text("Thao tác", "Actions")}</span></th> : null}</tr></thead>
                 <tbody>{assets.rows.map(item => <tr key={item.code}>
                   <td><strong>{item.name}</strong><small className="table-subtext">{item.code}</small></td>
@@ -177,7 +184,7 @@ export function RentalPage() {
                   {canManage ? <td className="table-actions"><button type="button" className="button button-secondary button-small" onClick={() => void showHistory(item.code)}><History size={14} />{text("Lịch sử", "History")}</button></td> : null}
                 </tr>)}</tbody>
               </table></div><TablePager paged={assets} /></> : <EmptyState title={text("Chưa có thiết bị", "No assets yet")} detail={text("Thêm thiết bị để theo dõi sửa chữa.", "Add assets to track repairs.")} />}
-              {history ? <div className="asset-history" aria-live="polite">
+              {history ? <div ref={historyRef} className="asset-history" aria-live="polite">
                 <div className="asset-history-heading"><h3>{text("Lịch sử thiết bị", "Asset history")} · {history.asset}</h3>
                   <button type="button" className="icon-button" aria-label={text("Đóng lịch sử", "Close history")} onClick={() => setHistory(null)}><X size={16} /></button></div>
                 {history.data.cases.map(item => <p key={item.code}><strong>{item.code}</strong> · {item.title} · {item.status}</p>)}
