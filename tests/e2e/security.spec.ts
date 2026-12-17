@@ -11,12 +11,12 @@ async function login(page: Page, email: string, password = "Canho123!") {
   await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
 }
 
-test("temporary password, MFA enrollment and recovery work across desktop and mobile", async ({ page, request }, testInfo) => {
+test("manager temporary password, MFA enrollment and recovery work across desktop and mobile", async ({ page, request }, testInfo) => {
   const admin = await request.post("/api/auth/login", { data: { organizationSlug: "caseflow-rental-local", email: "tran.khoa@canho.local", password: "Canho123!" } });
   expect(admin.ok()).toBe(true);
   const { token } = await admin.json();
   const email = `security-${Date.now()}@caseflow.local`;
-  const create = await request.post("/api/users", { headers: { Authorization: `Bearer ${token}` }, data: { name: "Security test", email, role: "requester", password: "TemporaryPassword123!" } });
+  const create = await request.post("/api/users", { headers: { Authorization: `Bearer ${token}` }, data: { name: "Security test", email, role: "manager", password: "TemporaryPassword123!" } });
   expect(create.status()).toBe(201);
   await login(page, email, "TemporaryPassword123!");
   await expect(page).toHaveURL(/\/profile$/);
@@ -70,10 +70,11 @@ test("owner can cancel or confirm deletion of a mistaken upload", async ({ page,
   await page.goto(`/cases/${testCase._id}`);
   await page.locator('input[type="file"]').setInputFiles({ name: "mistaken-private-file.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\nSynthetic privacy test\n%%EOF") });
   // Uploading no longer asks first; deleting still does.
+  const uploaded = page.waitForResponse(response => response.request().method() === "POST" && response.url().endsWith(`/api/cases/${testCase._id}/attachments`));
   await page.getByRole("button", { name: "Tải tệp lên", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Đang tải lên" })).toHaveCount(0);
-  const remove = page.getByRole("button", { name: "Xóa tệp: mistaken-private-file.pdf", exact: true });
-  await expect(remove).toBeVisible();
+  expect((await uploaded).status()).toBe(201);
+  const remove = page.locator(".attachment-list").getByRole("button", { name: "Xóa tệp: mistaken-private-file.pdf", exact: true });
+  await expect(remove).toBeEnabled();
   await remove.click();
   await page.getByRole("dialog").getByRole("button", { name: "Hủy", exact: true }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);

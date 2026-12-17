@@ -17,7 +17,7 @@ const code = z.string().trim().regex(/^[a-z\d-]{1,32}$/i).transform(value => val
 const id = z.string().regex(/^[a-f\d]{24}$/i);
 const input = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("property"), code, name: z.string().trim().min(2).max(120), address: z.string().trim().max(240).default("") }).strict(),
-  z.object({ kind: z.literal("unit"), propertyCode: code, code, floor: z.string().trim().max(16).default(""), residentIds: z.array(id).max(10).default([]) }).strict(),
+  z.object({ kind: z.literal("unit"), propertyCode: code, code, floor: z.string().trim().max(16).optional(), residentIds: z.array(id).max(10).optional() }).strict(),
   z.object({ kind: z.literal("asset"), propertyCode: code, unitCode: code.optional(), code, name: z.string().trim().min(2).max(120),
     category: z.enum(["water", "electrical", "internet", "appliances", "access_security", "general_support"]) }).strict()
 ]);
@@ -38,6 +38,14 @@ rentalRouter.get("/rental/catalog", async (req, res) => {
   res.json({ properties, units, assets, residents, emergencyPhone: organization?.settings?.emergencyPhone || "" });
 });
 
+rentalRouter.get("/rental/catalog/units/:property/:code", manage, async (req, res) => {
+  const unit = await RentalUnit.findOne({ organizationId: req.auth!.organizationId,
+    propertyCode: code.parse(String(req.params.property)), code: code.parse(String(req.params.code)) })
+    .select("propertyCode code floor residentIds").lean();
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ unit });
+});
+
 const emergencyContact = z.object({ phone: z.string().trim().regex(/^(\+?[\d ().-]{3,20})?$/, "Số điện thoại không hợp lệ.") }).strict();
 rentalRouter.put("/rental/emergency-contact", requireAdmin, async (req, res) => {
   const { phone } = emergencyContact.parse(req.body);
@@ -54,45 +62,62 @@ rentalRouter.put("/rental/catalog", manage, async (req, res) => {
   if (item.kind !== "property" && !await RentalProperty.exists({ organizationId, code: item.propertyCode, active: true })) {
     throw new HttpError(422, "Cơ sở không hợp lệ.");
   }
-  if (item.kind === "unit" && await User.countDocuments({ organizationId, role: "requester", active: true,
-    _id: { $in: [...new Set(item.residentIds)] } }) !== new Set(item.residentIds).size) throw new HttpError(422, "Người thuê không hợp lệ.");
+  if (item.kind === "unit") {
+    const key = { organizationId, propertyCode: item.propertyCode, code: item.code };
+    const current = await RentalUnit.findOne(key).select("residentIds occupancyStatus").lean();
+    const residentIds = item.residentIds === undefined ? undefined : [...new Set(item.residentIds)];
+    if (residentIds?.length && await User.countDocuments({ organizationId, role: "requester", active: true,
+      _id: { $in: residentIds } }) !== residentIds.length) throw new HttpError(422, "Người thuê không hợp lệ.");
+    if (residentIds?.length === 0 && current?.residentIds?.length) {
+      throw new HttpError(422, "Dùng thao tác Trả căn trong bảng Căn hộ để gỡ toàn bộ người thuê.");
+    }
+    const changes = {
+      ...(item.floor !== undefined ? { floor: item.floor } : {}),
+      ...(residentIds !== undefined ? { residentIds } : {})
+    };
+    const occupancy = current?.occupancyStatus || "vacant";
+    const assigned = Boolean(residentIds?.length && ["vacant", "reserved"].includes(occupancy));
+    const note = "Gán người thuê qua danh mục";
+    const now = new Date();
+    const set = assigned ? { ...changes, occupancyStatus: "occupied", statusNote: note, statusUpdatedAt: now, statusUpdatedByName: actor.actorName } : changes;
+    const update = {
+      ...(Object.keys(set).length ? { $set: set } : {}),
+      ...(assigned ? { $push: { statusHistory: { $each: [{ axis: "occupancy", from: occupancy, to: "occupied", note, actorName: actor.actorName, at: now }], $slice: -200 } } } : {})
+    };
+    if (current) {
+      if (Object.keys(update).length) {
+        const filter = residentIds === undefined ? { _id: current._id, ...key }
+          : { _id: current._id, ...key, residentIds: current.residentIds ?? [], occupancyStatus: current.occupancyStatus ?? { $exists: false } };
+        const result = await RentalUnit.updateOne(filter, update, { runValidators: true });
+        if (!result.matchedCount) throw new HttpError(409, "Căn hộ vừa được cập nhật. Tải lại thông tin rồi thử lại.");
+      }
+    } else {
+      try {
+        await RentalUnit.create({ ...key, ...set,
+          ...(assigned ? { statusHistory: [{ axis: "occupancy", from: occupancy, to: "occupied", note, actorName: actor.actorName, at: now }] } : {}) });
+      } catch (error) {
+        if (typeof error === "object" && error && "code" in error && error.code === 11000) {
+          throw new HttpError(409, "Mã căn đã được tạo. Tải lại thông tin rồi thử lại.");
+        }
+        throw error;
+      }
+    }
+    await logAudit({ ...actor, action: "rental.catalog.update", resource: "unit", changes: { code: item.code, residentListEdited: residentIds !== undefined } }, req);
+    res.status(204).end();
+    return;
+  }
   if (item.kind === "asset" && item.unitCode && !await RentalUnit.exists({ organizationId, propertyCode: item.propertyCode, code: item.unitCode })) {
     throw new HttpError(422, "Căn không hợp lệ.");
   }
   const { kind, ...fields } = item;
-  const model = kind === "property" ? RentalProperty : kind === "unit" ? RentalUnit : RentalAsset;
+  const model = kind === "property" ? RentalProperty : RentalAsset;
   const key = { organizationId, code: item.code,
-    ...(item.kind === "unit" || item.kind === "asset" ? { propertyCode: item.propertyCode } : {}),
+    ...(item.kind === "asset" ? { propertyCode: item.propertyCode } : {}),
     ...(item.kind === "asset" ? { unitCode: item.unitCode || "" } : {})
   };
-  // Keep the letting status consistent with the resident list edited here.
-  let occupancySync: { $set: Record<string, unknown>; $push?: Record<string, unknown> } | null = null;
-  if (item.kind === "unit") {
-    const current = await RentalUnit.findOne(key).select("occupancyStatus readinessStatus").lean<{ occupancyStatus?: string; readinessStatus?: string }>();
-    const occupancy = current?.occupancyStatus || "vacant";
-    const now = new Date();
-    const note = item.residentIds.length ? "Gán người thuê qua danh mục" : "Gỡ hết người thuê qua danh mục";
-    const changes: Array<{ axis: string; from: string; to: string }> = [];
-    if (!item.residentIds.length && ["occupied", "notice"].includes(occupancy)) {
-      changes.push({ axis: "occupancy", from: occupancy, to: "vacant" });
-      if ((current?.readinessStatus || "ready") !== "needs_cleaning" && (current?.readinessStatus || "ready") !== "under_repair") {
-        changes.push({ axis: "readiness", from: current?.readinessStatus || "ready", to: "needs_cleaning" });
-      }
-    } else if (item.residentIds.length && ["vacant", "reserved"].includes(occupancy)) {
-      changes.push({ axis: "occupancy", from: occupancy, to: "occupied" });
-    }
-    if (changes.length) {
-      occupancySync = {
-        $set: { ...Object.fromEntries(changes.map(change => [change.axis === "occupancy" ? "occupancyStatus" : "readinessStatus", change.to])),
-          statusNote: note, statusUpdatedAt: now, statusUpdatedByName: actor.actorName },
-        $push: { statusHistory: { $each: changes.map(change => ({ ...change, note, actorName: actor.actorName, at: now })), $slice: -200 } }
-      };
-    }
-  }
   try {
     await model.updateOne(key, {
-      $set: { ...fields, ...(item.kind === "asset" ? { unitCode: item.unitCode || "" } : {}), ...(occupancySync?.$set || {}) },
-      ...(occupancySync?.$push ? { $push: occupancySync.$push } : {})
+      $set: { ...fields, ...(item.kind === "asset" ? { unitCode: item.unitCode || "" } : {}) }
     }, { upsert: true, runValidators: true });
   } catch (error) {
     if (typeof error === "object" && error && "code" in error && error.code === 11000) {

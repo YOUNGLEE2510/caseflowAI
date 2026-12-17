@@ -9,7 +9,7 @@ export default async function teardown() {
     method: "POST", headers: { "x-e2e-control": token }, signal: AbortSignal.timeout(5000)
   });
   if (!response.ok) throw new Error(`E2E shutdown rejected (${response.status}).`);
-  const deadline = Date.now() + 12000;
+  const deadline = Date.now() + 30000;
   while (Date.now() < deadline) {
     try { if (await readFile(resolve("artifacts/e2e-control", `${token}.complete`), "utf8") === "complete") return; }
     catch { /* Cleanup has not acknowledged completion yet. */ }

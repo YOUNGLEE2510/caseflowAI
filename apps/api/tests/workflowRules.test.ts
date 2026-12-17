@@ -79,11 +79,17 @@ it("leaves closing to the resident, and lets a manager close with a note when th
   expect((await patch("manager", walkIn._id, { status: "closed", closureNote: "Khách đã xác nhận tại quầy" })).body.case.status).toBe("closed");
 });
 
-it("closes a resolved case on its own only after three days", async () => {
+it("auto-closes only older resolved cases linked to an active resident", async () => {
   const old = await makeCase({ status: "resolved", resolvedAt: new Date(Date.now() - 4 * 86_400_000) });
   const recent = await makeCase({ status: "resolved", resolvedAt: new Date(Date.now() - 2 * 86_400_000) });
+  const qrWithoutResident = await makeCase({ status: "resolved", resolvedAt: old.resolvedAt, requesterId: manager._id, channel: "qr" });
+  const inactive = await models.User.create({ organizationId: org._id, name: "Inactive tenant", email: "inactive@rules.test",
+    passwordHash: await bcrypt.hash(password, 4), role: "requester", active: false });
+  const qrInactive = await makeCase({ status: "resolved", resolvedAt: old.resolvedAt, requesterId: inactive._id, channel: "qr" });
   await autoClose.autoCloseResolved();
   expect((await models.CaseRecord.findById(old._id)).status).toBe("closed");
   expect((await models.CaseRecord.findById(old._id)).events.at(-1).type).toBe("auto_closed");
   expect((await models.CaseRecord.findById(recent._id)).status).toBe("resolved");
+  expect((await models.CaseRecord.findById(qrWithoutResident._id)).status).toBe("resolved");
+  expect((await models.CaseRecord.findById(qrInactive._id)).status).toBe("resolved");
 });

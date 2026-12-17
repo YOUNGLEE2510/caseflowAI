@@ -81,13 +81,36 @@ export function RentalPage() {
   const properties = usePaged(data?.properties || []);
   const units = usePaged(data?.units || []);
   const assets = usePaged(data?.assets || []);
-  const existing = existingEntry(data, kind, property, draft.code);
+  const unitKey = kind === "unit" && property && /^[a-z0-9-]{1,32}$/i.test(draft.code.trim())
+    ? `${property}/${draft.code.trim().toUpperCase()}` : "";
+  const [unitLookup, setUnitLookup] = useState<{ key: string; unit: Catalog["units"][number] | null; error?: boolean } | null>(null);
+  const [residentEditKey, setResidentEditKey] = useState("");
+  const unitReady = Boolean(unitKey && unitLookup?.key === unitKey && !unitLookup.error);
+  const existing = kind === "unit"
+    ? unitReady && unitLookup?.unit ? { floor: unitLookup.unit.floor || "", residentIds: unitLookup.unit.residentIds || [] } : null
+    : existingEntry(data, kind, property, draft.code);
   const matchKey = existing ? `${kind}:${property}:${draft.code.trim().toUpperCase()}` : "";
-  // When the code names a row that already exists, load its current values so saving does not wipe what is not shown,
-  // such as the residents of a unit. Typing a new code clears what was loaded from the previous one.
+  const [lookupAttempt, setLookupAttempt] = useState(0);
   useEffect(() => {
+    if (!unitKey) return;
+    const controller = new AbortController();
+    const path = unitKey.split("/").map(encodeURIComponent).join("/");
+    const timer = setTimeout(() => {
+      void api<{ unit: Catalog["units"][number] | null }>(`/rental/catalog/units/${path}`, { signal: controller.signal })
+        .then(({ unit }) => { if (!controller.signal.aborted) setUnitLookup({ key: unitKey, unit }); })
+        .catch(() => { if (!controller.signal.aborted) setUnitLookup({ key: unitKey, unit: null, error: true }); });
+    }, 250);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [unitKey, lookupAttempt]);
+  // Keep form values tied to the confirmed unit, not to an entry from a previous selection.
+  useEffect(() => {
+    if (kind === "unit") {
+      setResidentEditKey("");
+      setDraft(current => ({ ...current, ...EMPTY_DRAFT, ...(unitReady && unitLookup?.unit ? { floor: unitLookup.unit.floor || "", residentIds: unitLookup.unit.residentIds || [] } : {}) }));
+      return;
+    }
     setDraft(current => ({ ...current, ...EMPTY_DRAFT, ...(existing || {}) }));
-  }, [matchKey]);
+  }, [kind, matchKey, unitKey, unitReady, unitLookup]);
   const edit = (patch: Partial<Draft>) => setDraft(current => ({ ...current, ...patch }));
 
   const tabs: { key: TabKey; label: string; icon: typeof Wrench }[] = [
@@ -114,9 +137,11 @@ export function RentalPage() {
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (kind === "unit" && !unitReady) return;
     const code = draft.code.trim().toUpperCase();
     const body = kind === "property" ? { kind, code, name: draft.name, address: draft.address } :
-      kind === "unit" ? { kind, propertyCode: property, code, floor: draft.floor, residentIds: draft.residentIds } :
+      kind === "unit" ? { kind, propertyCode: property, code, floor: draft.floor,
+        ...(residentEditKey === unitKey ? { residentIds: draft.residentIds } : {}) } :
         { kind, propertyCode: property, code, name: draft.name, category: draft.category, unitCode: draft.unitCode || undefined };
     if (!await confirm({ title: text("Lưu danh mục", "Save catalog"), message: existing
       ? text(`Mã ${code} đã có; thông tin của mục này sẽ được cập nhật.`, `${code} already exists; this entry will be updated.`)
@@ -125,6 +150,7 @@ export function RentalPage() {
     try {
       await api("/rental/catalog", { method: "PUT", body: JSON.stringify(body) });
       toast.success(text("Đã lưu danh mục.", "Catalog saved."));
+      if (kind === "unit") { setUnitLookup(null); setLookupAttempt(value => value + 1); }
       await reload();
     } catch (cause) { toast.error(cause instanceof Error ? cause.message : text("Không thể lưu.", "Save failed.")); }
     finally { setBusy(false); }
@@ -197,23 +223,28 @@ export function RentalPage() {
           {canManage ? <form className="panel rental-catalog-form" onSubmit={save}>
             <div className="panel-heading"><div><span className="eyebrow">{text("Mã trùng sẽ được cập nhật", "Existing codes are updated")}</span><h2>{text("Thêm hoặc cập nhật", "Add or update")}</h2></div></div>
             <div className="rental-form-body">
-              <label className="field"><span>{text("Loại", "Type")}</span><select value={kind} onChange={event => setKind(event.target.value)}>
+              <label className="field"><span>{text("Loại", "Type")}</span><select value={kind} onChange={event => { setUnitLookup(null); setKind(event.target.value); }}>
                 <option value="property">{text("Cơ sở", "Property")}</option><option value="unit">{text("Căn hộ", "Unit")}</option><option value="asset">{text("Thiết bị", "Asset")}</option>
               </select></label>
-              {kind !== "property" ? <label className="field"><span>{text("Cơ sở", "Property")}</span><select required value={property} onChange={event => setProperty(event.target.value)}>
+              {kind !== "property" ? <label className="field"><span>{text("Cơ sở", "Property")}</span><select required value={property} onChange={event => { setUnitLookup(null); setProperty(event.target.value); }}>
                 <option value="">{text("Chọn cơ sở", "Select property")}</option>{data.properties.map(item => <option key={item.code} value={item.code}>{item.name}</option>)}</select></label> : null}
               <label className="field"><span>{text("Mã", "Code")}</span><input name="code" required pattern="[A-Za-z0-9\-]{1,32}" maxLength={32}
-                value={draft.code} onChange={event => edit({ code: event.target.value })} aria-describedby="catalog-code-status" /></label>
+                value={draft.code} onChange={event => {
+                  if (event.target.value.trim().toUpperCase() !== draft.code.trim().toUpperCase()) setUnitLookup(null);
+                  edit({ code: event.target.value });
+                }} aria-describedby="catalog-code-status" /></label>
               <p id="catalog-code-status" className="form-hint" aria-live="polite">{!draft.code.trim() ? text("Chữ, số và dấu gạch ngang, tối đa 32 ký tự.", "Letters, digits and hyphens, up to 32 characters.")
+                : kind === "unit" && unitKey && !unitReady
+                  ? unitLookup?.key === unitKey && unitLookup.error ? text("Không kiểm tra được mã căn. Hãy thử lại.", "Could not check the unit. Try again.") : text("Đang kiểm tra mã căn…", "Checking the unit code…")
                 : existing ? text("Mã đã có: biểu mẫu đã điền thông tin hiện tại, lưu sẽ cập nhật mục này.", "Existing code: the form shows its current values and saving updates it.")
                   : text("Mã mới: lưu sẽ thêm một mục mới.", "New code: saving adds a new entry.")}</p>
               {kind !== "unit" ? <label className="field"><span>{text("Tên", "Name")}</span><input name="name" required minLength={2} maxLength={120} value={draft.name} onChange={event => edit({ name: event.target.value })} /></label> : null}
               {kind === "property" ? <label className="field"><span>{text("Địa chỉ", "Address")}</span><input name="address" maxLength={240} value={draft.address} onChange={event => edit({ address: event.target.value })} /></label> : null}
               {kind === "unit" ? <>
                 <label className="field"><span>{text("Tầng", "Floor")}</span><input name="floor" maxLength={16} value={draft.floor} onChange={event => edit({ floor: event.target.value })} /></label>
-                <fieldset className="resident-picker"><legend>{text("Người thuê được phép gửi phản ánh", "Residents allowed to submit requests")}</legend>
+                <fieldset className="resident-picker" disabled={!unitReady || busy}><legend>{text("Người thuê được phép gửi phản ánh", "Residents allowed to submit requests")}</legend>
                   {data.residents.map(person => <label key={person._id} className="checkbox-row"><input type="checkbox" name="residentIds" value={person._id} checked={draft.residentIds.includes(person._id)}
-                    onChange={event => edit({ residentIds: event.target.checked ? [...draft.residentIds, person._id] : draft.residentIds.filter(id => id !== person._id) })} />{person.name}</label>)}
+                    onChange={event => { setResidentEditKey(unitKey); edit({ residentIds: event.target.checked ? [...draft.residentIds, person._id] : draft.residentIds.filter(id => id !== person._id) }); }} />{person.name}</label>)}
                 </fieldset>
               </> : null}
               {kind === "asset" ? <>
@@ -223,7 +254,8 @@ export function RentalPage() {
                   {["water", "electrical", "internet", "appliances", "access_security", "general_support"].map(key => <option key={key} value={key}>{categoryLabels[key][locale]}</option>)}
                 </select></label>
               </> : null}
-              <button className="button button-primary" disabled={busy}><Save size={16} />{text("Lưu danh mục", "Save catalog")}</button>
+              {kind === "unit" && unitLookup?.key === unitKey && unitLookup.error ? <button type="button" className="button button-secondary" onClick={() => { setUnitLookup(null); setLookupAttempt(value => value + 1); }}>{text("Thử lại", "Retry")}</button> : null}
+              <button className="button button-primary" disabled={busy || (kind === "unit" && !unitReady)}><Save size={16} />{text("Lưu danh mục", "Save catalog")}</button>
             </div>
           </form> : null}
         </div> : null}

@@ -94,12 +94,17 @@ describe("unit board", () => {
     const history = await call("/rental/units/TOWER-A/A301/status", people.manager);
     expect(history.body.history.map((item: any) => `${item.axis}:${item.to}`)).toEqual(["readiness:needs_cleaning", "occupancy:vacant", "occupancy:notice"]);
   });
-  it("syncs the letting status when tenants are added or removed in the catalog", async () => {
+  it("preserves tenants during catalog edits and requires the return-unit action to remove them", async () => {
     const put = (residentIds: string[]) => call("/rental/catalog", people.manager, "PUT", { kind: "unit", propertyCode: "TOWER-A", code: "A304", floor: "3", residentIds });
     expect((await put([String(people.tenant._id)])).status).toBe(204);
     let unit = (await call("/rental/units", people.manager)).body.units.find((item: any) => item.code === "A304");
     expect(unit).toMatchObject({ occupancyStatus: "occupied", residentCount: 1 });
-    expect((await put([])).status).toBe(204);
+    expect((await call("/rental/catalog", people.manager, "PUT", { kind: "unit", propertyCode: "TOWER-A", code: "A304", floor: "4" })).status).toBe(204);
+    const exact = await call("/rental/catalog/units/TOWER-A/A304", people.manager);
+    expect(exact.body.unit).toMatchObject({ floor: "4", residentIds: [String(people.tenant._id)] });
+    expect((await call("/rental/catalog/units/TOWER-A/A304", people.tenant)).status).toBe(403);
+    expect((await put([])).status).toBe(422);
+    expect((await status("A304", people.manager, { occupancyStatus: "vacant", releaseResidents: true, note: "Khách đã bàn giao căn" })).status).toBe(204);
     unit = (await call("/rental/units", people.manager)).body.units.find((item: any) => item.code === "A304");
     expect(unit).toMatchObject({ occupancyStatus: "vacant", readinessStatus: "needs_cleaning", residentCount: 0 });
     const history = await call("/rental/units/TOWER-A/A304/status", people.manager);

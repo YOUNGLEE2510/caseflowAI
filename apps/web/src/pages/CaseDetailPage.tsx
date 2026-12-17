@@ -559,7 +559,7 @@ export function CaseDetailPage() {
                     >
                       <Download size={17} />
                     </button>
-                    {(attachment.uploaderId === user?.id || (user?.role === "manager" && !user.studyCode)) && <button type="button" className="icon-button" disabled={saving} title={text("Xóa tệp", "Delete file")} aria-label={`${text("Xóa tệp", "Delete file")}: ${attachment.originalName}`} onClick={async () => {
+                    {(attachment.uploaderId === user?.id || (user?.role === "manager" && !user.studyCode)) && <button type="button" className="icon-button" disabled={saving || uploading} title={text("Xóa tệp", "Delete file")} aria-label={`${text("Xóa tệp", "Delete file")}: ${attachment.originalName}`} onClick={async () => {
                       if (!await confirm({ title: text("Xóa vĩnh viễn tệp đính kèm?", "Permanently delete attachment?"), message: attachment.originalName })) return;
                       setSaving(true); setAttachmentError("");
                       try { await api(`/attachments/${attachment._id}`, { method: "DELETE", body: JSON.stringify({ reason: "uploaded_by_mistake" }) }); reloadAttachments(); reload(); }
@@ -583,7 +583,7 @@ export function CaseDetailPage() {
                   "PDF, DOCX, XLSX, PNG or JPG · up to 10 MB per file"
                 )}
                 selectLabel={text("Chọn tệp", "Choose files")}
-                removeLabel={text("Xóa tệp", "Remove file")}
+                removeLabel={text("Bỏ tệp đang chờ", "Remove pending file")}
               />
               <LoadingButton
                 onRun={uploadAttachments}

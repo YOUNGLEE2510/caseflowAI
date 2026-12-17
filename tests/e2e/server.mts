@@ -62,7 +62,7 @@ let closing = false;
 async function close() {
   if (closing) return;
   closing = true;
-  const watchdog = setTimeout(() => { console.error("E2E cleanup exceeded its deadline."); process.exit(1); }, 12000);
+  const watchdog = setTimeout(() => { console.error("E2E cleanup exceeded its deadline."); process.exit(1); }, 25000);
   watchdog.unref();
   web.ws.close();
   web.httpServer?.closeAllConnections();

@@ -56,3 +56,34 @@ test("housekeeping marks a returned unit clean and the manager lets it again", a
   await expect(tile).toContainText("Chờ dọn");
   await managerContext.close();
 });
+
+test("catalog loads the selected unit's residents and a floor edit keeps them", async ({ page, request }) => {
+  const email = "pham.ha@canho.local";
+  const session = await request.post("/api/auth/login", { data: { organizationSlug: "caseflow-rental-local", email, password: "Canho123!" } });
+  expect(session.ok()).toBe(true);
+  const { token } = await session.json();
+  const headers = { Authorization: `Bearer ${token}` };
+  const readUnit = async () => (await (await request.get("/api/rental/catalog/units/TOWER-A/A301", { headers })).json()).unit;
+  const before = await readUnit();
+  expect(before.residentIds.length).toBeGreaterThan(0);
+  await login(page, email);
+  await page.goto("/rental?tab=catalog");
+  const form = page.locator("form.rental-catalog-form");
+  await form.locator("select").first().selectOption("unit");
+  await form.locator("select").nth(1).selectOption("TOWER-A");
+  const code = form.locator('input[name="code"]');
+  await code.fill("A302");
+  await expect(form.getByRole("button", { name: "Lưu danh mục" })).toBeEnabled();
+  await code.fill("A301");
+  await expect(form.locator('input[name="residentIds"]:checked')).toHaveCount(before.residentIds.length);
+  expect(await form.locator('input[name="residentIds"]:checked').evaluateAll(inputs => inputs.map(input => (input as HTMLInputElement).value).sort()))
+    .toEqual([...before.residentIds].sort());
+  await form.locator('input[name="floor"]').fill("42");
+  await form.getByRole("button", { name: "Lưu danh mục" }).click();
+  const result = page.waitForResponse(response => response.request().method() === "PUT" && response.url().endsWith("/api/rental/catalog"));
+  await page.getByRole("dialog").getByRole("button", { name: "Xác nhận", exact: true }).click();
+  const response = await result;
+  expect(response.status()).toBe(204);
+  expect(response.request().postDataJSON()).not.toHaveProperty("residentIds");
+  expect(await readUnit()).toMatchObject({ floor: "42", residentIds: before.residentIds });
+});
