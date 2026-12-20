@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "./auth";
 import { AppShell } from "./components/AppShell";
@@ -6,24 +6,25 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import { LoadingState } from "./components/ui";
 import { useLocale } from "./i18n";
 import { ConfirmationProvider } from "./components/ConfirmationProvider";
+import { lazyPage } from "./utils/lazyPage";
 
-const LoginPage = lazy(async () => ({ default: (await import("./pages/LoginPage")).LoginPage }));
-const ResetPasswordPage = lazy(async () => ({ default: (await import("./pages/ResetPasswordPage")).ResetPasswordPage }));
-const UnitsPage = lazy(async () => ({ default: (await import("./pages/UnitsPage")).UnitsPage }));
-const QrReportPage = lazy(async () => ({ default: (await import("./pages/QrReportPage")).QrReportPage }));
-const OverviewPage = lazy(async () => ({ default: (await import("./pages/OverviewPage")).OverviewPage }));
-const CasesPage = lazy(async () => ({ default: (await import("./pages/CasesPage")).CasesPage }));
-const NewCasePage = lazy(async () => ({ default: (await import("./pages/NewCasePage")).NewCasePage }));
-const CaseDetailPage = lazy(async () => ({ default: (await import("./pages/CaseDetailPage")).CaseDetailPage }));
-const IncidentsPage = lazy(async () => ({ default: (await import("./pages/IncidentsPage")).IncidentsPage }));
-const KnowledgePage = lazy(async () => ({ default: (await import("./pages/KnowledgePage")).KnowledgePage }));
-const ServicesPage = lazy(async () => ({ default: (await import("./pages/ServicesPage")).ServicesPage }));
-const RentalPage = lazy(async () => ({ default: (await import("./pages/RentalPage")).RentalPage }));
-const UsersPage = lazy(async () => ({ default: (await import("./pages/UsersPage")).UsersPage }));
-const PersonnelPage = lazy(async () => ({ default: (await import("./pages/PersonnelPage")).PersonnelPage }));
-const SystemPage = lazy(async () => ({ default: (await import("./pages/SystemPage")).SystemPage }));
-const ProfilePage = lazy(async () => ({ default: (await import("./pages/ProfilePage")).ProfilePage }));
-const NotFoundPage = lazy(async () => ({ default: (await import("./pages/NotFoundPage")).NotFoundPage }));
+const LoginPage = lazyPage(async () => (await import("./pages/LoginPage")).LoginPage);
+const ResetPasswordPage = lazyPage(async () => (await import("./pages/ResetPasswordPage")).ResetPasswordPage);
+const UnitsPage = lazyPage(async () => (await import("./pages/UnitsPage")).UnitsPage);
+const QrReportPage = lazyPage(async () => (await import("./pages/QrReportPage")).QrReportPage);
+const OverviewPage = lazyPage(async () => (await import("./pages/OverviewPage")).OverviewPage);
+const CasesPage = lazyPage(async () => (await import("./pages/CasesPage")).CasesPage);
+const NewCasePage = lazyPage(async () => (await import("./pages/NewCasePage")).NewCasePage);
+const CaseDetailPage = lazyPage(async () => (await import("./pages/CaseDetailPage")).CaseDetailPage);
+const IncidentsPage = lazyPage(async () => (await import("./pages/IncidentsPage")).IncidentsPage);
+const KnowledgePage = lazyPage(async () => (await import("./pages/KnowledgePage")).KnowledgePage);
+const ServicesPage = lazyPage(async () => (await import("./pages/ServicesPage")).ServicesPage);
+const RentalPage = lazyPage(async () => (await import("./pages/RentalPage")).RentalPage);
+const UsersPage = lazyPage(async () => (await import("./pages/UsersPage")).UsersPage);
+const PersonnelPage = lazyPage(async () => (await import("./pages/PersonnelPage")).PersonnelPage);
+const SystemPage = lazyPage(async () => (await import("./pages/SystemPage")).SystemPage);
+const ProfilePage = lazyPage(async () => (await import("./pages/ProfilePage")).ProfilePage);
+const NotFoundPage = lazyPage(async () => (await import("./pages/NotFoundPage")).NotFoundPage);
 
 function ProtectedRoutes() {
   const location = useLocation();
