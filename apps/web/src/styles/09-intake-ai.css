@@ -740,3 +740,15 @@
   }
   .service-workspace .intake-aside { position: sticky; top: calc(var(--topbar-h) + 12px); }
 }
+
+/* The classifier's three best categories, each one selectable. */
+.candidate-list { padding: 0 0 12px; }
+.candidate-list > strong { font-size: 13px; }
+.candidate-list ol { margin: 6px 0 0; padding: 0; list-style: none; counter-reset: candidate; }
+.candidate-list li { counter-increment: candidate; display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; column-gap: 8px; min-height: 44px; padding: 6px 0; border-top: 1px solid var(--border); }
+.candidate-list li::before { content: counter(candidate); grid-row: span 2; color: var(--muted); font-size: 13px; font-weight: 700; text-align: center; }
+.candidate-name { overflow-wrap: anywhere; font-size: 13px; font-weight: 600; }
+.candidate-list li small { grid-column: 2; grid-row: 2; color: var(--muted); font-size: 12px; }
+.candidate-list li .text-link, .candidate-chosen { grid-column: 3; grid-row: 1 / span 2; }
+.candidate-list li .text-link { min-width: 44px; min-height: 44px; justify-content: center; }
+.candidate-chosen { color: var(--muted); font-size: 12px; }

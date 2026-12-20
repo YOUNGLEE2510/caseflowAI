@@ -2,7 +2,7 @@ import { CheckCircle2, Gauge, SearchCheck, Sparkles, TriangleAlert } from "lucid
 import { useLocale } from "../i18n";
 import type { IntakeSuggestion, ServiceDefinition } from "../types";
 import { categoryLabels } from "../utils/labels";
-import { confidenceBand } from "../utils/aiConfidence";
+import { confidenceBand, confidenceLabels } from "../utils/aiConfidence";
 import { AiConfidence } from "./AiConfidence";
 
 export interface IntakeAnalysis {
@@ -24,14 +24,16 @@ export interface IntakeAnalysis {
 type SuggestedPriority = NonNullable<IntakeAnalysis["prioritySuggestion"]>["priority"];
 
 /** Suggestions from the intake analysis. Every change to the form goes through a callback, so staff stay in control. */
-export function IntakeAnalysisPanel({ analysis, title, serviceKey, propertyCode, unitCode, priority, units, canSetPriority,
+export function IntakeAnalysisPanel({ analysis, title, serviceKey, propertyCode, unitCode, priority, units, services = [], canSetPriority,
   onChangeService, onUseTitle, onUseLocation, onUsePriority }: {
   analysis: IntakeAnalysis; title: string; serviceKey: string; propertyCode: string; unitCode: string; priority: string;
-  units: { propertyCode: string; code: string }[]; canSetPriority: boolean;
+  units: { propertyCode: string; code: string }[]; services?: ServiceDefinition[]; canSetPriority: boolean;
   onChangeService: (key: string) => void; onUseTitle: (title: string) => void;
   onUseLocation: (propertyCode: string, unitCode: string) => void; onUsePriority: (priority: SuggestedPriority) => void;
 }) {
   const { locale, text } = useLocale();
+  // The keyword fallback pads its list with groups that matched nothing, so only the trained model's ranking is shown.
+  const candidates = analysis.classification.provider === "ml-service" ? analysis.classification.topCandidates.slice(0, 3) : [];
   return (
         <aside className="panel ai-preview">
           <div className="panel-heading">
@@ -50,13 +52,33 @@ export function IntakeAnalysisPanel({ analysis, title, serviceKey, propertyCode,
                 <div>
                   <span>{text("Phân loại đề xuất", "Suggested category")}</span>
                   <strong>{analysis.service?.name || categoryLabels[analysis.classification.label]?.[locale] || analysis.classification.label}</strong>
-                  {analysis.service && analysis.service.key !== serviceKey ? <button type="button" className="text-link" onClick={() => onChangeService(analysis.service!.key)}>{text("Chọn dịch vụ gợi ý", "Use suggested service")}</button> : null}
+                  {!candidates.length && analysis.service && analysis.service.key !== serviceKey ? <button type="button" className="text-link" onClick={() => onChangeService(analysis.service!.key)}>{text("Chọn dịch vụ gợi ý", "Use suggested service")}</button> : null}
                 </div>
                 <AiConfidence score={analysis.classification.confidence} label={text("Độ chắc chắn", "Confidence")} />
               </div>
               <div className={`confidence-track confidence-track-${confidenceBand(analysis.classification.confidence)}`} aria-hidden="true">
                 <span />
               </div>
+              {candidates.length ? (
+                <div className="candidate-list">
+                  <strong id="intake-candidates">{text("Ba nhóm phù hợp nhất", "Top three categories")}</strong>
+                  <ol aria-labelledby="intake-candidates">
+                    {candidates.map(candidate => {
+                      const service = services.find(item => item.category === candidate.label && item.active !== false);
+                      const name = service?.name || categoryLabels[candidate.label]?.[locale] || candidate.label;
+                      return (
+                        <li key={candidate.label}>
+                          <span className="candidate-name">{name}</span>
+                          <small>{text("Độ chắc chắn", "Confidence")}: {confidenceLabels[confidenceBand(candidate.score)][locale]}</small>
+                          {!service ? null : service.key === serviceKey
+                            ? <span className="candidate-chosen">{text("Đang chọn", "Selected")}</span>
+                            : <button type="button" className="text-link" aria-label={text(`Chọn ${name}`, `Choose ${name}`)} onClick={() => onChangeService(service.key)}>{text("Chọn", "Choose")}</button>}
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </div>
+              ) : null}
               {analysis.assistant ? (
                 <div className="analysis-item">
                   <Sparkles size={17} />

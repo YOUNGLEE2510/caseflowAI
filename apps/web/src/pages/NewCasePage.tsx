@@ -343,7 +343,7 @@ export function NewCasePage() {
           <SkeletonList rows={3} label={text("Đang phân tích yêu cầu của bạn", "Analyzing your request")} />
         </aside> : null}
         {analysis && !analyzing && !aiHidden ? <IntakeAnalysisPanel analysis={analysis} title={title} serviceKey={serviceKey} propertyCode={propertyCode} unitCode={unitCode}
-          priority={priority} units={catalog?.units || []} canSetPriority={user?.role !== "requester"} onChangeService={changeService}
+          priority={priority} units={catalog?.units || []} services={serviceData?.services || []} canSetPriority={user?.role !== "requester"} onChangeService={changeService}
           onUseTitle={proposed => { keptTitle.current = proposed; setTitle(proposed); }}
           onUseLocation={(property, unit) => { setPropertyCode(property); setUnitCode(unit); setAssetCode(""); }}
           onUsePriority={setPriority} /> : null}
