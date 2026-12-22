@@ -5,7 +5,7 @@ import { KnowledgeArticle } from "../models.js";
 import { retrieveKnowledge } from "../services/aiClient.js";
 import { generationEnabled, groundedAnswer } from "../services/groundedAnswer.js";
 import { auditFromReq, logAudit } from "../services/helpers.js";
-import { expandKnowledgeQuery, knowledgeTerms } from "../services/knowledgeQuery.js";
+import { expandKnowledgeQuery, knowledgeTerms, searchableKnowledge } from "../services/knowledgeQuery.js";
 import { hiddenShapes, requireAiVisible } from "../services/aiVisibility.js";
 
 export const knowledgeRouter = Router();
@@ -56,7 +56,7 @@ knowledgeRouter.get("/knowledge", async (req, res) => {
   const [articles, total, searchable, drafts] = await Promise.all([
     KnowledgeArticle.find(filter).sort({ updatedAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).lean(),
     KnowledgeArticle.countDocuments(filter),
-    staff ? KnowledgeArticle.countDocuments({ organizationId: req.auth!.organizationId, active: true, ...published }) : Promise.resolve(undefined),
+    staff ? KnowledgeArticle.countDocuments(searchableKnowledge(req.auth!)) : Promise.resolve(undefined),
     staff ? KnowledgeArticle.countDocuments({ organizationId: req.auth!.organizationId, active: true, ...visibility, status: { $ne: "published" } }) : Promise.resolve(undefined)
   ]);
   res.json({ articles, total, page, limit, ...(staff ? { counts: { searchable, drafts } } : {}) });
@@ -66,14 +66,7 @@ knowledgeRouter.post("/knowledge/search", requireAiVisible(hiddenShapes.knowledg
   const input = z.object({ query: z.string().trim().min(3).max(1_000), generate: z.boolean().default(false) }).parse(req.body);
   const query = expandKnowledgeQuery(input.query);
   const MAX_ARTICLES = 50;
-  const baseFilter = {
-    organizationId: req.auth!.organizationId,
-    active: true,
-    ...(req.auth!.role === "requester" ? { audience: "all" } : {}),
-    status: "published",
-    effectiveAt: { $lte: new Date() },
-    $or: [{ expiresAt: null }, { expiresAt: { $gt: new Date() } }]
-  };
+  const baseFilter = searchableKnowledge(req.auth!);
   let articles = await KnowledgeArticle.find(
     { ...baseFilter, $text: { $search: knowledgeTerms(query).join(" ") || query } },
     { score: { $meta: "textScore" } }

@@ -1290,6 +1290,20 @@ describe("knowledge governance and AI metrics", () => {
     expect(archived.body.article.title).toBe(published.body.article.title);
     expect((await request("/knowledge")).body.articles).toHaveLength(1);
   });
+  it("searches resident guides for residents and staff procedures for staff", async () => {
+    const create = (title: string, sourceLabel: string, audience: string) => request("/knowledge", admin, "POST", {
+      title, content: `${title}: check the water valve and the shower tap in the apartment.`, category: "internet", sourceLabel, audience, status: "published" });
+    const guide = (await create("Water valve guide", "Hướng dẫn cư dân CaseFlow", "all")).body.article._id;
+    const procedure = (await create("Water valve procedure", "Handbook", "staff")).body.article._id;
+    const query = "water valve and shower tap check";
+    const search = async (user: any) => (await request("/knowledge/search", user, "POST", { query })).body.citations.map((item: any) => item.id);
+    const suggest = async (user: any) => (await request("/recommendations", user, "POST", { text: query, serviceKey: "internet" })).body.recommendation.citations.map((item: any) => item.id);
+    expect(await search(requester)).toEqual([guide]);
+    expect(await search(agent)).toEqual([procedure]);
+    expect((await request("/knowledge", agent)).body.counts.searchable).toBe(1);
+    expect(await suggest(requester)).toEqual([guide]);
+    expect(await suggest(agent)).toEqual([procedure]);
+  });
   it("keeps staff procedures away from residents, including documents saved without an audience", async () => {
     const staffOnly = await request("/knowledge", admin, "POST", { title: "Door entry procedure", content: "Staff steps for entering a unit when nobody is home.", category: "internet", sourceLabel: "Handbook", status: "published" });
     expect(staffOnly.body.article.audience).toBe("staff");

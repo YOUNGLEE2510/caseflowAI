@@ -9,7 +9,7 @@ import { caseScope } from "../services/casePolicy.js";
 import { HttpError } from "../middleware/error.js";
 import { retrieveKnowledge } from "../services/aiClient.js";
 import { groundedAnswer } from "../services/groundedAnswer.js";
-import { expandKnowledgeQuery, knowledgeTerms } from "../services/knowledgeQuery.js";
+import { expandKnowledgeQuery, knowledgeTerms, searchableKnowledge } from "../services/knowledgeQuery.js";
 import { nextStep, isRecommendationManager, categoryResolver } from "../services/recommendations.js";
 import { auditFromReq, logAudit } from "../services/helpers.js";
 import { hiddenShapes, requireAiVisible } from "../services/aiVisibility.js";
@@ -123,8 +123,7 @@ recommendationsRouter.post("/recommendations", requireAiVisible(hiddenShapes.rec
   const fields = record?.customFields instanceof Map ? Object.fromEntries(record.customFields) : record?.customFields || input.customFields;
   const missingFields = ((service?.requiredFields || []) as string[]).filter(key => !String(fields[key] || "").trim());
   const query = expandKnowledgeQuery(text.slice(0, 1000));
-  const filter = { organizationId: auth.organizationId, active: true, status: "published",
-    effectiveAt: { $lte: new Date() }, $or: [{ expiresAt: null }, { expiresAt: { $gt: new Date() } }] };
+  const filter = searchableKnowledge(auth);
   let articles = await KnowledgeArticle.find({ ...filter, $text: { $search: knowledgeTerms(query).join(" ") || query } })
     .limit(50).lean();
   if (!articles.length) articles = await KnowledgeArticle.find(filter).sort({ updatedAt: -1 }).limit(50).lean();
