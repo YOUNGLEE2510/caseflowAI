@@ -14,10 +14,16 @@ const managers = requireRoles("manager", "org_admin", "platform_admin");
 caseMergeRouter.get("/cases/:id/merge-options", validateObjectId("id"), managers, async (req, res) => {
   const source = await CaseRecord.findOne({ _id: req.params.id, ...caseScope(req.auth!) });
   if (!source) throw new HttpError(404, "Không tìm thấy hồ sơ.");
-  const cases = await CaseRecord.find({ ...caseScope(req.auth!), $or: [{ createdAt: { $lt: source.createdAt } }, { createdAt: source.createdAt, _id: { $lt: source._id } }],
-    requesterId: source.requesterId, serviceKey: source.serviceKey, mergedIntoId: null,
-    status: { $nin: ["resolved", "closed"] } }).select("code title status").sort({ createdAt: -1, _id: -1 }).limit(50).lean();
-  res.json({ cases });
+  const similar = { ...caseScope(req.auth!), requesterId: source.requesterId, serviceKey: source.serviceKey, mergedIntoId: null,
+    status: { $nin: ["resolved", "closed"] } };
+  // The later case is merged into the earlier one, so later duplicates are listed only to point staff to the right page.
+  const [cases, later] = await Promise.all([
+    CaseRecord.find({ ...similar, $or: [{ createdAt: { $lt: source.createdAt } }, { createdAt: source.createdAt, _id: { $lt: source._id } }] })
+      .select("code title status unitCode createdAt").sort({ createdAt: -1, _id: -1 }).limit(50).lean(),
+    CaseRecord.find({ ...similar, $or: [{ createdAt: { $gt: source.createdAt } }, { createdAt: source.createdAt, _id: { $gt: source._id } }] })
+      .select("code title createdAt").sort({ createdAt: -1, _id: -1 }).limit(5).lean()
+  ]);
+  res.json({ cases, later });
 });
 
 caseMergeRouter.post("/cases/:id/merge", validateObjectId("id"), managers, async (req, res) => {

@@ -301,7 +301,11 @@ export function CaseDetailPage() {
 
   const nextStatuses = statusOptions.filter((option) => option.value !== record.status && transitions[record.status].includes(option.value));
   // Explain why the status list is short instead of silently hiding the next steps.
-  const statusHint = !nextStatuses.length ? ""
+  // The API lets an agent change only cases that are unassigned or assigned to them, and take only unassigned ones.
+  const isAgent = user?.role === "agent";
+  const lockedForAgent = isAgent && Boolean(record.assigneeId) && record.assigneeId !== user?.id;
+  const statusHint = lockedForAgent ? text(`Hồ sơ do ${record.assigneeName} phụ trách. Chỉ người phụ trách hoặc quản lý được thay đổi.`, `${record.assigneeName} owns this case. Only the owner or a manager can change it.`)
+    : !nextStatuses.length ? ""
     : aiReviewPending ? text("Bấm \"Xác nhận phân luồng\" để giao việc và mở các trạng thái tiếp theo.", "Confirm routing to assign and unlock the next statuses.")
       : !record.assigneeId && nextStatuses.some(option => ["in_progress", "resolved"].includes(option.value))
         ? text("Chọn người xử lý để chuyển sang Đang xử lý.", "Choose an assignee to move to In progress.") : "";
@@ -317,7 +321,7 @@ export function CaseDetailPage() {
               value={record.status}
               aria-label={text("Trạng thái", "Status")}
               onChange={(event) => changeStatus(event.target.value)}
-              disabled={saving}
+              disabled={saving || lockedForAgent}
             >
               {statusOptions.filter((option) => option.value === record.status || (!(option.value === "closed" && user?.role === "agent") && !aiReviewPending && transitions[record.status].includes(option.value) && (!["in_progress", "resolved"].includes(option.value) || Boolean(record.assigneeId)))).map((option) => (
                 <option key={option.value} value={option.value}>
@@ -332,7 +336,7 @@ export function CaseDetailPage() {
               value={record.priority}
               aria-label={text("Mức ưu tiên", "Priority")}
               onChange={(event) => changePriority(event.target.value)}
-              disabled={saving}
+              disabled={saving || lockedForAgent}
             >
               {([["low", "Thấp", "Low"], ["normal", "Bình thường", "Normal"], ["high", "Cao", "High"], ["urgent", "Khẩn cấp", "Urgent"]] as const).map(([value, vi, en]) => (
                 <option key={value} value={value}>{text(vi, en)}</option>
@@ -345,7 +349,7 @@ export function CaseDetailPage() {
               value={record.serviceKey}
               aria-label={text("Dịch vụ", "Service")}
               onChange={(event) => updateCase({ serviceKey: event.target.value })}
-              disabled={saving}
+              disabled={saving || lockedForAgent}
             >
               {services.map((service) => (
                 <option key={service.key} value={service.key}>
@@ -360,10 +364,10 @@ export function CaseDetailPage() {
             unassignedLabel={text("Chưa phân công", "Unassigned")}
             searchLabel={text("Tìm theo tên", "Search names")}
             noMatchLabel={text("Không có ai khớp", "No one matches")}
-            disabled={saving || aiReviewPending}
+            disabled={saving || aiReviewPending || (isAgent && Boolean(record.assigneeId))}
             onChange={(assigneeId) => updateCase({ assigneeId })}
             options={agents
-              .filter((agent) => !record.team || agent.team === record.team || agent.id === record.assigneeId)
+              .filter((agent) => isAgent ? agent.id === user?.id || agent.id === record.assigneeId : !record.team || agent.team === record.team || agent.id === record.assigneeId)
               .map((agent) => ({ id: agent.id, name: agent.name, detail: agent.team, color: agent.avatarColor }))}
           />
           <span className="action-spacer" />
@@ -430,7 +434,7 @@ export function CaseDetailPage() {
       {canOperate && record.intakeVerification ?
         <IntakeVerificationPanel caseId={record._id} unitCode={record.unitCode} intake={record.intakeVerification} onChanged={reload} /> : null}
       {aiHidden && canOperate ? <AiHiddenNotice /> : null}
-      {!aiHidden && data?.case.propertyCode && ["manager", "org_admin", "platform_admin"].includes(user?.role || "") ?
+      {!aiHidden && data?.case.propertyCode && !record.mergedIntoId && !["resolved", "closed"].includes(record.status) && ["manager", "org_admin", "platform_admin"].includes(user?.role || "") ?
         <RelatedIncidentPanel id={data.case._id} code={data.case.code} title={data.case.title} /> : null}
       <CaseProgress record={record} />
 
