@@ -145,13 +145,21 @@ recommendationsRouter.post("/recommendations", requireAiVisible(hiddenShapes.rec
   if (citations.length) items.push({ action: "read_guidance", reason: "Có tài liệu liên quan đã xuất bản. Kiểm tra phạm vi áp dụng trước khi sử dụng." });
   else items.push({ action: "seek_support", reason: "Chưa tìm thấy tài liệu phù hợp; cần người phụ trách xác minh, không suy diễn quy định." });
   let generationMode = "retrieval";
-  if (staff && record && !["resolved", "closed"].includes(record.status) && citations.length) {
+  // Why there is no draft, so staff know whether to retry, wait or answer without one.
+  let generationReason = !staff || !record ? undefined : ["resolved", "closed"].includes(record.status) ? "case_closed" : !citations.length ? "no_sources" : undefined;
+  if (staff && record && !generationReason) {
     const draft = await groundedAnswer(auth.organizationId, text.slice(0, 5000), { ...retrieval, citations }, auth.id);
     generationMode = draft.generation.mode;
     if (generationMode === "generated") items.push({ action: "draft_reply", reason: "Bản nháp dựa trên trích dẫn, cần nhân viên kiểm tra trước khi gửi.", content: draft.answer });
+    else generationReason = "reason" in draft.generation && draft.generation.reason ? draft.generation.reason : "provider_unavailable";
   }
-  const recommendation = await Recommendation.findOneAndUpdate({ organizationId: auth.organizationId, userId: auth.id, fingerprint: key },
-    { $setOnInsert: { caseId: record?._id, items, citations, generationMode, expiresAt: new Date(Date.now() + 900000) } }, { returnDocument: "after", upsert: true });
+  const saved = { caseId: record?._id, items, citations, generationMode, generationReason };
+  // A failed draft is not reused: the next press asks the model again instead of repeating the failure for 15 minutes.
+  const draftFailed = generationMode !== "generated" && Boolean(generationReason) && !["case_closed", "no_sources"].includes(generationReason!);
+  const recommendation = draftFailed
+    ? await Recommendation.create({ ...saved, organizationId: auth.organizationId, userId: auth.id, expiresAt: new Date() })
+    : await Recommendation.findOneAndUpdate({ organizationId: auth.organizationId, userId: auth.id, fingerprint: key },
+      { $setOnInsert: { ...saved, expiresAt: new Date(Date.now() + 900000) } }, { returnDocument: "after", upsert: true });
   await logAudit({ ...auditFromReq(req), action: "recommendation.created", resource: "Recommendation",
     resourceId: String(recommendation._id), changes: { engineVersion: "rules-rag-v1", count: items.length } }, req);
   res.json({ recommendation });

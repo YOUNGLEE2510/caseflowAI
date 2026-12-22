@@ -10,7 +10,7 @@ const schema = new mongoose.Schema({
     decisionReason: { type: String, enum: ["incorrect", "not_applicable", "already_done", "unspecified"] },
     decision: { type: String, enum: ["pending", "accepted", "dismissed"], default: "pending" }, decidedAt: Date }],
   citations: { type: [mongoose.Schema.Types.Mixed], default: [] },
-  engineVersion: { type: String, default: "rules-rag-v1" }, generationMode: String,
+  engineVersion: { type: String, default: "rules-rag-v1" }, generationMode: String, generationReason: String,
   expiresAt: { type: Date, required: true },
   purgeAt: { type: Date, default: () => new Date(Date.now() + 90 * 86400000) }
 }, { timestamps: true });

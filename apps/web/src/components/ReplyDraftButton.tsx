@@ -8,6 +8,7 @@ interface Response {
     _id: string;
     items: Array<{ _id: string; action: string; content?: string }>;
     citations: Array<{ id: string; title: string }>;
+    generationReason?: string;
   } | null;
   hidden?: boolean;
 }
@@ -57,7 +58,13 @@ export function ReplyDraftButton({ caseId, disabled, hasText, getText, onDraft }
       const { recommendation } = await api<Response>("/recommendations", { method: "POST", body: JSON.stringify({ caseId }) });
       const item = recommendation?.items.find(entry => entry.action === "draft_reply" && entry.content);
       if (!recommendation || !item?.content) {
-        setNote(text("Chưa soạn được: không có tài liệu phù hợp, mô hình không trả lời hoặc đã hết hạn mức.", "No draft: no matching document, the model did not answer, or the allowance is used up."));
+        const reason = recommendation?.generationReason;
+        setNote(reason === "no_sources" ? text("Chưa soạn được: kho tri thức chưa có tài liệu đã duyệt phù hợp với hồ sơ này.", "No draft: no approved document matches this case.")
+          : reason === "quota_exhausted" ? text("Chưa soạn được: đã dùng hết lượt gọi mô hình (theo phút hoặc theo ngày). Thử lại sau ít phút.", "No draft: the model allowance is used up for now. Try again in a few minutes.")
+          : reason === "case_closed" ? text("Hồ sơ đã giải quyết nên không soạn câu trả lời mới.", "The case is resolved, so no new reply is drafted.")
+          : reason === "disabled" ? text("Tổ chức chưa bật soạn câu trả lời bằng mô hình.", "Drafting with a model is not enabled for this organization.")
+          : reason ? text("Chưa soạn được: mô hình chưa trả lời hợp lệ. Bấm thử lại.", "No draft: the model did not give a usable answer. Try again.")
+          : text("Chưa soạn được: không có tài liệu phù hợp, mô hình không trả lời hoặc đã hết hạn mức.", "No draft: no matching document, the model did not answer, or the allowance is used up."));
         return;
       }
       // Source markers are for staff; the resident should not receive "[S1]".
