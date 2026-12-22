@@ -151,7 +151,9 @@ export function KnowledgePage() {
             {result.generation?.reason ? <small>{result.generation.reason === "quota_exhausted"
               ? text("Dịch vụ AI bên ngoài đã hết hạn mức; đang hiển thị kết quả tra cứu nội bộ.", "The external AI service has no remaining quota; showing internal retrieval results.")
               : text("Đang hiển thị kết quả tra cứu nội bộ.", "Showing internal retrieval results.")}</small> : null}
-            <p>{result.answer}</p>
+            <p>{!canWrite && result.citations.length
+              ? text("Đã tìm thấy hướng dẫn liên quan. Nếu chưa xử lý được, hãy gửi phản ánh.", "Related guidance found. If it does not solve the problem, send a request.")
+              : result.answer}</p>
             <div className="citation-list">
               {result.citations.map((citation, index) => (
                 <article key={citation.id}>
