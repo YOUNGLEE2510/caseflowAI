@@ -83,7 +83,13 @@ import { ReplyDraftButton } from "../components/ReplyDraftButton";
 import { IntakeAssistantPanel } from "../components/IntakeAssistantPanel";
 import { AiConfidence } from "../components/AiConfidence";
 
+/** Remounts per case, so a reply, note or file prepared for one case never carries over to another. */
 export function CaseDetailPage() {
+  const { id } = useParams();
+  return <CaseDetail key={id} />;
+}
+
+function CaseDetail() {
   const { id } = useParams();
   const location = useLocation();
   const { user } = useAuth();
@@ -242,6 +248,7 @@ export function CaseDetailPage() {
     setAttachmentError("");
     try {
       const failed: File[] = [];
+      let cause = "";
       for (const file of files) {
         try {
           await api(`/cases/${record._id}/attachments`, {
@@ -253,8 +260,9 @@ export function CaseDetailPage() {
             },
             body: file
           });
-        } catch {
+        } catch (uploadError) {
           failed.push(file);
+          if (uploadError instanceof Error) cause = uploadError.message;
         }
       }
       setFiles(failed);
@@ -263,8 +271,8 @@ export function CaseDetailPage() {
       if (failed.length) {
         setAttachmentError(
           text(
-            `Không thể tải lên: ${failed.map(file => file.name).join(", ")}.`,
-            `Unable to upload: ${failed.map(file => file.name).join(", ")}.`
+            `Không thể tải lên: ${failed.map(file => file.name).join(", ")}. ${cause}`.trim(),
+            `Unable to upload: ${failed.map(file => file.name).join(", ")}. ${cause}`.trim()
           )
         );
       }
@@ -305,6 +313,7 @@ export function CaseDetailPage() {
   const isAgent = user?.role === "agent";
   const lockedForAgent = isAgent && Boolean(record.assigneeId) && record.assigneeId !== user?.id;
   const statusHint = lockedForAgent ? text(`Hồ sơ do ${record.assigneeName} phụ trách. Chỉ người phụ trách hoặc quản lý được thay đổi.`, `${record.assigneeName} owns this case. Only the owner or a manager can change it.`)
+    : record.status === "resolved" ? text("Cư dân xác nhận đóng hồ sơ. Không có phản hồi thì hồ sơ tự đóng sau 3 ngày.", "The resident confirms closing. Without a reply, the case closes after 3 days.")
     : !nextStatuses.length ? ""
     : aiReviewPending ? text("Bấm \"Xác nhận phân luồng\" để giao việc và mở các trạng thái tiếp theo.", "Confirm routing to assign and unlock the next statuses.")
       : !record.assigneeId && nextStatuses.some(option => ["in_progress", "resolved"].includes(option.value))
@@ -338,7 +347,7 @@ export function CaseDetailPage() {
               onChange={(event) => changePriority(event.target.value)}
               disabled={saving || lockedForAgent}
             >
-              {([["low", "Thấp", "Low"], ["normal", "Bình thường", "Normal"], ["high", "Cao", "High"], ["urgent", "Khẩn cấp", "Urgent"]] as const).map(([value, vi, en]) => (
+              {([["low", "Thấp", "Low"], ["normal", "Bình thường", "Normal"], ["high", "Cao", "High"], ["urgent", "Khẩn cấp", "Urgent"]] as const).filter(([value]) => !(isAgent && record.priority === "urgent") || value === "urgent").map(([value, vi, en]) => (
                 <option key={value} value={value}>{text(vi, en)}</option>
               ))}
             </select>
@@ -351,7 +360,7 @@ export function CaseDetailPage() {
               onChange={(event) => updateCase({ serviceKey: event.target.value })}
               disabled={saving || lockedForAgent}
             >
-              {services.map((service) => (
+              {services.filter(service => !isAgent || service.team === user?.team || service.key === record.serviceKey).map((service) => (
                 <option key={service.key} value={service.key}>
                   {service.name} · {service.team}
                 </option>
@@ -496,7 +505,7 @@ export function CaseDetailPage() {
                 <strong>{text("Mức độ hài lòng", "Satisfaction")}</strong>
                 <div className="rating-buttons" aria-label={text("Đánh giá mức độ hài lòng", "Rate your satisfaction")}>
                   {[1, 2, 3, 4, 5].map((rating) => (
-                    <button key={rating} type="button" className={`icon-button ${record.satisfaction === rating ? "is-selected" : ""}`} onClick={() => requesterAction("satisfaction", { rating, comment: satisfactionComment })} disabled={saving} title={`${rating}/5`} aria-label={`${rating}/5`}>
+                    <button key={rating} type="button" aria-pressed={record.satisfaction === rating} className={`icon-button ${record.satisfaction && record.satisfaction >= rating ? "is-rated" : ""} ${record.satisfaction === rating ? "is-selected" : ""}`} onClick={() => requesterAction("satisfaction", { rating, comment: satisfactionComment })} disabled={saving} title={`${rating}/5`} aria-label={`${rating}/5`}>
                       <Star size={18} fill={record.satisfaction && record.satisfaction >= rating ? "currentColor" : "none"} />
                     </button>
                   ))}
@@ -583,8 +592,8 @@ export function CaseDetailPage() {
                 onFilesChange={setFiles}
                 label={text("Thêm tài liệu", "Add files")}
                 helperText={text(
-                  "PDF, DOCX, XLSX, PNG hoặc JPG · tối đa 10 MB mỗi tệp",
-                  "PDF, DOCX, XLSX, PNG or JPG · up to 10 MB per file"
+                  "PDF, DOCX, XLSX, PNG hoặc JPG · tối đa 4 MB mỗi tệp, ảnh lớn được tự thu nhỏ",
+                  "PDF, DOCX, XLSX, PNG or JPG · up to 4 MB per file, large photos are resized"
                 )}
                 selectLabel={text("Chọn tệp", "Choose files")}
                 removeLabel={text("Bỏ tệp đang chờ", "Remove pending file")}
@@ -630,6 +639,8 @@ export function CaseDetailPage() {
             {canOperate && !aiHidden && !record.mergedIntoId && !["resolved", "closed"].includes(record.status) ?
               <ReplyDraftButton key={record._id} caseId={record._id} disabled={saving} hasText={Boolean(comment.trim())} getText={() => commentRef.current}
                 onDraft={value => { setComment(value); setInternal(false); }} /> : null}
+            {record.status === "closed" ? <p className="inline-empty" role="note">{record.mergedIntoId ? text("Hồ sơ đã gộp. Trao đổi tiếp ở hồ sơ chính.", "This case was merged. Continue in the primary case.")
+              : text("Hồ sơ đã đóng. Mở lại hồ sơ để tiếp tục trao đổi.", "This case is closed. Reopen it to continue the conversation.")}</p> :
             <form className="comment-form" onSubmit={addComment}>
               <textarea
                 aria-label={text("Nội dung phản hồi", "Reply content")}
@@ -656,7 +667,7 @@ export function CaseDetailPage() {
                   {text("Gửi", "Send")}
                 </button>
               </div>
-            </form>
+            </form>}
           </section>
 
           <section className="panel">
@@ -687,7 +698,9 @@ export function CaseDetailPage() {
         </div>
 
         <aside className="case-side-column">
-          {canOperate && !aiHidden && !["resolved", "closed"].includes(record.status) ? <AssignmentSuggestions caseId={record._id} revision={record.updatedAt} saving={saving} onAssign={(assigneeId) => updateCase({ assigneeId })} /> : null}
+          {canOperate && !aiHidden && !["resolved", "closed"].includes(record.status) ? <AssignmentSuggestions caseId={record._id} revision={record.updatedAt} saving={saving}
+            blockedReason={aiReviewPending ? text("Xác nhận phân luồng trước rồi mới giao việc.", "Confirm routing before assigning.") : undefined}
+            canAssign={isAgent ? id => !record.assigneeId && id === user?.id : undefined} onAssign={(assigneeId) => updateCase({ assigneeId })} /> : null}
           {canOperate && !aiHidden && !["resolved", "closed"].includes(record.status) ? <section className="panel ai-insight-panel">
             {record.ai.routingMismatch && aiReviewPending && <p role="status">{text("Dịch vụ tiếp nhận khác nhóm AI gợi ý. Cần xác minh phân luồng.", "The selected service differs from the AI suggestion. Review routing.")}</p>}
             <div className="panel-heading">
@@ -748,7 +761,7 @@ export function CaseDetailPage() {
                 {record.ai.priorityReasons?.length ? (
                   <ul>{record.ai.priorityReasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
                 ) : null}
-                {canOperate && record.status !== "closed" && record.ai.suggestedPriority !== record.priority ? (
+                {canOperate && !lockedForAgent && record.status !== "closed" && record.ai.suggestedPriority !== record.priority && !(isAgent && record.priority === "urgent") ? (
                   <button type="button" className="text-link" disabled={saving}
                     onClick={() => void updateCase({ priority: record.ai.suggestedPriority })}>
                     {text("Áp dụng mức ưu tiên gợi ý", "Apply suggested priority")}
@@ -756,7 +769,7 @@ export function CaseDetailPage() {
                 ) : (
                   <small>{record.ai.suggestedPriority === record.priority
                     ? text("Trùng với mức ưu tiên hiện tại.", "Matches the current priority.")
-                    : text("Chỉ nhân viên mới thay đổi mức ưu tiên.", "Only staff can change priority.")}</small>
+                    : text("Chỉ người phụ trách hoặc quản lý được thay đổi mức ưu tiên.", "Only the owner or a manager can change priority.")}</small>
                 )}
               </div>
             ) : null}

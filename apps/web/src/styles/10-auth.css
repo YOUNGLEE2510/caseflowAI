@@ -481,6 +481,8 @@ textarea:disabled { color: var(--subtle); background-color: var(--surface-muted)
 
 @media (max-width: 520px) {
   .login-reset-screen .login-panel { padding: 24px 20px; border-radius: 16px; }
+  /* Keeps a tall form clear of the language and theme buttons above it. */
+  .login-reset-screen { padding-top: 84px; }
 }
 
 /* All field labels on the auth pages share one style */
@@ -922,3 +924,8 @@ th,
 .recommendation-actions select { flex: 1 1 220px; min-width: 0; max-width: 100%; }
 .action-bar input { min-width: 0; max-width: 100%; height: 40px; padding: 8px 10px; border: 1px solid var(--border, var(--border-strong)); border-radius: 6px; background: var(--surface); color: inherit; font: inherit; }
 .priority-suggestion { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--ai-border); background: var(--ai-bg); border-radius: 8px; }
+
+/* iPhone and iPad zoom the page when a field smaller than 16px gets focus, and do not zoom back. */
+@supports (-webkit-touch-callout: none) {
+  input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea { font-size: 16px !important; }
+}

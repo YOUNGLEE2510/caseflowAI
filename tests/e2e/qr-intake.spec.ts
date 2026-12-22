@@ -31,6 +31,9 @@ test("tenant without an account reports through a unit QR code and staff verify 
   await expect(phone.getByText("A301", { exact: true })).toBeVisible();
   await expect(phone.getByRole("note")).toContainText("114");
   expect(await fitsWidth(phone)).toBe(true);
+  // The language and theme buttons sit above the form, not on top of it.
+  const [tools, form] = await Promise.all([phone.locator(".login-locale").boundingBox(), phone.locator(".qr-report-panel").boundingBox()]);
+  expect(tools!.y + tools!.height).toBeLessThanOrEqual(form!.y);
   await phone.screenshot({ path: info.outputPath("qr-report-390.png"), fullPage: true });
   await phone.getByLabel("Họ tên").fill("Khach Chua Co Tai Khoan");
   await phone.getByLabel("Số điện thoại để ban quản lý gọi lại").fill("0901 222 333");

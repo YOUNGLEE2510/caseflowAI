@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { X } from "lucide-react";
 import { useLocale } from "../../i18n";
+import { shrinkImage } from "../../utils/shrinkImage";
 import "../motion/uxTokens.css";
 import "./FileUploadArea.css";
 
@@ -12,9 +13,10 @@ export function FileUploadArea({
   files,
   onFilesChange,
   accept = ".pdf,.docx,.xlsx,.png,.jpg,.jpeg",
-  maxSizeMB = 10,
+  // The hosted version refuses requests above about 4.5 MB.
+  maxSizeMB = 4,
   label = "Đính kèm tài liệu liên quan",
-  helperText = `PDF, DOCX, XLSX, PNG hoặc JPG · tối đa ${maxSizeMB} MB mỗi tệp`,
+  helperText = `PDF, DOCX, XLSX, PNG hoặc JPG · tối đa ${maxSizeMB} MB mỗi tệp, ảnh lớn được tự thu nhỏ`,
   selectLabel = "Chọn tệp",
   removeLabel = "Xóa tệp"
 }: {
@@ -35,6 +37,9 @@ export function FileUploadArea({
   const dragDepth = useRef(0);
   const timers = useRef<number[]>([]);
   const { text } = useLocale();
+  // Shrinking takes a moment, so add to the list as it is then, not as it was when the files were picked.
+  const latestFiles = useRef(files);
+  latestFiles.current = files;
 
   useEffect(() => () => timers.current.forEach(window.clearTimeout), []);
 
@@ -51,26 +56,27 @@ export function FileUploadArea({
     ];
   }
 
-  function handleFiles(newFiles: FileList | null) {
+  async function handleFiles(newFiles: FileList | null) {
     if (!newFiles) return;
+    const picked = Array.from(newFiles);
+    if (inputRef.current) inputRef.current.value = "";
     const allowed = accept.split(",").map((extension) => extension.trim().toLowerCase());
-    const valid = Array.from(newFiles).filter(
+    const valid = (await Promise.all(picked.map(shrinkImage))).filter(
       (file) =>
         file.size > 0 &&
         file.size <= maxSizeMB * 1024 * 1024 &&
         allowed.some((extension) => file.name.toLowerCase().endsWith(extension))
     );
     setFileError(
-      valid.length !== newFiles.length
+      valid.length !== picked.length
         ? text(
-            "Một số tệp rỗng, vượt giới hạn hoặc không đúng định dạng.",
-            "Some files are empty, too large, or have an unsupported format."
+            `Một số tệp rỗng, vượt quá ${maxSizeMB} MB hoặc không đúng định dạng.`,
+            `Some files are empty, larger than ${maxSizeMB} MB, or have an unsupported format.`
           )
         : ""
     );
-    onFilesChange([...files, ...valid]);
+    onFilesChange([...latestFiles.current, ...valid]);
     if (valid.length) showAdded(valid);
-    if (inputRef.current) inputRef.current.value = "";
   }
 
   function removeFile(index: number) {

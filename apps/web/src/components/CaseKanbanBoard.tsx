@@ -35,11 +35,12 @@ export function CaseKanbanBoard({ cases, counts, onChanged }: { cases: CaseRecor
     catch (error) { setError(error instanceof Error ? error.message : text("Không thể cập nhật hồ sơ.", "Unable to update the case.")); }
     finally { setBusy(false); }
   }
-  // One-click moves that need no extra input; resolving (needs a note) and routing stay on the detail page.
+  // One-click moves that need no extra input; waiting (needs a reason), resolving (needs a note) and routing stay on the detail page.
   const quickMove = (item: CaseRecord): { status: CaseStatus; label: string } | null => {
     if (user?.role === "requester") return null;
+    // The API lets an agent move only their own cases.
+    if (user?.role === "agent" && item.assigneeId !== user.id) return null;
     if (item.status === "triaged" && item.assigneeId) return { status: "in_progress", label: text("Bắt đầu xử lý", "Start work") };
-    if (item.status === "in_progress") return { status: "waiting", label: text("Chuyển chờ phản hồi", "Move to waiting") };
     if (item.status === "waiting") return { status: "in_progress", label: text("Tiếp tục xử lý", "Resume work") };
     return null;
   };
@@ -70,7 +71,7 @@ export function CaseKanbanBoard({ cases, counts, onChanged }: { cases: CaseRecor
                       <span><CalendarClock size={13} /> {formatRelative(item.dueAt)}</span>
                     </footer>
                     <div className="case-board-actions">
-                      {user?.role === "agent" && !item.assigneeId && !["closed", "resolved"].includes(item.status) ? <button type="button" className="text-link" disabled={busy} onClick={() => void patch(item, { assigneeId: user.id }, text("đã nhận hồ sơ", "taken"))}>{text("Nhận hồ sơ", "Take case")}</button> : null}
+                      {user?.role === "agent" && !item.assigneeId && item.ai?.reviewStatus !== "pending" && !["closed", "resolved"].includes(item.status) ? <button type="button" className="text-link" disabled={busy} onClick={() => void patch(item, { assigneeId: user.id }, text("đã nhận hồ sơ", "taken"))}>{text("Nhận hồ sơ", "Take case")}</button> : null}
                       {(() => { const move = quickMove(item); return move ? <button type="button" className="text-link" disabled={busy} onClick={() => void patch(item, { status: move.status }, move.label)}>{move.label} →</button> : null; })()}
                     </div>
                   </article>

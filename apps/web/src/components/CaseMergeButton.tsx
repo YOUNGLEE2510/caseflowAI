@@ -19,6 +19,8 @@ export function CaseMergeButton({ caseId, onMerged }: { caseId: string; onMerged
   const [targetId, setTargetId] = useState("");
   const [reason, setReason] = useState("duplicate_submission");
   const [busy, setBusy] = useState(false);
+  // Only saving blocks closing: a slow list must not trap the reader in the dialog.
+  const [merging, setMerging] = useState(false);
   const [error, setError] = useState("");
   async function load() {
     setOpen(true); setBusy(true); setError(""); setTargetId(""); setOptions([]); setLater([]);
@@ -34,16 +36,16 @@ export function CaseMergeButton({ caseId, onMerged }: { caseId: string; onMerged
     const target = options.find(option => option._id === targetId);
     if (!target || !await confirm({ title: text("Gộp hồ sơ trùng?", "Merge duplicate case?"),
       message: text(`Hồ sơ này sẽ đóng và liên kết tới ${target.code}. Trao đổi và tệp gốc được giữ lại.`, `This case will close and link to ${target.code}. Original conversations and files are retained.`) })) return;
-    setBusy(true); setError("");
+    setBusy(true); setMerging(true); setError("");
     try {
       await api(`/cases/${caseId}/merge`, { method: "POST", body: JSON.stringify({ targetId, reason }) });
       setOpen(false); onMerged();
     } catch (error) { setError(error instanceof Error ? error.message : text("Không thể gộp hồ sơ.", "Unable to merge cases.")); }
-    finally { setBusy(false); }
+    finally { setBusy(false); setMerging(false); }
   }
   return <>
     <button type="button" className="button button-secondary" onClick={() => void load()}><Merge size={16} />{text("Gộp hồ sơ trùng", "Merge duplicate")}</button>
-    {open && createPortal(<Modal title={text("Gộp hồ sơ trùng", "Merge duplicate")} onClose={() => { if (!busy) setOpen(false); }}>
+    {open && createPortal(<Modal title={text("Gộp hồ sơ trùng", "Merge duplicate")} onClose={() => { if (!merging) setOpen(false); }}>
       <form className="form-stack" onSubmit={submit}>
         <p>{text("Hồ sơ đang mở sẽ đóng lại và chuyển sang hồ sơ chính được gửi trước đó.", "This case closes and continues in the primary case, which was sent earlier.")}</p>
         <label className="field"><span>{text("Hồ sơ chính", "Primary case")}</span><select required value={targetId} onChange={event => setTargetId(event.target.value)} disabled={busy}>

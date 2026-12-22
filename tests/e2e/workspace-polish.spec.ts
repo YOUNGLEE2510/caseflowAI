@@ -122,10 +122,37 @@ test("failed attachment upload retains file for retry and successful retry survi
   await page.locator('input[type="file"]').setInputFiles({ name: "retry.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\nRetry test\n%%EOF") });
   await page.getByRole("button", { name: "Tải tệp lên", exact: true }).click();
   await expect(page.locator(".file-upload-item").filter({ hasText: "retry.pdf" })).toBeVisible();
-  await expect(page.getByText("Không thể tải lên: retry.pdf.", { exact: true })).toBeVisible();
+  await expect(page.getByText(/^Không thể tải lên: retry\.pdf\./)).toBeVisible();
   await page.unroute(endpoint);
   await page.getByRole("button", { name: "Tải tệp lên", exact: true }).click();
   await expect(page.locator(".attachment-list").getByText("retry.pdf", { exact: true })).toBeVisible();
   await page.reload();
   await expect(page.locator(".attachment-list").getByText("retry.pdf", { exact: true })).toBeVisible();
+});
+
+test("a large photo is resized before upload and an oversized document is refused with the limit", async ({ page }) => {
+  await login(page, "nguyen.anh@cudan.canho.local");
+  await page.goto("/cases/new");
+  const input = page.locator('input[type="file"]');
+  // Random pixels do not compress, so this PNG is larger than the hosted request limit.
+  const bytes = await input.evaluate(async element => {
+    const canvas = document.createElement("canvas"); canvas.width = 3000; canvas.height = 1000;
+    const context = canvas.getContext("2d")!, image = context.createImageData(3000, 1000);
+    for (let index = 0; index < image.data.length; index += 65536) crypto.getRandomValues(new Uint8Array(image.data.buffer, index, Math.min(65536, image.data.length - index)));
+    for (let index = 3; index < image.data.length; index += 4) image.data[index] = 255;
+    context.putImageData(image, 0, 0);
+    const blob = await new Promise<Blob>(resolve => canvas.toBlob(value => resolve(value!), "image/png"));
+    const transfer = new DataTransfer(); transfer.items.add(new File([blob], "anh-dien-thoai.png", { type: "image/png" }));
+    (element as HTMLInputElement).files = transfer.files;
+    element.dispatchEvent(new Event("change", { bubbles: true }));
+    return blob.size;
+  });
+  expect(bytes).toBeGreaterThan(5 * 1024 * 1024);
+  const remove = page.getByRole("button", { name: /anh-dien-thoai\.jpg/ });
+  await expect(remove).toBeVisible();
+  const label = await remove.locator("xpath=..").innerText();
+  expect(Number(/([\d.]+) MB/.exec(label)?.[1] ?? 0)).toBeLessThan(4);
+  await input.setInputFiles({ name: "bao-cao.pdf", mimeType: "application/pdf", buffer: Buffer.alloc(5 * 1024 * 1024, "a") });
+  await expect(page.getByText("Một số tệp rỗng, vượt quá 4 MB hoặc không đúng định dạng.")).toBeVisible();
+  await expect(remove).toBeVisible();
 });

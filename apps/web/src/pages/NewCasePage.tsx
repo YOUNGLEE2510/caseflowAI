@@ -309,8 +309,8 @@ export function NewCasePage() {
             onFilesChange={setFiles}
             label={text("Tài liệu đính kèm", "Attachments")}
             helperText={text(
-              "PDF, DOCX, XLSX, PNG hoặc JPG · tối đa 10 MB mỗi tệp",
-              "PDF, DOCX, XLSX, PNG or JPG · up to 10 MB per file"
+              "PDF, DOCX, XLSX, PNG hoặc JPG · tối đa 4 MB mỗi tệp, ảnh lớn được tự thu nhỏ",
+              "PDF, DOCX, XLSX, PNG or JPG · up to 4 MB per file, large photos are resized"
             )}
             selectLabel={text("Chọn tệp", "Choose files")}
             removeLabel={text("Xóa tệp", "Remove file")}

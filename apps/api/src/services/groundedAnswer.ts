@@ -33,7 +33,9 @@ export async function groundedAnswer(organizationId: string, query: string, retr
   if (!result.ok) return fallback(result.reason);
   const ids = new Set(sources.map((source) => source.id));
   const cited = [...result.data.answer.matchAll(/\[(S\d+)\]/g)].map((match) => match[1]);
-  if (!cited.length || result.data.sourceIds.some((id) => !ids.has(id)) || cited.some((id) => !result.data.sourceIds.includes(id))) return fallback("invalid_citations");
-  return { answer: result.data.answer, citations: retrieval.citations.slice(0, 4),
+  if (result.data.sourceIds.some((id) => !ids.has(id)) || cited.some((id) => !result.data.sourceIds.includes(id))) return fallback("invalid_citations");
+  // The model often names its sources in sourceIds but leaves the markers out of the text; those IDs were just checked, so add them.
+  const answer = cited.length ? result.data.answer : `${result.data.answer} ${[...new Set(result.data.sourceIds)].map((id) => `[${id}]`).join(" ")}`;
+  return { answer, citations: retrieval.citations.slice(0, 4),
     generation: { mode: "generated", requiresReview: true, model: result.model } };
 }

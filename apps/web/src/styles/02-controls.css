@@ -414,6 +414,7 @@
 .rating-buttons .icon-button {
   color: var(--text-tertiary);
 }
+.rating-buttons .icon-button.is-rated { color: var(--warning); }
 .rating-buttons .icon-button:hover,
 .rating-buttons .icon-button.is-selected {
   color: var(--warning);

@@ -28,6 +28,16 @@ it("rejects invented citations", async () => {
   vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ choices: [{ finish_reason: "stop", message: { content: JSON.stringify({ answer: "Unsupported [S99]", sourceIds: ["S99"] }) } }] })));
   expect((await groundedAnswer("allowed", "question", retrieval)).generation.mode).toBe("retrieval");
 });
+it("adds the markers when the model names a supplied source only in sourceIds", async () => {
+  vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ choices: [{ finish_reason: "stop", message: { content: JSON.stringify({ answer: "Contact support.", sourceIds: ["S1", "S1"] }) } }] })));
+  const result = await groundedAnswer("allowed", "question", retrieval);
+  expect(result.generation.mode).toBe("generated");
+  expect(result.answer).toBe("Contact support. [S1]");
+});
+it("rejects an unmarked answer that names an unknown source", async () => {
+  vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ choices: [{ finish_reason: "stop", message: { content: JSON.stringify({ answer: "Unsupported.", sourceIds: ["S1", "S7"] }) } }] })));
+  expect((await groundedAnswer("allowed", "question", retrieval)).generation).toMatchObject({ mode: "retrieval", reason: "invalid_citations" });
+});
 it("falls back after provider errors", async () => {
   vi.stubGlobal("fetch", async () => { throw new Error("timeout"); });
   expect((await groundedAnswer("allowed", "question", retrieval)).answer).toBe("Local retrieval");
