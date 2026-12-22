@@ -23,7 +23,6 @@ from sklearn.metrics import (
 from sklearn.pipeline import Pipeline
 from sklearn.svm import LinearSVC
 
-# Run as a script or as a module: either way the repository root must be importable.
 if str(Path(__file__).resolve().parents[3]) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from apps.ai.config import TRAINING_EXAMPLES

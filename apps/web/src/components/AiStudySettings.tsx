@@ -5,7 +5,6 @@ import { useLocale } from "../i18n";
 import { useConfirmation } from "./ConfirmationProvider";
 import type { User } from "../types";
 
-/** User study controls for one staff account: participant code and whether AI suggestions are hidden. */
 export function AiStudySettings({ member, canChange, onSaved }: { member: User; canChange: boolean; onSaved: () => void }) {
   const { text } = useLocale();
   const confirm = useConfirmation();

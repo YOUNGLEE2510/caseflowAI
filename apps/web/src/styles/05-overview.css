@@ -1,7 +1,3 @@
-/* 
- * Overview dashboard, metrics, charts and the requester home.
- * Order inside this file follows the cascade; tokens come first, then foundation, controls and pages.
-  */
 .metric-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -90,7 +86,6 @@
   }
 }
 
-/* Overview */
 .operations-overview .metric-grid {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
@@ -156,7 +151,6 @@
 .priority-table th:nth-child(4) { width: 15%; }
 .priority-table th:nth-child(5) { width: 13%; }
 
-/* Requester home */
 .requester-home {
   width: min(760px, 100%);
 }
@@ -289,7 +283,6 @@
   }
 }
 
-/* Metrics read as one operational strip instead of four cloned cards. */
 .operations-overview .metric-grid {
   overflow: hidden;
 }
@@ -547,7 +540,6 @@
   .service-workspace .requester-create { min-height: 48px; }
 }
 
-/* Resident home: the "open requests" tile opens the request list like its neighbour */
 .requester-summary-grid .summary-tile-clickable { position: relative; cursor: pointer; transition: border-color 150ms ease, background-color 150ms ease; }
 .summary-tile-link { display: flex; align-items: inherit; gap: inherit; flex-direction: inherit; color: inherit; text-decoration: none; }
 .summary-tile-link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
@@ -555,7 +547,6 @@
 .requester-summary-grid .summary-tile-clickable:has(:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; }
 .summary-tile-link:focus-visible { outline: none; }
 
-/* Overview: clickable KPI cards and counts on the queue shortcuts */
 .metric-card-link { position: relative; transition: border-color 150ms ease; }
 .metric-card-link:hover { border-color: var(--brand-border); }
 .metric-card-anchor { color: inherit; text-decoration: none; }
@@ -564,7 +555,6 @@
 .metric-card-anchor:focus-visible { outline: none; }
 .work-queue-shortcuts .queue-count { margin-left: auto; min-width: 28px; padding: 1px 8px; border-radius: var(--radius-pill); color: var(--brand-text); background: var(--brand-subtle); font-size: 13px; font-weight: 700; text-align: center; }
 
-/* Overview header: date, title and a one-sentence briefing built from live counts. */
 .overview-hero {
   display: flex;
   align-items: flex-end;
@@ -605,31 +595,23 @@
 }
 
 @media (max-width: 900px) {
-  /* Phone and tablet: controls are at least 44px tall so they can be tapped reliably. */
   .app-frame .button,
   .app-frame select,
   .app-frame input:not([type="checkbox"]):not([type="radio"]),
   .app-frame button.icon-button { min-height: 44px; }
 }
 
-/* * Information density. Loaded last. The default tightens the roomiest parts
- * (table rows, KPI cards, filter bars) so a queue shows more cases per screen;
- * html[data-density="compact"] (set from the display-density menu) goes further.
- * Only sizing changes here: colours, tokens and behaviour stay as they were. */
 .operations-overview .metric-card { min-height: 120px; }
 html[data-density="compact"] .operations-overview .metric-card { min-height: 104px; padding: 12px 14px; }
 
-/* Filter selects: keep the clickable control at least 24px tall (WCAG 2.2 target size). */
 .compact-select select { min-height: 28px; }
 
-/* Operational KPI hierarchy: draw attention to SLA breach risk when non-zero. */
 .service-workspace .operations-overview .metric-card-warning {
   box-shadow: inset 0 2px 0 var(--warning);
   background: color-mix(in srgb, var(--warning-bg) 38%, var(--surface));
 }
 .service-workspace .operations-overview .metric-card-warning strong { color: var(--warning); }
 
-/* Phones: the priority list becomes cards, like the case queue, instead of a table hidden behind a sideways scroll. */
 @media (max-width: 760px) {
   .priority-table, .priority-table tbody, .priority-table tr, .priority-table td { display: block; width: 100%; }
   .priority-table { min-width: 0; }

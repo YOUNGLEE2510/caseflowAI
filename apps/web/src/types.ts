@@ -102,7 +102,6 @@ export interface CaseRecord {
   comments: CaseComment[];
 }
 
-/** What the intake assistant proposes. Staff confirm or change every value. */
 export interface IntakeSuggestion {
   propertyCode?: string | null;
   unitCode?: string | null;

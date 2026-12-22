@@ -23,7 +23,6 @@ import { caseAssistantRouter } from "./routes/caseAssistant.js";
 
 export const apiRouter = Router();
 
-/* ── Health (unauthenticated) ── */
 
 apiRouter.get("/health", async (_req, res) => {
   const connected = mongoose.connection.readyState === 1;
@@ -35,15 +34,12 @@ apiRouter.get("/health", async (_req, res) => {
   });
 });
 
-/* ── Auth (mixed: login is public, logout needs auth) ── */
 
 apiRouter.use(authRouter);
 
-/* ── Public QR intake (signed unit token, own rate limits in app.ts) ── */
 
 apiRouter.use(publicIntakeRouter);
 
-/* ── Authenticated sub-routers ── */
 
 apiRouter.use(authenticate);
 apiRouter.use(authenticatedRateLimit);

@@ -4,20 +4,16 @@ import { HttpError } from "../middleware/error.js";
 import { isAiHidden, stripAiFromCase } from "./aiVisibility.js";
 import type { CaseStatus } from "../models.js";
 
-// FSM chuyển trạng thái hồ sơ — mỗi trạng thái chỉ có thể chuyển sang
-// các trạng thái hợp lệ. Ngăn chặn nhảy từ "new" → "resolved" mà không
-// qua bước triage + assign.
 export const STATUS_TRANSITIONS: Record<CaseStatus, CaseStatus[]> = {
   new: ["triaged"],
   triaged: ["in_progress", "waiting"],
   in_progress: ["waiting", "resolved"],
   waiting: ["in_progress", "resolved"],
-  resolved: ["closed", "in_progress"],  // closed → in_progress = reopen
+  resolved: ["closed", "in_progress"],
   closed: ["in_progress"]
 };
 
 export function caseScope(auth: AuthUser): Record<string, unknown> {
-  // Requester chỉ xem hồ sơ của mình; agent chỉ làm việc trong đơn vị được gán.
   return {
     organizationId: new mongoose.Types.ObjectId(auth.organizationId),
     ...(auth.role === "requester" ? { requesterId: new mongoose.Types.ObjectId(auth.id) } : {}),
@@ -37,13 +33,9 @@ export function presentCase(record: any, viewer: Pick<AuthUser, "role" | "aiHidd
   if (role !== "requester") return isAiHidden(viewer) ? stripAiFromCase(value) : value;
   return {
     ...value,
-    // Requesters see whether a QR submission was verified, not staff notes or the callback number.
     ...(value.intakeVerification ? { intakeVerification: { status: value.intakeVerification.status } } : {}),
-    // NOTE: lọc comment/event internal ở tầng present, không phải tầng query.
-    // Nghĩa là DB vẫn trả hết, chỉ ẩn khi serialize cho requester.
     comments: (value.comments || []).filter((comment: any) => !comment.internal),
     events: (value.events || []).filter((event: any) => !event.internal).map((event: any) => {
-      // Verification notes remain staff-only, including notes already stored in old timelines.
       if (event.type !== "intake_verified") return event;
       const { metadata: _metadata, ...publicEvent } = event;
       return publicEvent;

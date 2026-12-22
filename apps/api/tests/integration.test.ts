@@ -88,7 +88,6 @@ beforeEach(async () => {
     { organizationId: org._id, key: "general_support", name: "General", category: "general_support", team: "IT", slaHours: 24 },
     { organizationId: org._id, key: "internet", name: "IT", category: "internet", team: "IT", slaHours: 24, requiredFields: ["Contract code"] }
   ]);
-  // Every organization is a rental operator: requests name a property and a unit the requester lives in.
   const { RentalProperty: Property, RentalUnit: Unit } = await import("../src/models/rental.js");
   await Property.create({ organizationId: org._id, code: place.propertyCode, name: "Base fixture", active: true });
   await Unit.create({ organizationId: org._id, propertyCode: place.propertyCode, code: place.unitCode, residentIds: [requester._id] });
@@ -124,7 +123,6 @@ describe("request-driven AI triage", () => {
       expect(result.status).toBe(201);
       expect(result.body.case.ai.processingStatus).toBe("failed");
       expect(result.body.case.ai.reviewStatus).toBe("pending");
-      // The rule-based priority suggestion does not depend on the model service.
       expect(result.body.case.ai.suggestedPriority).not.toBe("");
       expect(result.body.case.ai.priorityReasons.length).toBeGreaterThan(0);
     } finally { config.CASE_TRIAGE_MODE = previous; failure.mockRestore(); }
@@ -860,7 +858,6 @@ describe("tenant and privacy boundaries", () => {
     expect((await request("/profile/security", passwordLogin.body.token)).body).toMatchObject({ signInMethod: "password", providerReauthFresh: false });
     expect((await request("/profile/mfa/setup", passwordLogin.body.token, "POST", {})).status).toBe(401);
 
-    // An older Google session no longer counts as proof of identity.
     const sessionId = (jwt.decode(googleToken) as { sid: string }).sid;
     await models.RefreshSession.updateMany({ familyId: sessionId }, { $set: { authenticatedAt: new Date(Date.now() - 11 * 60_000) } });
     expect((await request("/profile/mfa/setup", googleToken, "POST", {})).status).toBe(401);
@@ -1327,7 +1324,6 @@ describe("knowledge governance and AI metrics", () => {
     expect((await request(`/knowledge/${id}/versions/${internal}`, requester)).status).toBe(404);
     expect((await request(`/knowledge/${id}/versions/${internal}`, agent)).status).toBe(200);
     expect((await request(`/knowledge/${id}/versions/${opened.body.article.version}`, requester)).status).toBe(200);
-    // A version that was readable stays readable; one saved before audiences existed does not become so.
     const revised = await request(`/knowledge/${id}`, admin, "PATCH", { content: "Residents: please be home, or reply with another time.", status: "published" });
     expect((await request(`/knowledge/${id}/versions/${opened.body.article.version}`, requester)).status).toBe(200);
     expect(revised.status).toBe(200);

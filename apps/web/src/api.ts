@@ -4,12 +4,7 @@ const API_URL = import.meta.env.VITE_API_URL || "/api";
 const uploadKeys = new WeakMap<Blob, Map<string, string>>();
 const TOKEN_KEY = "caseflow_token";
 const LOGGED_OUT_KEY = "caseflow_logged_out";
-// Non-secret marker of whether this browser holds a refresh cookie: "1" yes, "0" known not.
-// A browser with no marker yet (first visit, or signed in before the marker existed) is asked
-// once; after a 401 it is "0", so later visits to /login do not log a red 401 again.
 const SESSION_HINT_KEY = "caseflow_session_hint";
-// Set while a refresh is in flight. If the page is left before the answer arrives, the next page sees it
-// and waits: sending the old cookie again would be rejected as token reuse and sign the user out.
 const REFRESH_PENDING_KEY = "caseflow_refresh_pending";
 const REFRESH_SETTLE_MS = 1500;
 let sessionGeneration = 0;
@@ -18,7 +13,6 @@ let lastRenewal: { from: string | null; to: string } | null = null;
 let restoredUser: unknown = null;
 let accessToken: string | null = null;
 
-// Remove tokens persisted by older clients; refresh cookies restore the session.
 localStorage.removeItem(TOKEN_KEY);
 sessionStorage.removeItem(TOKEN_KEY);
 
@@ -72,11 +66,8 @@ export async function restoreSession(): Promise<boolean> {
   const generation = sessionGeneration;
   const previousToken = getToken();
   const renew = async () => {
-    // We hold the lock, so a leftover mark belongs to a page that went away mid-refresh.
-    // Wake immediately if another tab clears the marker; otherwise cap at REFRESH_SETTLE_MS.
     await waitForPendingRefresh();
     localStorage.setItem(REFRESH_PENDING_KEY, String(Date.now()));
-    // keepalive lets the request finish, and the new cookie be stored, even if the page is left.
     let response: Response;
     try {
       response = await fetch(apiUrl("/auth/refresh"), {

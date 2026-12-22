@@ -17,7 +17,6 @@ export interface AuthUser {
   sessionId?: string;
   mfaVerified?: boolean;
   personnelManager?: boolean;
-  /** Staff account in the "manual" study condition: AI-derived data is withheld. */
   aiHidden?: boolean;
   studyCode?: string | null;
 }
@@ -93,7 +92,6 @@ export function requireRoles(...roles: UserRole[]) {
   };
 }
 
-/** Account and organisation administration: managers, except accounts enrolled as user-study participants. */
 export const isAdmin = (auth: { role: string; studyCode?: string | null } | undefined) => auth?.role === "manager" && !auth.studyCode;
 
 export function requireAdmin(req: Request, res: Response, next: NextFunction) {

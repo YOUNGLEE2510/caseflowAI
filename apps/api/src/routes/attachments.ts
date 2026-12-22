@@ -31,7 +31,7 @@ import { uploadDirectory, settleUpload, reconcileLegacyAttachmentCounters, type 
 export const attachmentRouter = Router();
 
 const UPLOAD_DIR = uploadDirectory;
-const ABSOLUTE_MAX_FILE_SIZE = 25 * 1024 * 1024; // Parser ceiling: 25 MB.
+const ABSOLUTE_MAX_FILE_SIZE = 25 * 1024 * 1024;
 const MIME_BY_EXTENSION: Record<string, string> = {
   ".pdf": "application/pdf",
   ".doc": "application/msword",
@@ -70,7 +70,6 @@ function uploadPolicy(settings?: { maxFileSizeMB?: number; allowedFileTypes?: st
   return { maxFileSize, allowedExtensions };
 }
 
-/* Upload file cho case */
 const uploadLimit = rateLimit({ windowMs: 60_000, limit: 10, keyGenerator: req => req.auth!.id, standardHeaders: "draft-7", legacyHeaders: false });
 attachmentRouter.post("/cases/:caseId/attachments", uploadLimit, raw({ type: "application/octet-stream", limit: ABSOLUTE_MAX_FILE_SIZE }), async (req, res) => {
   const caseFilter: Record<string, unknown> = { _id: req.params.caseId, ...caseScope(req.auth!) };
@@ -96,7 +95,6 @@ attachmentRouter.post("/cases/:caseId/attachments", uploadLimit, raw({ type: "ap
   try {
     decodedName = decodeURIComponent(encodedName);
   } catch {
-    // Keep the original header when it is not URI encoded.
   }
   const originalName = basename(decodedName.replace(/\\/g, "/")).replace(/[\x00-\x1f\x7f]/g, "").slice(0, 240);
   const ext = extname(originalName).toLowerCase();
@@ -136,7 +134,6 @@ attachmentRouter.post("/cases/:caseId/attachments", uploadLimit, raw({ type: "ap
     attachmentCount: { $lt: 10 }, attachmentBytes: { $lte: 50 * 1024 * 1024 - buffer.length } },
     { $inc: { attachmentCount: 1, attachmentBytes: buffer.length, __v: 1 }, $push: { attachmentReservations: upload } });
   if (!reservation.modifiedCount) {
-    // Check the reservation before the committed record: settling removes it only after commit.
     if (await CaseRecord.exists({ _id: caseRecord._id, "attachmentReservations._id": attachmentId })) throw new HttpError(409, "Tệp đang được xử lý. Vui lòng thử lại sau.");
     const committed = key ? await Attachment.findOne(replayFilter).select("+uploadFingerprint") : null;
     if (committed) {
@@ -206,7 +203,6 @@ attachmentRouter.post("/cases/:caseId/attachments", uploadLimit, raw({ type: "ap
   res.status(201).json({ attachment: publicFile(attachment.toObject()) });
 });
 
-/* Liệt kê attachments của case */
 attachmentRouter.get("/cases/:caseId/attachments", async (req, res) => {
   const caseFilter: Record<string, unknown> = { _id: req.params.caseId, ...caseScope(req.auth!) };
 
@@ -226,7 +222,6 @@ attachmentRouter.get("/cases/:caseId/attachments", async (req, res) => {
   res.json({ attachments });
 });
 
-/* Download file */
 attachmentRouter.get("/attachments/:id/download", async (req, res) => {
   const attachment = await Attachment.findOne({
     deletedAt: null, deleting: { $ne: true },

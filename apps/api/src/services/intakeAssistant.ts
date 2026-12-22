@@ -1,6 +1,3 @@
-// Intake assistant: the local classifier and priority rules always run; the language model adds a
-// title, a service, an asset, a priority opinion and follow-up questions. The model only suggests:
-// it cannot name anything outside the lists it was given, and it cannot lower the priority.
 import { z } from "zod";
 import { redactCommonIdentifiers } from "./groundedAnswer.js";
 import { completeJson, llmEnabled, type LlmFailure } from "./llmClient.js";
@@ -17,7 +14,6 @@ export interface IntakeOptions {
 
 export interface IntakeLocalResult { serviceKey: string | null; priority: PrioritySuggestion }
 
-// A wrong field is dropped on its own; only a reply that is not an object is rejected.
 const replySchema = z.object({
   title: z.string().catch(""),
   serviceKey: z.string().nullable().catch(null),
@@ -48,7 +44,6 @@ export function mergeIntake(local: IntakeLocalResult, reply: Reply, options: Int
   const location = options.locations?.find(item => item.propertyCode === reply.propertyCode && item.unitCode === reply.unitCode);
   const serviceKey = options.services.some((service) => service.key === reply.serviceKey) ? reply.serviceKey : null;
   const agreed = serviceKey !== null && serviceKey === local.serviceKey;
-  // With only one opinion, preselect it; with two different ones, a person has to choose.
   const conflict = serviceKey !== null && local.serviceKey !== null && !agreed;
   const raised = reply.priority !== null && ORDER.indexOf(reply.priority) > ORDER.indexOf(local.priority.priority);
   const reason = clip(reply.priorityReason, 200);
@@ -72,7 +67,6 @@ export type IntakeAssistance =
   | { source: "local"; assistant: null; assistantReason: LlmFailure }
   | { source: "hybrid"; assistant: ReturnType<typeof mergeIntake> & { model: string }; assistantReason: null };
 
-/** One redacted question to the model. Limits are the caller's job. */
 export function askIntakeModel(organizationId: string, text: string, options: IntakeOptions) {
   return completeJson(organizationId, {
     system: SYSTEM,

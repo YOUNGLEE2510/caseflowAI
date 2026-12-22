@@ -1,7 +1,3 @@
-// Fills the rental sample organization with a synthetic, deterministic dataset.
-// Default is a dry run. Writing needs RENTAL_DATASET_CONFIRM=caseflow-rental;
-// replacing an earlier synthetic dataset also needs RENTAL_DATASET_REPLACE=sim-rental-v1.
-// Staff accounts come from rentalSetup.ts; this tool only adds residents and operating history.
 import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
@@ -29,8 +25,6 @@ function databaseTarget() {
 }
 
 async function insertValidated(model: mongoose.Model<any>, rows: Record<string, unknown>[]) {
-  // Validate with the schema (also fills search tokens), then insert raw so the
-  // historical createdAt/updatedAt values are kept and no delivery hooks run.
   for (let index = 0; index < rows.length; index += 200) {
     const documents = rows.slice(index, index + 200).map(row => new model(row));
     for (const document of documents) await document.validate();
@@ -66,7 +60,6 @@ try {
       throw new Error(`Synthetic dataset already present (${existing} cases). Set RENTAL_DATASET_REPLACE=${DATASET_TAG} to remove and regenerate only synthetic records.`);
     }
     if (existing || await User.exists({ organizationId, ...syntheticResidents })) {
-      // Remove only records created by this tool; staff and hand-made sample data are untouched.
       const caseIds = (await CaseRecord.find({ organizationId, tags: DATASET_TAG }).select("_id").lean()).map(item => item._id);
       const userIds = (await User.find({ organizationId, ...syntheticResidents }).select("_id").lean()).map(item => item._id);
       await Notification.deleteMany({ organizationId, $or: [{ relatedCaseId: { $in: caseIds } }, { userId: { $in: userIds } }] });
@@ -83,7 +76,6 @@ try {
     const emailConflicts = await User.countDocuments({ organizationId, email: { $in: residents.map(user => user.email) } });
     if (emailConflicts) throw new Error("Resident email addresses already exist in the organization; nothing was written.");
 
-    // Synthetic residents cannot sign in: their password is random and never stored.
     const residentHash = await bcrypt.hash(randomBytes(32).toString("base64url"), 12);
     const userIds = new Map<string, mongoose.Types.ObjectId>([...staffIds].map(([key, value]) => [key, value!]));
     for (const resident of residents) userIds.set(resident.key, new mongoose.Types.ObjectId());

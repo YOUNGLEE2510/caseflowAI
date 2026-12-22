@@ -3,7 +3,6 @@ import { MongoMemoryServer } from "mongodb-memory-server";
 import mongoose from "mongoose";
 import type { Server } from "node:http";
 
-// Drives the real callback and ticket exchange with a stand-in for Google; no network or credentials.
 const identity = vi.hoisted(() => ({ email: "tenant@google.test", sub: "sub-1" }));
 vi.mock("google-auth-library", () => ({
   OAuth2Client: class {
@@ -74,7 +73,6 @@ describe("Google sign-in", () => {
     const ticket = result.params.get("googleCode")!;
     expect((await exchange(ticket, "")).status).toBe(401);
     expect((await exchange(ticket, "caseflow_google_ticket=deadbeef")).status).toBe(401);
-    // The rightful browser can still use it: a failed attempt does not spend the ticket.
     expect((await exchange(ticket, result.ticketCookie)).status).toBe(200);
   });
 
@@ -92,7 +90,6 @@ describe("Google sign-in", () => {
   });
 
   it("counts the three steps separately for the per-address limit", async () => {
-    // Earlier tests already spent several starts; thirty are allowed per minute for this step alone.
     let blocked = 0;
     for (let attempt = 0; attempt < 31; attempt++) if ((await start()).status === 429) blocked++;
     expect(blocked).toBeGreaterThan(0);

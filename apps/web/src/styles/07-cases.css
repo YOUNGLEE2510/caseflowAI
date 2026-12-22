@@ -1,7 +1,3 @@
-/* 
- * Case queue, tables, filters, board view and case detail.
- * Order inside this file follows the cascade; tokens come first, then foundation, controls and pages.
-  */
 .case-code {
   color: var(--info);
   font-size: 10px;
@@ -333,7 +329,6 @@
   .pagination-controls { gap: 4px; }
 }
 
-/* Case queue */
 .filter-panel {
   display: flex;
   flex-direction: column;
@@ -495,7 +490,6 @@
   .filter-row { padding: 12px; }
 }
 
-/* Patterns adapted from the supplied Caseflow premium UI reference. */
 .case-page-actions {
   flex-wrap: nowrap;
 }
@@ -702,7 +696,6 @@
 .service-workspace .timeline li { grid-template-columns: minmax(0, 1fr); }
 .service-workspace .timeline time { margin-top: 2px; }
 
-/* Complete the hierarchy for secondary workflows without changing role permissions. */
 .service-workspace :is(
   .profile-name, .profile-section-header h2, .system-services h2,
   .case-board-column h2, .case-board-column h3, .editor-heading h2
@@ -731,12 +724,10 @@
   .service-workspace .filter-row .compact-select { flex: 1 1 100%; width: 100%; }
 }
 
-/* Tables */
 .data-table th { color: var(--muted); background: var(--surface-soft); border-color: var(--border); }
 .data-table td { border-color: var(--border-subtle); }
 .data-table tbody tr:hover { background: var(--surface-soft); }
 
-/* Segmented tabs (shared) */
 .segmented-tabs {
   display: flex;
   gap: 4px;
@@ -798,24 +789,19 @@
   .cases-table .cell-updated { grid-area: updated; color: var(--subtle); font-size: 11px; text-align: right; }
 }
 
-/* Tables: relative times stay on one line ("31 phút trước") */
 .data-table td.cell-updated, .priority-table td:last-child { white-space: nowrap; }
 
-/* Kanban card footer: keep icons visible, let the name shrink instead */
 .case-board-card footer { flex-wrap: wrap; row-gap: 4px; font-size: 11px; }
 .case-board-card footer span svg { flex: none; }
 .case-board-card footer span:last-child { flex: none; }
 
-/* Kanban: one-click moves on the card */
 .case-board-actions { display: flex; flex-wrap: wrap; gap: 4px 12px; }
 .case-board-actions:empty { display: none; }
 .case-board-actions .text-link { min-height: 32px; font-size: 13px; }
 
-/* Knowledge citations: keep the source label and "Open source" apart */
 .citation-list footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; font-size: 12px; }
 
 @media (max-width: 760px) {
-  /* Short titles must not centre the whole case header on narrow screens */
   .detail-header > div { width: 100%; }
 }
 .preference-menu-list button {
@@ -828,7 +814,6 @@
   .priority-table th, .cases-table th { white-space: nowrap; }
 }
 
-/* Deadline column in the priority table. */
 .due-cell { display: inline-grid; gap: 1px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .due-cell small { font-size: 12px; color: var(--subtle); }
 .due-cell.due-overdue b { color: var(--danger); }
@@ -860,7 +845,6 @@
   color: var(--subtle);
 }
 
-/* Connector fills the free space after each label. */
 .case-step:not(:last-child)::after {
   content: "";
   flex: 1;
@@ -919,11 +903,9 @@ html[data-density="compact"] .data-table td { padding-inline: 14px; }
 html[data-density="compact"] .data-table td { height: 44px; padding-block: 6px; }
 html[data-density="compact"] .service-workspace .data-table td { padding-block: 8px; }
 
-/* Repair tasks as a table: one row each, the outcome form opens only when finishing a task. */
 .repair-table .cell-code small { display: block; color: var(--subtle); font-size: 12px; font-weight: 500; }
 .repair-board .table-scroll { padding: 0 8px 12px; }
 
-/* Quick-view drawer for the case queue: right-hand panel built on <dialog>. */
 .cell-preview { position: relative; width: 52px; text-align: right; }
 .case-drawer::backdrop { background: rgba(15, 23, 20, 0.4); }
 .case-drawer > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
@@ -934,21 +916,17 @@ html[data-density="compact"] .service-workspace .data-table td { padding-block: 
 .case-drawer-description { margin: 16px 0 0; color: var(--muted); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
 .case-drawer > footer { margin-top: 20px; }
 
-/* Case queue: the assignee sits under the requester so no column is added to the fixed-width table. */
 .cases-table .cell-assignee { display: block; margin-top: 2px; color: var(--subtle); font-size: 12px; font-weight: 500; }
 
-/* Draft button above the reply box. */
 .reply-draft { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 0 18px 10px; color: var(--muted); font-size: 13px; }
 .reply-draft span { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
 
-/* Long case titles shrink with an ellipsis instead of widening the table. */
 .case-title-cell strong, .case-title-cell small { max-width: 0; min-width: 100%; }
 @media (min-width: 1025px) {
   .priority-table, .cases-table { min-width: 0; }
   :is(.priority-table, .cases-table) :is(th, td) { padding-inline: 12px; }
 }
 
-/* Phones: "back to queue" links get a full-size tap area. */
 @media (max-width: 760px) {
   .back-link { display: inline-flex; align-items: center; min-height: 44px; }
 }

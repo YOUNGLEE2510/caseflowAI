@@ -3,7 +3,6 @@ import { useLocale } from "../i18n";
 import { useTheme, type ThemePreference } from "../theme";
 import { PreferenceMenu } from "./PreferenceMenu";
 
-/** Theme picker: a button that opens a short list (system / light / dark). */
 export function ThemeSwitcher() {
   const { preference, setPreference } = useTheme();
   const { text } = useLocale();

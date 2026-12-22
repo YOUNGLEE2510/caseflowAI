@@ -3,8 +3,6 @@ import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import { z } from "zod";
 
-// Resolve relative to this module so `npm run dev` from the monorepo root and
-// package-local commands load the same server-only configuration.
 const moduleDirectory = dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: resolve(moduleDirectory, "../.env") });
 
@@ -35,7 +33,6 @@ const envSchema = z.object({
   CLOUDINARY_CLOUD_NAME: z.preprocess(value => value === "" ? undefined : value, z.string().regex(/^[a-zA-Z0-9_-]+$/).optional()),
   CLOUDINARY_API_KEY: z.string().optional(),
   CLOUDINARY_API_SECRET: z.string().optional(),
-  // Web push (Firebase Cloud Messaging). Off unless all five are set. Only the service account is a secret.
   FIREBASE_SERVICE_ACCOUNT: z.string().trim().default(""),
   FIREBASE_WEB_API_KEY: z.string().trim().default(""),
   FIREBASE_APP_ID: z.string().trim().default(""),
@@ -47,7 +44,6 @@ const envSchema = z.object({
   S3_ACCESS_KEY: z.string().default(""),
   S3_SECRET_KEY: z.string().default(""),
   MALWARE_SCAN_MODE: z.enum(["disabled", "clamav", "cloudmersive"]).default("disabled"),
-  // Hosted scanner for serverless deployments, where no ClamAV daemon can run beside the API.
   CLOUDMERSIVE_API_KEY: z.string().trim().default(""),
   CLOUDMERSIVE_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(20000),
   CLAMAV_HOST: z.string().default("127.0.0.1"),

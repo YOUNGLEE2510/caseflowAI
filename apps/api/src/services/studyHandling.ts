@@ -3,7 +3,6 @@ import { CaseHandlingRecord } from "../models.js";
 
 const isParticipant = (auth: AuthUser) => auth.role !== "requester" && /^p\d{2}$/.test(auth.studyCode || "");
 
-/** A unique key and conditional upsert preserve the first event under concurrent requests. */
 async function recordOnce(auth: AuthUser, caseId: string, field: "firstOpenedAt" | "confirmedAt", values: Record<string, unknown>) {
   if (!isParticipant(auth)) return;
   try {
@@ -11,7 +10,6 @@ async function recordOnce(auth: AuthUser, caseId: string, field: "firstOpenedAt"
       { $set: { [field]: new Date(), ...values } }, { upsert: true, runValidators: true });
   } catch (error) {
     if (!(typeof error === "object" && error && "code" in error && error.code === 11000)) throw error;
-    // Another request (or a previous event) already recorded this timestamp.
   }
 }
 

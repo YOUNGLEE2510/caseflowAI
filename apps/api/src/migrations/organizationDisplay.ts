@@ -1,6 +1,3 @@
-// One-off: title-case organization names, hide the isolation organization from the
-// public sign-in list and report any "(thử nghiệm)" left in visible names.
-// Dry run by default; writing needs ORG_DISPLAY_CONFIRM=apply.
 import mongoose from "mongoose";
 import { connectDatabase } from "../db.js";
 

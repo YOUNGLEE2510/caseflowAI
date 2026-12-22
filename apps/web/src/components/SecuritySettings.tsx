@@ -17,7 +17,6 @@ export function SecuritySettings({ organizationSlug = "" }: { organizationSlug?:
     if (!setupUri) { setQrImage(""); return; }
     QRCode.toDataURL(setupUri, { margin: 1, width: 220 }).then(setQrImage).catch(() => setQrImage(""));
   }, [setupUri]);
-  // Older API responses have no mfaAvailable field; treat them as staff accounts.
   const mfaAvailable = security.data?.mfaAvailable !== false;
   const provider = security.data?.signInMethod && security.data.signInMethod !== "password" ? security.data.signInMethod : null;
   const providerName = provider === "microsoft" ? "Microsoft" : "Google";
@@ -62,7 +61,7 @@ export function SecuritySettings({ organizationSlug = "" }: { organizationSlug?:
         <div className="button-row">
           <button className="button button-primary" disabled={busy || (!password && !(provider && security.data.providerReauthFresh))}><ShieldCheck size={16} />{text("Thiết lập 2FA", "Set up 2FA")}</button>
           {provider && !security.data.providerReauthFresh ? <button type="button" className="button button-secondary" disabled={busy} onClick={async () => {
-            try { await api("/auth/logout", { method: "POST" }); } catch { /* signing in again works either way */ }
+            try { await api("/auth/logout", { method: "POST" }); } catch { }
             setToken(null); window.location.assign(`/login?organization=${encodeURIComponent(organizationSlug)}`);
           }}><LogIn size={16} />{text(`Đăng nhập lại bằng ${providerName}`, `Sign in again with ${providerName}`)}</button> : null}
         </div>

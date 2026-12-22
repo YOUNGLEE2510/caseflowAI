@@ -23,7 +23,7 @@ describe("synthetic rental dataset", () => {
     expect(dataset.properties).toHaveLength(3);
     expect(dataset.units).toHaveLength(120);
     expect(dataset.assets.length).toBeGreaterThan(350);
-    expect(dataset.assets.length).toBeLessThan(495); // rental page lists at most 500 assets
+    expect(dataset.assets.length).toBeLessThan(495);
     expect(dataset.users.filter(user => user.role !== "requester")).toHaveLength(STAFF.length);
     expect(dataset.users.filter(user => user.role === "requester").length).toBeGreaterThan(130);
     expect(dataset.cases.length).toBeGreaterThan(780);
@@ -153,7 +153,6 @@ describe("rental dataset setup tool", () => {
     expect(await db.collection("caserecords").countDocuments({ organizationId: org!._id, tags: DATASET_TAG })).toBe(synthetic);
     expect(await db.collection("users").countDocuments({ organizationId: org!._id, employeeCode: /^SIM-CD/ })).toBe(dataset.users.filter(user => user.role === "requester").length);
     expect(await db.collection("users").countDocuments({ organizationId: org!._id, role: { $ne: "requester" } })).toBe(STAFF.length);
-    // Department structure: every service routes to one department, and every department has staff.
     for (const team of Object.values(DEPARTMENTS)) expect(await db.collection("users").countDocuments({ organizationId: org!._id, team })).toBeGreaterThan(0);
     expect(emailLocalPart("Nguyễn Gia Trang")).toBe("nguyen.trang");
     expect(emailLocalPart("Kim Ji-woo")).toBe("kim.jiwoo");

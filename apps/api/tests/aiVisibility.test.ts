@@ -89,7 +89,6 @@ afterAll(async () => {
 });
 
 const AI_KEYS = ["classification", "confidence", "summary", "riskScore", "suggestedResponse", "sharedIncidentCandidate", "reviewStatus", "humanCorrectedLabel"];
-// "corrected" must never reach a hidden viewer: it reveals that the AI suggested something else.
 
 describe("AI suggestions hidden for a study account", () => {
   it("withholds AI fields and AI wording from case detail and list, but not for other staff", async () => {
@@ -129,7 +128,6 @@ describe("AI suggestions hidden for a study account", () => {
     expect(hiddenOptions.body.options[0]).not.toHaveProperty("skillMatch");
     expect((await call(`/cases/${record._id}/assignment-options`, people.shown)).body.options[0].skillMatch).toBe(true);
 
-    // The case is not overdue; only its AI risk score would put it in the at-risk queue.
     expect((await call("/cases?queue=at_risk", people.hidden)).body.cases).toHaveLength(0);
     expect((await call("/cases?queue=at_risk", people.shown)).body.cases.map((item: any) => item.code)).toEqual(["STUDY-1"]);
     const dashboard = await call("/dashboard", people.hidden);
@@ -195,7 +193,6 @@ describe("switching the AI condition", () => {
     const result = await toggle(people.admin, people.shown, { aiSuggestionsHidden: true });
     expect(result.status).toBe(200);
     expect(result.body.user).toMatchObject({ aiSuggestionsHidden: true, studyCode: "p02" });
-    // Takes effect on the next request without signing in again.
     expect(Object.keys((await call(`/cases/${record._id}`, people.shown)).body.case.ai).sort()).toEqual(["processingStatus", "reviewStatus"]);
     const entry = await models.AuditLog.findOne({ action: "user.ai_visibility.change", resourceId: String(people.shown._id) }).lean<any>();
     expect(entry.changes).toEqual({ from: false, to: true });
@@ -203,7 +200,6 @@ describe("switching the AI condition", () => {
     expect((await call(`/cases/${record._id}`, people.shown)).body.case.ai).toHaveProperty("classification");
     const users = await call("/users", people.admin);
     expect(users.body.users.find((user: any) => user.email === "hidden@study.test")).toMatchObject({ aiSuggestionsHidden: true, studyCode: "p01" });
-    // Teammates see the colleague but not the code or condition; the account still sees its own.
     for (const viewer of [people.shown]) {
       const peer = (await call("/users", viewer)).body.users.find((user: any) => user.email === "hidden@study.test");
       expect(peer).toBeTruthy();

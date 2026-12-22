@@ -10,7 +10,6 @@ describe("CF-10 CaseRecord index hygiene", () => {
       expect(singleFields.has(redundant), `Unexpected redundant single-field index on ${redundant}`).toBe(false);
     }
 
-    // Confirm tenant-scoped compound indexes remain in place
     expect(specs).toContainEqual(["organizationId", "status", "dueAt"]);
     expect(specs).toContainEqual(["organizationId", "assigneeId", "status"]);
     expect(specs).toContainEqual(["organizationId", "requesterId", "updatedAt"]);

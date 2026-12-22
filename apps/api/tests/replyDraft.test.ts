@@ -4,7 +4,6 @@ import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 import type { Server } from "node:http";
 
-// Real routes and database; only the language-model endpoint is a stand-in.
 const password = "TestPassword123!";
 const organizationId = new mongoose.Types.ObjectId();
 let calls = 0;
@@ -60,7 +59,6 @@ it("drafts a cited reply for staff to review, without sending it, and respects t
   expect((await models.CaseRecord.findById(caseId)).comments).toHaveLength(0);
   expect(calls).toBe(1);
 
-  // A changed case is a new request; the organisation's single call for the day is already used.
   await models.CaseRecord.updateOne({ _id: caseId }, { $set: { title: "Rò rỉ nước nhiều hơn" } });
   const second = await suggest();
   expect(second.items.some(item => item.action === "draft_reply")).toBe(false);

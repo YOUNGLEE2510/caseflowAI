@@ -3,10 +3,6 @@ import { Check, ChevronDown } from "lucide-react";
 
 export interface PreferenceOption<T extends string> { value: T; label: string; icon?: ReactNode }
 
-/**
- * A button that opens a small list of choices below it (language, theme…).
- * Keyboard: Enter/Space/ArrowDown open, arrows move, Enter selects, Escape or Tab closes.
- */
 export function PreferenceMenu<T extends string>({ label, value, options, onChange, buttonContent, compact = false, className = "" }: {
   label: string; value: T; options: PreferenceOption<T>[]; onChange: (value: T) => void;
   buttonContent: ReactNode; compact?: boolean; className?: string;

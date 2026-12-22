@@ -6,9 +6,7 @@ import { useLocale } from "../i18n";
 interface Option { id: string; name: string; open: number; overdue: number; capacity: number; atCapacity: boolean; skillMatch: boolean; scheduledNow?: boolean }
 export function AssignmentSuggestions({ caseId, revision, saving, blockedReason, canAssign, onAssign }: {
   caseId: string; revision: string; saving: boolean; onAssign: (id: string) => void;
-  /** Why nobody can be assigned yet; the workload stays visible. */
   blockedReason?: string;
-  /** Hides the assign button for people the viewer may not choose. */
   canAssign?: (id: string) => boolean;
 }) {
   const { text } = useLocale();

@@ -51,7 +51,6 @@ export async function processCaseTriage(target?: { caseId: string; organizationI
       const relatedIds = new Set(result.similar.map(item => item.id));
       const ids = candidates.filter(item => relatedIds.has(String(item._id))).map(item => item._id);
       if (ids.length) {
-        // A derived hint must not invalidate concurrent human review.
         await CaseRecord.updateMany({
           organizationId: record.organizationId, propertyCode: record.propertyCode, team: record.team,
           _id: { $in: [record._id, ...ids] }, mergedIntoId: null, status: { $nin: ["closed", "resolved"] }
@@ -59,7 +58,6 @@ export async function processCaseTriage(target?: { caseId: string; organizationI
       }
     }
   } catch {
-    // The priority rules need only the text, so a danger signal still reaches staff when the model service is down.
     const priority = suggestPriority({ text: `${record.title}. ${record.description}`, category: record.category });
     await CaseRecord.updateOne({ _id: record._id, __v: record.__v, "ai.reviewStatus": "pending" }, { $set: {
       "ai.processingStatus": "failed", "ai.suggestedPriority": priority.priority, "ai.priorityReasons": priority.reasons

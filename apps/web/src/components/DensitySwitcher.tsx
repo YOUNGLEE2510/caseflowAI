@@ -3,7 +3,6 @@ import { useLocale } from "../i18n";
 import { useDensity, type DensityPreference } from "../density";
 import { PreferenceMenu } from "./PreferenceMenu";
 
-/** Density picker: comfortable rows or compact rows for long queues. */
 export function DensitySwitcher() {
   const { preference, setPreference } = useDensity();
   const { text } = useLocale();

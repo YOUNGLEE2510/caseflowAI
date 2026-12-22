@@ -17,7 +17,6 @@ const STATUS_TOKENS: Record<string, string> = {
   closed: "--chart-7"
 };
 
-/** Chart colours come from the design tokens and are re-read when the theme changes. */
 function useChartPalette() {
   const { resolved } = useTheme();
   return useMemo(() => {

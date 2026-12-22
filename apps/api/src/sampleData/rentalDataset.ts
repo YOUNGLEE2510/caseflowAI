@@ -1,11 +1,8 @@
-// Deterministic synthetic dataset for the rental sample organization.
-// Pure generator: no database access, so tests can check invariants directly.
 import { createHash } from "node:crypto";
 import { addBusinessHours, businessHoursBetween } from "../services/workingHours.js";
 import { SAMPLE_RESIDENT_EMAILS, SAMPLE_RESIDENTS, RESIDENT_EMAIL_DOMAIN, STAFF, STAFF_EMAILS, TEAM_BY_CATEGORY, createEmailAllocator, type Category } from "./rentalOrg.js";
 
 export const DATASET_TAG = "sim-rental-v1";
-/** Synthetic residents carry this customer-code prefix so a re-run removes only them. */
 export const DATASET_RESIDENT_CODE_PREFIX = "SIM-CD";
 export const DATASET_CASE_PREFIX = "SIM-";
 export const DATASET_INCIDENT_PREFIX = "SIM-INC-";
@@ -67,7 +64,6 @@ export interface RentalDataset {
   users: SimUser[]; tenancies: SimTenancy[]; cases: SimCase[]; incidents: SimIncident[]; tasks: SimTask[]
 }
 
-// ---------- randomness ----------
 function mulberry32(seed: number) {
   let state = seed >>> 0;
   return () => {
@@ -103,14 +99,12 @@ class Random {
   }
 }
 
-// ---------- time helpers (Vietnam local) ----------
 const localParts = (date: Date) => { const local = new Date(date.getTime() + VN_OFFSET); return { month: local.getUTCMonth() + 1, weekday: local.getUTCDay(), hour: local.getUTCHours() }; };
 const localMidnight = (date: Date) => { const local = new Date(date.getTime() + VN_OFFSET); return new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()) - VN_OFFSET); };
 const later = (date: Date, hours: number) => new Date(date.getTime() + hours * HOUR);
 const minDate = (a: Date, b: Date) => (a < b ? a : b);
 const REPORT_HOURS = [0.3, 0.2, 0.1, 0.1, 0.1, 0.3, 1.2, 2.2, 2.4, 2, 1.8, 1.6, 1.8, 1.5, 1.4, 1.5, 1.7, 2.2, 3.2, 3.8, 3.9, 3.4, 2.2, 1];
 
-// ---------- names ----------
 const FAMILY = ["Nguyễn", "Trần", "Lê", "Phạm", "Hoàng", "Huỳnh", "Phan", "Vũ", "Võ", "Đặng", "Bùi", "Đỗ", "Hồ", "Ngô", "Dương", "Lý", "Trương", "Đinh"];
 const FAMILY_WEIGHT = [38, 11, 9, 7, 5, 5, 4, 4, 4, 3, 3, 3, 2, 2, 2, 1, 1, 1];
 const MIDDLE = ["Văn", "Thị", "Minh", "Ngọc", "Thanh", "Hoàng", "Quốc", "Thu", "Gia", "Hữu", "Đức", "Bảo", "Khánh", "Phương", "Anh"];
@@ -126,7 +120,6 @@ function personName(random: Random, used: Set<string>) {
   used.add(fallback); return fallback;
 }
 
-// ---------- catalog ----------
 interface Subtype {
   key: string; category: Category; weight: number; season?: "hot" | "rain"; assetKind?: string;
   titles: string[]; details: string[]; priority: [number, number, number, number]; workHours: [number, number]; wait: number
@@ -211,7 +204,6 @@ function fill(template: string, random: Random) {
   return template.replace("{room}", random.pick(ROOMS)).replace("{since}", random.pick(SINCE)).replace("{time}", random.pick(TIMES));
 }
 
-// ---------- structure ----------
 const PROPERTIES: SimProperty[] = [
   { code: "SIM-Q7", prefix: "Q7", name: "Căn hộ dịch vụ Sông Xanh (mô phỏng)", address: "Địa chỉ giả lập khu Nam, không phải địa chỉ thật", floors: 10, unitsPerFloor: 4 },
   { code: "SIM-BT", prefix: "BT", name: "Căn hộ dịch vụ Cầu Mới (mô phỏng)", address: "Địa chỉ giả lập khu trung tâm, không phải địa chỉ thật", floors: 8, unitsPerFloor: 5 },
@@ -226,7 +218,6 @@ export function generateRentalDataset(options: DatasetOptions = {}): RentalDatas
   const random = new Random(`${seed}`);
   const usedNames = new Set<string>();
 
-  // Staff come from the fixed organisation chart; rentalSetup.ts creates their accounts.
   const users: SimUser[] = STAFF.map(member => ({ key: member.key, email: STAFF_EMAILS[member.key], name: member.name, role: member.role,
     team: member.team, title: member.title, skills: member.skills, active: true, joinedAt: null, employeeCode: member.employeeCode }));
   for (const user of users) usedNames.add(user.name);
@@ -234,11 +225,9 @@ export function generateRentalDataset(options: DatasetOptions = {}): RentalDatas
   const coordinators = ["head_ops", "care_lead"].map(key => staffByKey.get(key)!);
   const receptionists = ["care_1", "care_2", "care_lead"].map(key => staffByKey.get(key)!);
   const agents = users.filter(user => user.role === "agent");
-  // Reserve staff and scripted sample resident addresses/names so generated residents never collide with them.
   const allocateEmail = createEmailAllocator([...Object.values(STAFF_EMAILS), ...Object.values(SAMPLE_RESIDENT_EMAILS)]);
   for (const person of SAMPLE_RESIDENTS) usedNames.add(person.name);
 
-  // Units and assets
   const units: SimUnit[] = [];
   const assets: SimAsset[] = [];
   for (const property of PROPERTIES) {
@@ -270,7 +259,6 @@ export function generateRentalDataset(options: DatasetOptions = {}): RentalDatas
       && Number(asset.code.slice(-4, -2)) <= Number(unit.floor) && Number(unit.floor) <= Number(asset.code.slice(-2)))!;
   };
 
-  // Tenancies: who lived where and when
   const tenancies: SimTenancy[] = [];
   let residentCount = 0;
   const newResident = (active: boolean, joined: Date) => {
@@ -300,7 +288,6 @@ export function generateRentalDataset(options: DatasetOptions = {}): RentalDatas
       }
     }
   }
-  // Unit board state: tenants decide occupancy; turnover and repairs decide readiness.
   for (const unit of units) {
     const lastMoveOut = tenancies.filter(item => item.unitCode === unit.code && item.end).reduce<Date | null>((latest, item) => (!latest || item.end! > latest ? item.end : latest), null);
     unit.statusUpdatedAt = lastMoveOut && lastMoveOut > now ? now : lastMoveOut || new Date(now.getTime() - random.int(3, 60) * DAY);
@@ -324,12 +311,10 @@ export function generateRentalDataset(options: DatasetOptions = {}): RentalDatas
   const residentName = (key: string) => users.find(user => user.key === key)!.name;
   const activeTenancies = (at: Date) => tenancies.filter(item => item.start <= at && (!item.end || item.end > at));
 
-  // Case lifecycle simulation
   const cases: SimCase[] = [];
   const workload = new Map<string, number>();
   const assetFailures = new Map<string, number[]>();
   let sequence = 0;
-  // Work goes to the department that owns the category, balanced by open workload.
   const teamAgents = (category: Category) => agents.filter(agent => agent.team === TEAM_BY_CATEGORY[category]);
   const pickAgent = (category: Category) =>
     random.weighted(teamAgents(category), agent => (agent.skills.includes(category) ? 2 : 1) / (1 + (workload.get(agent.key) || 0) * 0.05));
@@ -363,14 +348,12 @@ export function generateRentalDataset(options: DatasetOptions = {}): RentalDatas
     const channelLabel = { portal: "cổng cư dân", phone: "điện thoại", email: "email", walk_in: "quầy lễ tân" }[channel];
     push("created", `Tiếp nhận phản ánh qua ${channelLabel}`, createdAt, intake || null, intake ? {} : { actorKey: tenancy.residentKey, actorName: requesterName });
 
-    // AI triage result
     const misclassified = random.chance(0.09);
     const classification: Category = misclassified ? random.pick((Object.keys(CATEGORY_LABEL) as Category[]).filter(item => item !== subtype.category)) : subtype.category;
     const confidence = Number((misclassified ? random.between(0.34, 0.66) : random.between(0.6, 0.97)).toFixed(2));
     const analyzedAt = later(createdAt, random.between(0.01, 0.05));
     push("ai_triage", `AI gợi ý nhóm ${CATEGORY_LABEL[classification]} (${Math.round(confidence * 100)}%)`, analyzedAt, null, { internal: true });
 
-    // Milestones (wall-clock), then truncated at "now"
     const urgent = priority === "urgent";
     const triageAt = urgent ? later(createdAt, random.between(0.1, 0.6)) : addBusinessHours(createdAt, random.between(0.1, 2.2));
     const assignAt = urgent ? later(triageAt, random.between(0.05, 0.3)) : addBusinessHours(triageAt, random.between(0.05, 1.5));
@@ -384,7 +367,6 @@ export function generateRentalDataset(options: DatasetOptions = {}): RentalDatas
     if (input.resolveBy) resolveAt = new Date(Math.max(input.resolveBy.getTime() + random.between(0.2, 6) * HOUR, workFrom.getTime() + HOUR));
     const falseReport = !input.incidentCode && random.chance(0.025);
     if (falseReport) resolveAt = addBusinessHours(triageAt, random.between(0.2, 1));
-    // A few recent cases are still waiting for someone to pick them up.
     const stuck = !input.incidentCode && now.getTime() - createdAt.getTime() < 10 * DAY && random.chance(0.15);
     const reopen = !falseReport && random.chance(0.05);
     const confirmClose = random.chance(0.78);
@@ -472,14 +454,12 @@ export function generateRentalDataset(options: DatasetOptions = {}): RentalDatas
             push("satisfaction", `Người yêu cầu đánh giá ${satisfaction}/5`, satisfactionAt, null, { actorKey: tenancy.residentKey, actorName: requesterName });
           }
         } else if (status === "resolved" && !closeAt && resolvedAt && later(resolvedAt, 7 * 24) <= now) {
-          // No confirmation from the tenant: the coordinator closes after a week and records why.
           status = "closed"; closedAt = later(resolvedAt, 7 * 24 + random.between(1, 30));
           push("status_changed", "Chuyển trạng thái từ resolved sang closed", closedAt, manager, { metadata: { reason: "Người thuê không phản hồi sau 7 ngày" } });
           comments.push({ authorKey: manager.key, authorName: manager.name, internal: true, createdAt: closedAt, body: "Đã gọi lại hai lần, người thuê không phản hồi. Đóng hồ sơ, chưa có xác nhận của khách." });
         }
       }
     }
-    // SLA is paused while waiting; otherwise breached when unresolved past the due time.
     const slaBreached = status !== "waiting" && dueAt <= now && (resolvedAt || now) > dueAt;
     if (assigneeKey && !["resolved", "closed"].includes(status)) workload.set(assigneeKey, (workload.get(assigneeKey) || 0) + 1);
     const open = !["resolved", "closed"].includes(status);
@@ -506,7 +486,6 @@ export function generateRentalDataset(options: DatasetOptions = {}): RentalDatas
     return record;
   }
 
-  // Background cases, day by day
   const totalWeight = SUBTYPES.reduce((sum, item) => sum + item.weight, 0);
   for (let day = start; day < now; day = new Date(day.getTime() + DAY)) {
     const { month, weekday } = localParts(later(day, 12));
@@ -524,7 +503,6 @@ export function generateRentalDataset(options: DatasetOptions = {}): RentalDatas
       let assetCode = "";
       if (subtype.assetKind === "ROUTER") assetCode = routerFor(units.find(unit => unit.code === tenancy.unitCode)!).code;
       else if (subtype.assetKind) {
-        // Older and recently failed equipment breaks more often.
         const candidates = assets.filter(asset => asset.kind === subtype.assetKind && tenantsNow.some(item => item.unitCode === asset.unitCode));
         const asset = random.weighted(candidates, item => (0.5 + item.ageYears / 4) * (1 + 2 * (assetFailures.get(item.code) || []).filter(at => createdAt.getTime() - at < 45 * DAY).length));
         assetCode = asset.code;
@@ -535,7 +513,6 @@ export function generateRentalDataset(options: DatasetOptions = {}): RentalDatas
     }
   }
 
-  // Shared incidents: several units report the same outage within hours
   const incidents: SimIncident[] = [];
   const incidentKinds = [
     { kind: "pump", subtype: "low_pressure", severity: "high" as const, title: "Mất nước/nước yếu diện rộng", root: "Bơm cấp nước hỏng phớt, áp lực tụt", fix: "Thay phớt bơm, chạy bơm dự phòng và xả khí đường ống", keywords: ["mất nước", "nước yếu", "bơm"], scope: "property" as const },
@@ -555,7 +532,6 @@ export function generateRentalDataset(options: DatasetOptions = {}): RentalDatas
   for (let index = 0; index < 15; index++) {
     const spec = incidentKinds[index % incidentKinds.length];
     const property = PROPERTIES[(index * 2 + 1) % PROPERTIES.length];
-    // Spread over the window; the last two are still ongoing.
     const offset = index === 13 ? windowMs - random.between(3, 5) * DAY : index === 14 ? windowMs - random.between(0.4, 0.9) * DAY : (index + random.float()) / 13.5 * windowMs * 0.95;
     const detectedAt = new Date(start.getTime() + offset);
     if (detectedAt >= now) continue;
@@ -584,7 +560,6 @@ export function generateRentalDataset(options: DatasetOptions = {}): RentalDatas
       const unit = units.find(item => item.code === tenancy.unitCode)!;
       const assetCode = spec.kind === "pump" ? `${property.prefix}-PUMP-1` : spec.kind === "router" ? routerFor(unit).code : spec.kind === "elevator" ? `${property.prefix}-ELEV-1` : "";
       const text = incidentText[spec.kind];
-      // Most linked cases recover with the incident; a few keep a separate local fault.
       const keepsLocalFault = random.chance(0.1);
       const record = simulateCase({ createdAt, subtype, tenancy, assetCode, priority: spec.severity === "high" ? "high" : "normal", incidentCode: code,
         resolveBy: resolvedAt && !keepsLocalFault ? resolvedAt : ongoing ? new Date(now.getTime() + 30 * DAY) : null,
@@ -607,11 +582,9 @@ export function generateRentalDataset(options: DatasetOptions = {}): RentalDatas
       clusterScore: Number(random.between(0.6, 0.9).toFixed(2)), responseTimeline: timeline
     });
   }
-  // Orphaned incident cases (incident skipped) keep no incident reference.
   const incidentCodes = new Set(incidents.map(item => item.code));
   for (const record of cases) if (record.incidentCode && !incidentCodes.has(record.incidentCode)) { record.incidentCode = null; record.ai.sharedIncidentCandidate = false; }
 
-  // Maintenance: preventive schedule plus follow-up after incidents
   const tasks: SimTask[] = [];
   const addTask = (key: string, propertyCode: string, assetCode: string, title: string, dueAt: Date, category: Category) => {
     const assignee = random.pick(teamAgents(category));

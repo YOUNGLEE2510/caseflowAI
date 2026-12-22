@@ -42,7 +42,6 @@ export async function findRelatedCases(source: RelatedCaseInput, items: RelatedC
   }
 }
 
-// Explicit conservative defaults; deployments may supply validated JSON overrides.
 const keywordGroups: Record<string, string[]> = config.AI_FALLBACK_KEYWORDS || {
   water: ["nước yếu", "mất nước", "rò nước", "ống nước", "tắc", "thoát nước", "bồn cầu"],
   electrical: ["mất điện", "rò điện", "tia lửa", "mùi khét", "aptomat", "ổ điện", "ổ cắm"],
@@ -51,8 +50,8 @@ const keywordGroups: Record<string, string[]> = config.AI_FALLBACK_KEYWORDS || {
   access_security: ["thẻ từ", "khóa", "chìa", "người lạ", "thoát hiểm", "cổng"]
 };
 
-const CIRCUIT_THRESHOLD = 3;        // open after N consecutive failures
-const CIRCUIT_COOLDOWN_MS = 30_000; // try again after 30s
+const CIRCUIT_THRESHOLD = 3;
+const CIRCUIT_COOLDOWN_MS = 30_000;
 const CIRCUIT_KEY = "ai-service";
 
 type PersistedCircuitState = {
@@ -87,14 +86,12 @@ async function isCircuitOpen(): Promise<boolean> {
   if (!state?.open) return false;
   const elapsed = state.lastFailureAt ? Date.now() - new Date(state.lastFailureAt).getTime() : CIRCUIT_COOLDOWN_MS;
   if (elapsed > CIRCUIT_COOLDOWN_MS) {
-    // Half-open: allow a probe. Persisting this state keeps API instances aligned after restarts.
     await CircuitBreakerState.updateOne({ _id: state._id }, { $set: { open: false } }).catch(() => undefined);
     return false;
   }
   return true;
 }
 
-/* ── HTTP Helper with Retry ── */
 
 async function postJson<T>(path: string, body: unknown): Promise<T> {
   if (remainingAiBudget(config.AI_REQUEST_TIMEOUT_MS) <= 0) throw new Error("AI request budget exhausted");
@@ -122,7 +119,6 @@ async function postJson<T>(path: string, body: unknown): Promise<T> {
     await recordSuccess();
     return result;
   } catch (firstError) {
-    // Retry once after 500ms
     try {
       if (remainingAiBudget(config.AI_REQUEST_TIMEOUT_MS) <= 500) throw firstError;
       await new Promise((resolve) => setTimeout(resolve, 500));
@@ -146,8 +142,6 @@ export function fallbackClassify(text: string): ClassificationResult {
 
   const best = scores[0];
   const label = best.score > 0 ? best.label : "general_support";
-  // Confidence ở fallback không có ý nghĩa xác suất thật, chỉ là heuristic
-  // để UI hiển thị mức tin cậy tương đối. Luôn thấp hơn ML service.
   const confidence = best.score > 0 ? Math.min(0.25 + best.score * 0.05, 0.49) : 0;
 
   return {

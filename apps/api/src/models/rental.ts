@@ -1,8 +1,6 @@
 import mongoose from "mongoose";
 const { Schema, models, model } = mongoose;
-/** vacant: no tenant · reserved: deposit taken · occupied: tenant living there · notice: tenant moving out soon */
 export const UNIT_OCCUPANCY = ["vacant", "reserved", "occupied", "notice"] as const;
-/** needs_cleaning → cleaned → ready; under_repair blocks renting until fixed */
 export const UNIT_READINESS = ["needs_cleaning", "cleaned", "under_repair", "ready"] as const;
 const propertySchema = new Schema({
   organizationId: { type: Schema.Types.ObjectId, required: true },
@@ -14,9 +12,7 @@ const unitSchema = new Schema({
   organizationId: { type: Schema.Types.ObjectId, required: true },
   propertyCode: { type: String, required: true }, code: { type: String, required: true },
   floor: { type: String, default: "" }, residentIds: [{ type: Schema.Types.ObjectId, ref: "User" }],
-  // QR intake link. The version only ever increases, so re-issuing invalidates every printed code.
   qrEnabled: { type: Boolean, default: false }, qrVersion: { type: Number, default: 0, min: 0 }, qrIssuedAt: { type: Date, default: null },
-  // Two independent axes: who holds the unit, and whether it is physically ready.
   occupancyStatus: { type: String, enum: UNIT_OCCUPANCY, default: "vacant" },
   readinessStatus: { type: String, enum: UNIT_READINESS, default: "ready" },
   availableFrom: { type: Date, default: null },

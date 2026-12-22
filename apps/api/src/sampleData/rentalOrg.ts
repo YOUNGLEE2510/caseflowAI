@@ -1,9 +1,6 @@
-// Organisation structure of the rental sample: departments, named staff and email naming.
-// Shared by rentalSetup.ts (creates the accounts) and the synthetic dataset (assigns work).
 
 export type Category = "water" | "electrical" | "internet" | "appliances" | "access_security" | "general_support";
 
-/** `.local` cannot receive real mail, so sample addresses never reach a real person. */
 export const STAFF_EMAIL_DOMAIN = "canho.local";
 export const RESIDENT_EMAIL_DOMAIN = "cudan.canho.local";
 
@@ -17,7 +14,6 @@ export const DEPARTMENTS = {
   housekeeping: "Buồng phòng"
 } as const;
 
-/** Each service category is handled by exactly one department (case.team). */
 export const TEAM_BY_CATEGORY: Record<Category, string> = {
   water: DEPARTMENTS.mep, electrical: DEPARTMENTS.mep, appliances: DEPARTMENTS.hvac,
   internet: DEPARTMENTS.it, access_security: DEPARTMENTS.security, general_support: DEPARTMENTS.residentCare
@@ -34,7 +30,6 @@ export interface StaffMember {
 }
 
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
-// Fixed, fictional names so the sample looks the same on every machine.
 export const STAFF: StaffMember[] = [
   { key: "director", name: "Trần Minh Khoa", role: "org_admin", team: DEPARTMENTS.executive, title: "Giám đốc vận hành", skills: [], personnelManager: true, employeeCode: "NV001" },
   { key: "head_ops", name: "Nguyễn Gia Trang", role: "manager", team: DEPARTMENTS.executive, title: "Trưởng phòng vận hành", skills: [], personnelManager: true, employeeCode: "NV002" },
@@ -62,7 +57,6 @@ export function asciiSlug(value: string) {
     .toLowerCase().replace(/[^a-z0-9]+/g, "");
 }
 
-/** "Nguyễn Gia Trang" → "nguyen.trang"; foreign names keep family-first order ("Kim Ji-woo" → "kim.jiwoo"). */
 export function emailLocalPart(name: string) {
   const parts = name.trim().split(/\s+/);
   const family = asciiSlug(parts[0]);
@@ -70,7 +64,6 @@ export function emailLocalPart(name: string) {
   return `${family}.${given || "nv"}`;
 }
 
-/** Allocates unique addresses: nguyen.nam, nguyen.nam2, ... */
 export function createEmailAllocator(taken: Iterable<string> = []) {
   const used = new Set([...taken].map(value => value.toLowerCase()));
   return (name: string, domain: string) => {
@@ -82,13 +75,11 @@ export function createEmailAllocator(taken: Iterable<string> = []) {
   };
 }
 
-/** Staff emails in STAFF order, computed once so every tool agrees. */
 export const STAFF_EMAILS: Record<string, string> = (() => {
   const allocate = createEmailAllocator();
   return Object.fromEntries(STAFF.map(member => [member.key, allocate(member.name, STAFF_EMAIL_DOMAIN)]));
 })();
 
-/** Scripted sample residents used by QUICKSTART (A301/A302/A303 share PUMP-A; B301 is the control case). */
 export const SAMPLE_RESIDENTS = [
   { key: "resident_a301", name: "Đặng Minh Quân", unit: ["TOWER-A", "A301"] },
   { key: "resident_a302", name: "Phạm Thị Lan", unit: ["TOWER-A", "A302"] },

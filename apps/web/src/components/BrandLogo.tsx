@@ -1,9 +1,5 @@
 import { useId } from "react";
 
-/**
- * CaseFlow mark: a home outline (the apartment) holding a check (the resolved request),
- * on a deep-green tile. Drawn inline so it stays crisp at any size and in both themes.
- */
 export function LogoMark({ size = 36, className = "" }: { size?: number; className?: string }) {
   const id = useId().replace(/:/g, "");
   return (
@@ -22,7 +18,6 @@ export function LogoMark({ size = 36, className = "" }: { size?: number; classNa
   );
 }
 
-/** Mark plus wordmark. `tone="inverse"` is for dark or photographic backgrounds. */
 export function BrandLogo({ tagline, tone = "default", size = 36 }: { tagline?: string; tone?: "default" | "inverse"; size?: number }) {
   return (
     <span className={`brand-logo brand-logo-${tone}`}>

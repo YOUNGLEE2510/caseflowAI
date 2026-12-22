@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import source from "../public/firebase-messaging-sw.js?raw";
 
-// Runs the real service worker file against a stand-in `self`; browsers under automation do not keep notifications.
 function load() {
   const handlers: Record<string, (event: any) => void> = {};
   const worker = {

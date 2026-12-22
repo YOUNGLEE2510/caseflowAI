@@ -44,7 +44,6 @@ export async function createRefreshSession(res: Response, user: Pick<PublicUserS
     tokenVersion: user.tokenVersion || 0, remember, expiresAt, mfaVerified: previous?.mfaVerified || false,
     authMethod: previous?.authMethod || authMethod, authenticatedAt: previous ? previous.authenticatedAt || null : new Date()
   });
-  // A replay can revoke the family while the replacement is being inserted.
   if (previous && await RefreshSession.exists({ familyId: previous.familyId, revokedAt: { $ne: null } })) {
     await RefreshSession.updateMany({ familyId: previous.familyId }, { $set: { revokedAt: new Date() } });
     throw new HttpError(401, "Session revoked.");
@@ -53,7 +52,6 @@ export async function createRefreshSession(res: Response, user: Pick<PublicUserS
   return session;
 }
 
-/** Generic 401 for the client; the specific reason stays in the server log only. */
 export function sessionExpired(reason: string) {
   return Object.assign(new HttpError(401, "Session expired."), { reason });
 }

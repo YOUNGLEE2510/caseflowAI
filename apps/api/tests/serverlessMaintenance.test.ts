@@ -16,7 +16,7 @@ it("runs due work once, hands it to waitUntil and throttles the database check p
   expect(run).toHaveBeenCalledTimes(1);
   expect(acquire).toHaveBeenCalledWith("serverless:sla", 15 * 60_000);
   expect(defer).toHaveBeenCalledTimes(1);
-  expect(trigger()).toBeUndefined(); // same instance, within a minute: no DB round-trip
+  expect(trigger()).toBeUndefined();
   tick(60_000);
   await trigger();
   expect(acquire).toHaveBeenCalledTimes(2);

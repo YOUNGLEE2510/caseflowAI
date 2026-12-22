@@ -4,7 +4,6 @@ export type PushSettings =
   | { enabled: false }
   | { enabled: true; firebase: { apiKey: string; projectId: string; appId: string; messagingSenderId: string }; vapidKey: string };
 
-// Remembers which account turned alerts on in this browser; the server remains the source of truth.
 const STORAGE_KEY = "caseflow.push";
 
 export function pushSupported() {
@@ -19,12 +18,11 @@ function setPushOwner(userId: string | null) {
   try {
     if (userId) localStorage.setItem(STORAGE_KEY, userId);
     else localStorage.removeItem(STORAGE_KEY);
-  } catch { /* Alerts still work; the switch just forgets its position. */ }
+  } catch { }
 }
 
 export const loadPushSettings = () => api<PushSettings>("/push/config");
 
-// Loaded on demand so people who never enable alerts do not download the SDK.
 async function messaging(settings: Extract<PushSettings, { enabled: true }>) {
   const [app, sdk] = await Promise.all([import("@firebase/app"), import("@firebase/messaging")]);
   const instance = app.getApps()[0] || app.initializeApp(settings.firebase);
@@ -38,7 +36,6 @@ async function deviceToken(settings: Extract<PushSettings, { enabled: true }>) {
   return sdk.getToken(instance, { vapidKey: settings.vapidKey, serviceWorkerRegistration });
 }
 
-/** Registers this browser for the signed-in account. Call only after notification permission is granted. */
 export async function registerDevice(settings: Extract<PushSettings, { enabled: true }>, userId: string) {
   const token = await deviceToken(settings);
   if (!token) throw new Error("No device token");
@@ -54,10 +51,6 @@ export async function unregisterDevice(settings: Extract<PushSettings, { enabled
   setPushOwner(null);
 }
 
-/**
- * A new sign-in gets a new server session, which silences the old registration. Re-register quietly
- * when the same account turned alerts on here before; never prompts.
- */
 export async function syncPush(userId: string) {
   if (!pushSupported() || Notification.permission !== "granted" || pushOwner() !== userId) return;
   const settings = await loadPushSettings();

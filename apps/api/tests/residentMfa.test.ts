@@ -39,7 +39,6 @@ describe("two-factor sign-in applies to staff only", () => {
 
     const org = await models.Organization.create({ name: "Resident MFA Org", slug: orgSlug, status: "active" });
     const passwordHash = await bcrypt.hash(password, 4);
-    // Both accounts turned 2FA on before the rule existed. The stored secret is opaque here: no code is ever checked.
     const enabled = { mfaEnabled: true, mfaSecret: "stored-secret" };
     await models.User.create({ organizationId: org._id, name: "Cư dân", email: residentEmail, passwordHash, role: "requester", active: true, ...enabled });
     await models.User.create({ organizationId: org._id, name: "Quản lý", email: managerEmail, passwordHash, role: "manager", team: "Chăm sóc cư dân", active: true, ...enabled });

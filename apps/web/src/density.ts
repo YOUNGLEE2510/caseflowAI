@@ -29,7 +29,7 @@ export function setDensityPreference(next: DensityPreference) {
   try {
     if (next === "compact") localStorage.setItem(STORAGE_KEY, next);
     else localStorage.removeItem(STORAGE_KEY);
-  } catch { /* The choice still applies for this visit when storage is unavailable. */ }
+  } catch { }
   apply();
   listeners.forEach(listener => listener());
 }
@@ -39,7 +39,6 @@ function subscribe(listener: () => void) {
   return () => { listeners.delete(listener); };
 }
 
-/** Row and spacing density for data-heavy pages; compact fits more rows per screen. */
 export function useDensity() {
   const current = useSyncExternalStore(subscribe, () => preference, () => "comfortable" as DensityPreference);
   return { preference: current, setPreference: setDensityPreference };

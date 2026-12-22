@@ -83,7 +83,6 @@ import { ReplyDraftButton } from "../components/ReplyDraftButton";
 import { IntakeAssistantPanel } from "../components/IntakeAssistantPanel";
 import { AiConfidence } from "../components/AiConfidence";
 
-/** Remounts per case, so a reply, note or file prepared for one case never carries over to another. */
 export function CaseDetailPage() {
   const { id } = useParams();
   return <CaseDetail key={id} />;
@@ -105,7 +104,6 @@ function CaseDetail() {
   const [services, setServices] = useState<ServiceDefinition[]>([]);
   const [files, setFiles] = useState<File[]>([]);
   const [comment, setComment] = useState("");
-  // Read by the reply-draft button when its answer arrives, after renders it did not see.
   const commentRef = useRef(comment);
   commentRef.current = comment;
   const commentKey = useRef({ draft: "", key: "" });
@@ -116,17 +114,14 @@ function CaseDetail() {
   const [uploading, setUploading] = useState(false);
   const [attachmentError, setAttachmentError] = useState("");
   const [actionError, setActionError] = useState("");
-  // A change that needs a written reason waits here until the reason is given.
   const [needsReason, setNeedsReason] = useState<{ field: "waitingReason" | "priorityReason" | "closureNote"; payload: Record<string, unknown>; label: string } | null>(null);
   const [reason, setReason] = useState("");
   const [satisfactionComment, setSatisfactionComment] = useState("");
   const canOperate = user?.role !== "requester";
   const toast = useToast();
-  // On phones the request text comes before the routing controls.
   const narrow = useMediaQuery("(max-width: 760px)");
   const aiPending = ["queued", "running"].includes(data?.case.ai.processingStatus || "");
   const [aiPolls, setAiPolls] = useState(0);
-  // Triage runs in the background after creation: refresh a few times until it finishes (about 15 s).
   useEffect(() => {
     if (!aiPending || aiPolls >= 6) return;
     const timer = window.setTimeout(() => { setAiPolls(count => count + 1); void reload(); }, 2500);
@@ -136,7 +131,6 @@ function CaseDetail() {
 
   useEffect(() => {
     if (!canOperate) return;
-    // Load each list on its own so one failing request does not empty the other dropdown.
     api<{ users: User[] }>("/users?role=agent")
       .then(response => setAgents(response.users.filter((item) => item.role === "agent")))
       .catch(() => setAgents([]));
@@ -150,7 +144,6 @@ function CaseDetail() {
 
   const record = data.case;
   const aiReviewPending = !record.ai.reviewStatus || record.ai.reviewStatus === "pending";
-  // User study, manual condition: no AI panels; the server already withholds the values.
   const aiHidden = Boolean(user?.aiSuggestionsHidden);
   const uploadWarning = (location.state as { uploadWarning?: string } | null)?.uploadWarning;
 
@@ -202,7 +195,6 @@ function CaseDetail() {
     setSaving(true);
     setActionError("");
     try {
-      // Same key while the draft is unchanged, so a retry after a dropped connection is not posted twice.
       const draft = `${internal ? "internal" : "public"}:${comment}`;
       if (commentKey.current.draft !== draft) commentKey.current = { draft, key: crypto.randomUUID().replaceAll("-", "") };
       const response = await api<{ case: CaseRecord }>(`/cases/${record._id}/comments`, {
@@ -223,7 +215,6 @@ function CaseDetail() {
 
   async function requesterAction(action: "close" | "reopen" | "satisfaction", payload?: Record<string, unknown>) {
     if (saving) return;
-    // Only closing asks first: it ends the request; reopening and rating are easy to follow up on.
     if (action === "close" && !await confirm({ title: text("Đóng hồ sơ?", "Close this case?"), message: text("Xác nhận vấn đề đã được xử lý xong. Nếu lỗi quay lại, bạn có thể mở lại trong 14 ngày.", "Confirm the issue is fixed. If it comes back, you can reopen within 14 days.") })) return;
     setSaving(true);
     setActionError("");
@@ -308,8 +299,6 @@ function CaseDetail() {
   }
 
   const nextStatuses = statusOptions.filter((option) => option.value !== record.status && transitions[record.status].includes(option.value));
-  // Explain why the status list is short instead of silently hiding the next steps.
-  // The API lets an agent change only cases that are unassigned or assigned to them, and take only unassigned ones.
   const isAgent = user?.role === "agent";
   const lockedForAgent = isAgent && Boolean(record.assigneeId) && record.assigneeId !== user?.id;
   const statusHint = lockedForAgent ? text(`Hồ sơ do ${record.assigneeName} phụ trách. Chỉ người phụ trách hoặc quản lý được thay đổi.`, `${record.assigneeName} owns this case. Only the owner or a manager can change it.`)
@@ -392,7 +381,6 @@ function CaseDetail() {
             </button>
           ) : null}
           {saving ? <span className="saving-label"><span className="spinner" /> {text("Đang lưu", "Saving")}</span> : null}
-          {/* Below the whole bar, so the controls stay on one row. */}
           {statusHint ? <p className="action-hint" role="note">{statusHint}</p> : null}
           {needsReason ? <form className="reason-row" onSubmit={event => {
             event.preventDefault();

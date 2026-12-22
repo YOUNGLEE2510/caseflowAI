@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { CaseRecord, Notification, User } from "../models.js";
 import { enqueueEmail } from "../services/emailOutbox.js";
+import { describeCaseEvent, emailCaseUpdate } from "../services/emailService.js";
 import { config } from "../config.js";
 
 interface DeliveryEvent {
@@ -35,13 +36,14 @@ export async function processCaseDeliveries() {
         const type = event.kind === "commented" ? "case_commented" : event.kind === "assigned" && String(user._id) === String(event.assigneeId) ? "case_assigned" : "case_updated";
         const deliveryKey = `${record.organizationId}:${event._id}:${user._id}:${type}`;
         await Notification.updateOne({ deliveryKey }, { $setOnInsert: { deliveryKey, organizationId: record.organizationId,
-          userId: user._id, type, title: `Hồ sơ ${record.code} có cập nhật`, message: "Đăng nhập để xem thông tin mới nhất.",
+          userId: user._id, type, title: `Hồ sơ ${record.code} có cập nhật`, message: "Mở hồ sơ để xem thông tin mới nhất.",
           relatedCaseId: record._id, actionUrl: `/cases/${record._id}` } }, { upsert: true });
         if (!event.internal && String(user._id) === String(event.requesterId)) {
           const url = new URL(`/cases/${record._id}`, config.WEB_ORIGIN).toString();
-          await enqueueEmail({ to: user.email, subject: `[CaseFlow] Hồ sơ ${record.code} có cập nhật`,
-            html: "<p>Hồ sơ của bạn có cập nhật. Vui lòng đăng nhập CaseFlow để xem chi tiết.</p>",
-            text: `Hồ sơ ${record.code} có cập nhật: ${url}` }, `${record._id}:${event._id}:requester`);
+          const detail = await CaseRecord.findById(record._id, { title: 1, description: 1, events: { $elemMatch: { _id: event._id } } })
+            .lean<{ title: string; description?: string; events?: Array<{ label: string }> }>();
+          await enqueueEmail({ to: user.email, ...emailCaseUpdate({ code: record.code, title: detail?.title || record.code, description: detail?.description, status: event.status,
+            summary: describeCaseEvent(event.kind, detail?.events?.[0]?.label, event.status), url }) }, `${record._id}:${event._id}:requester`);
         }
       }
       await CaseRecord.updateOne({ _id: record._id, "deliveryEvents._id": event._id },

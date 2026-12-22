@@ -30,8 +30,6 @@ const codeSchema = z.object({ code: z.string().trim().regex(/^(?:\d{6}|[a-f0-9]{
 const recoveryHash = (value: string) => createHash("sha256").update(value.toLowerCase()).digest("hex");
 const scope = (req: import("express").Request) => ({ _id: req.auth!.id, organizationId: req.auth!.organizationId, active: true });
 
-// A sign-in through Google/Microsoft within this window stands in for typing the
-// password again, so accounts created through a provider can still enable 2FA.
 const PROVIDER_REAUTH_MS = 10 * 60_000;
 type SessionAuth = { mfaVerified?: boolean; authMethod?: string; authenticatedAt?: Date | null };
 const currentSession = (req: import("express").Request) => req.auth!.sessionId
@@ -75,7 +73,6 @@ mfaRouter.post("/profile/mfa/setup", async (req, res) => {
   if (!user) throw new HttpError(401, "Thông tin xác thực không hợp lệ.");
   if (!secondFactorApplies(user.role)) throw new HttpError(403, residentMessage);
   if (password === undefined) {
-    // No password: only a fresh Google/Microsoft sign-in in this session proves identity.
     if (!providerReauth(await currentSession(req)).fresh) throw new HttpError(401, "Vui lòng đăng nhập lại bằng Google hoặc nhập mật khẩu để thiết lập 2FA.");
   } else if (!await bcrypt.compare(password, user.passwordHash)) throw new HttpError(401, "Thông tin xác thực không hợp lệ.");
   if (user.mustChangePassword) throw new HttpError(403, "Cần đổi mật khẩu được cấp trước khi thiết lập 2FA.");

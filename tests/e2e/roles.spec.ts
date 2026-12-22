@@ -126,3 +126,32 @@ test("the board and closed cases offer only actions the API accepts", async ({ p
   await expect(page.getByText("Hồ sơ đã đóng. Mở lại hồ sơ để tiếp tục trao đổi.")).toBeVisible();
   await expect(page.getByLabel("Nội dung phản hồi", { exact: true })).toHaveCount(0);
 });
+
+test("a case link from an email opens that case after signing in", async ({ page, request }) => {
+  const email = "nguyen.anh@cudan.canho.local";
+  const { token } = await (await request.post("/api/auth/login", { data: { organizationSlug: "caseflow-rental-local", email, password: "Canho123!" } })).json();
+  const { cases } = await (await request.get("/api/cases?limit=1", { headers: { Authorization: `Bearer ${token}` } })).json();
+  const path = `/cases/${cases[0]._id}`;
+  const signIn = async () => {
+    await page.getByLabel("Email tài khoản", { exact: true }).fill(email);
+    await page.getByLabel("Mật khẩu", { exact: true }).fill("Canho123!");
+    await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
+  };
+  await page.goto(path);
+  await expect(page).toHaveURL(/\/login$/);
+  await signIn();
+  await expect(page).toHaveURL(new RegExp(`${path}$`));
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem("caseflow.returnTo"))).toBeNull();
+});
+
+test("switching to English translates the resident title and the relative times at once", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Email tài khoản", { exact: true }).fill("nguyen.anh@cudan.canho.local");
+  await page.getByLabel("Mật khẩu", { exact: true }).fill("Canho123!");
+  await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
+  await expect(page).toHaveURL(/\/overview$/);
+  await expect(page.locator(".user-summary small")).toHaveText("Người thuê căn A301");
+  await page.getByRole("button", { name: /Ngôn ngữ/ }).first().click();
+  await page.getByRole("option", { name: /English/ }).click();
+  await expect(page.locator(".user-summary small")).toHaveText("Resident, unit A301");
+});

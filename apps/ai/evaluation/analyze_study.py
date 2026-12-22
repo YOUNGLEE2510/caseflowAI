@@ -81,7 +81,6 @@ def analyse_timing(path: Path) -> dict:
             "duplicate_jobs": sum(item["duplicate_jobs"] for item in items), "false_links": sum(item["false_links"] for item in items),
         }
     report: dict = {"conditions": summary}
-    # Paired comparison per participant (median time in each condition), only when both conditions exist.
     medians = {condition: {p: statistics.median([i["seconds"] for i in by_condition[condition] if i["participant"] == p])
                            for p in {i["participant"] for i in by_condition.get(condition, [])}} for condition in CONDITIONS}
     paired = sorted(set(medians["manual"]) & set(medians["assisted"]))
@@ -107,7 +106,6 @@ def analyse_sus(path: Path) -> dict:
             if not 1 <= value <= 5:
                 raise ValueError(f"Line {index}: q{number} must be 1-5")
             answers.append(value)
-        # Odd items are positive (score-1), even items negative (5-score); total x 2.5 gives 0-100.
         total = sum((value - 1) if number % 2 == 1 else (5 - value) for number, value in enumerate(answers, start=1))
         scores.append({"participant": row["participant"], "sus": total * 2.5})
     values = [item["sus"] for item in scores]

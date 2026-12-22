@@ -1,3 +1,4 @@
+import { jobTitle } from "../utils/labels";
 import { useState } from "react";
 import { UserCsvImport } from "../components/UserCsvImport";
 import { Check, Plus, Search, ShieldCheck, Pencil, LockKeyhole, UnlockKeyhole, Mail, Minus } from "lucide-react";
@@ -203,7 +204,7 @@ export function UsersPage() {
                 </div>
                 <div>
                   <dt>{text("Chức danh", "Job title")}</dt>
-                  <dd>{selected.title || text("Chưa cập nhật", "Not provided")}</dd>
+                  <dd>{jobTitle(selected.title || "", locale) || text("Chưa cập nhật", "Not provided")}</dd>
                 </div>
               </dl>
               {selected.role !== "requester" && selected.id !== user?.id && (canManage || user?.role === "manager") ? <>

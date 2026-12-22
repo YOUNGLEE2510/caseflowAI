@@ -57,7 +57,6 @@ describe("MFA deadlock recovery when mfaEnabled=true without mfaSecret", () => {
       role: "manager",
       team: "Chăm sóc cư dân",
       active: true,
-      // Simulate corrupted DB state: mfaEnabled=true but mfaSecret missing
       mfaEnabled: true,
       mfaSecret: null
     });
@@ -80,12 +79,10 @@ describe("MFA deadlock recovery when mfaEnabled=true without mfaSecret", () => {
     expect(status.status).toBe(200);
     expect(status.body.mfaEnabled).toBe(false);
 
-    // Setup must succeed (not 409 "2FA đã được bật.") and self-heal mfaEnabled
     const setup = await postJson("/profile/mfa/setup", { password }, token);
     expect(setup.status).toBe(200);
     expect(typeof setup.body.secret).toBe("string");
 
-    // Enable with valid TOTP code must succeed and mark session mfaVerified
     const totpCode = new OTPAuth.TOTP({
       issuer: "CaseFlow AI",
       label: email,
@@ -100,7 +97,6 @@ describe("MFA deadlock recovery when mfaEnabled=true without mfaSecret", () => {
     expect(Array.isArray(enable.body.recoveryCodes)).toBe(true);
     expect(enable.body.recoveryCodes).toHaveLength(8);
 
-    // After enabling properly, /security reports mfaEnabled=true and /setup is blocked with 409
     const after = await getJson("/profile/security", token);
     expect(after.status).toBe(200);
     expect(after.body.mfaEnabled).toBe(true);
@@ -113,7 +109,6 @@ describe("MFA deadlock recovery when mfaEnabled=true without mfaSecret", () => {
     expect(saved?.mfaEnabled).toBe(true);
     expect(Boolean(saved?.mfaSecret)).toBe(true);
 
-    // Ensure mfaSecret is never leaked in auth or profile responses
     const me = await getJson("/auth/me", token);
     expect(me.status).toBe(200);
     for (const payload of [login.body, status.body, after.body, me.body]) {

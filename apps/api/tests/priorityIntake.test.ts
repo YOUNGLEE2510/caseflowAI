@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { suggestPriority } from "../src/services/prioritySuggestion.js";
 
 describe("Triage of resident reports before a service category is selected", () => {
-  // Regression cases derived after reviewing the labelled dev set, not a blind evaluation set.
   it.each([
     "Bình nóng lạnh rỉ nước, đụng vô thì tê tê phê phê cả tay",
     "Sờ vào máy giặt thấy tê tê ở bàn tay",
@@ -34,7 +33,6 @@ describe("Triage of resident reports before a service category is selected", () 
   it.each([
     "Cả phòng cháy rồi, cứu với",
     "O dien dang bi chay",
-    // Mixed spelling: the rest is accented but the danger word is not (PR #27 review).
     "Ổ điện bị chay",
     "Phòng em đang chay, cứu với",
     "Có khoi ở hành lang",
@@ -42,7 +40,6 @@ describe("Triage of resident reports before a service category is selected", () 
     expect(suggestPriority({ text }).priority).toBe("urgent");
   });
 
-  // A stuck button mentioned alongside a trapped person must not cancel the emergency (PR #27 review).
   it.each([
     "Em đang kẹt trong thang máy, nút gọi cũng bị kẹt",
     "Có người mắc kẹt trong thang máy, nút báo động bị kẹt không bấm được",

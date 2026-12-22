@@ -1,5 +1,3 @@
-// Offline evaluation of the explainable priority rules against labelled scenarios.
-// Usage: npm run evaluate:priority --workspace=@caseflow/api [-- --dataset path.json --output dir]
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -24,7 +22,6 @@ export function evaluatePriority(scenarios: Scenario[]) {
     return [level, { precision: round(precision), recall: round(recall), f1: round(precision + recall ? 2 * precision * recall / (precision + recall) : 0), support }];
   }));
   const urgent = rows.filter(row => row.expected === "urgent");
-  // Under-triage of real emergencies is the costly error; over-triage only costs staff time.
   return {
     metrics: {
       scenarios: rows.length,

@@ -1,20 +1,10 @@
-/* 
- * Design tokens: colour, type, spacing and shell sizes, light and dark.
- * Order inside this file follows the cascade; tokens come first, then foundation, controls and pages.
-  */
 
-/* * CaseFlow design tokens — the single source of colour, type, spacing,
- * radius, elevation and motion. Light is the default; dark follows the
- * system unless the user picks a theme (html[data-theme="light|dark"]).
- * Components must use these variables instead of literal colours. */
 :root {
-  /* App shell dimensions: one place for the sidebar and top bar sizes used by the layout rules. */
   --topbar-h: 64px;
   --sidebar-w: 240px;
   --sidebar-w-collapsed: 72px;
   color-scheme: light;
 
-  /* Brand scale (refined from #146b57) */
   --brand-50: #eef8f4;
   --brand-100: #d5eee4;
   --brand-200: #abdcc9;
@@ -26,7 +16,6 @@
   --brand-800: #0c4439;
   --brand-900: #0a352d;
 
-  /* Neutral scale, lightly tinted toward the brand */
   --gray-0: #ffffff;
   --gray-25: #fafcfb;
   --gray-50: #f4f7f5;
@@ -40,7 +29,6 @@
   --gray-800: #222f2b;
   --gray-900: #12201c;
 
-  /* Surfaces and text */
   --canvas: var(--gray-50);
   --surface: var(--gray-0);
   --surface-soft: var(--gray-25);
@@ -57,7 +45,6 @@
   --border-subtle: #e4ebe7;
   --border-strong: var(--gray-300);
 
-  /* Aliases kept for older selectors */
   --ink-strong: var(--ink);
   --ink-muted: var(--muted);
   --line-soft: var(--border-subtle);
@@ -65,13 +52,11 @@
   --text-secondary: var(--muted);
   --text-tertiary: var(--subtle);
 
-  /* Third-party sign-in buttons (Google brand guidance) */
   --provider-bg: #ffffff;
   --provider-bg-hover: #f2f4f3;
   --provider-ink: #1f1f1f;
   --provider-border: #747775;
 
-  /* Brand roles */
   --brand: var(--brand-600);
   --brand-hover: var(--brand-700);
   --brand-dark: var(--brand-700);
@@ -85,7 +70,6 @@
   --focus-ring: rgba(20, 107, 87, 0.45);
   --focus-ring-soft: rgba(20, 107, 87, 0.14);
 
-  /* Status roles: text / background / border / solid fill */
   --info: #175b80;
   --info-bg: #eaf5fa;
   --info-border: #a8d1e3;
@@ -107,14 +91,12 @@
   --ai-border: #cdb8e0;
   --neutral-solid: #8a9199;
 
-  /* Legacy accent aliases kept for older selectors */
   --blue: var(--info-solid);
   --amber: var(--warning-solid);
   --red: var(--danger-solid);
   --purple: #73558d;
   --green: var(--success-solid);
 
-  /* Navigation rail (dark in both themes) */
   --sidebar: #102d28;
   --sidebar-ink: #eef7f3;
   --sidebar-muted: #a5b8b1;
@@ -126,7 +108,6 @@
   --sidebar-chip-ink: #0e332b;
   --sidebar-border: rgba(202, 225, 215, 0.16);
 
-  /* Charts */
   --chart-1: #2b8c6f;
   --chart-2: #4d8fb8;
   --chart-3: #c2872a;
@@ -137,13 +118,11 @@
   --chart-grid: #e4e9e6;
   --chart-axis: #64746d;
 
-  /* Elevation */
   --shadow-xs: 0 1px 2px rgba(18, 34, 31, 0.05);
   --shadow-sm: 0 1px 3px rgba(18, 34, 31, 0.06), 0 1px 2px rgba(18, 34, 31, 0.04);
   --shadow: 0 10px 24px rgba(18, 34, 31, 0.07);
   --shadow-lg: 0 24px 56px rgba(18, 34, 31, 0.16);
 
-  /* Shape, space, type, motion, layers */
   --radius-sm: 6px;
   --radius: 8px;
   --radius-lg: 12px;

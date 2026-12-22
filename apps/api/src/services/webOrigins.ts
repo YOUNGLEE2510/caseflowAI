@@ -1,9 +1,3 @@
-/**
- * Origins allowed to call the API with credentials (CORS, refresh-cookie origin check).
- * On Vercel each deployment is also reachable at its own URLs (deployment URL, branch alias),
- * e.g. when opened from the Vercel dashboard. Vercel exposes those as system environment
- * variables of that same deployment, so they are trusted exactly, never by wildcard.
- */
 export function allowedWebOrigins(webOrigin: string, mode: "local" | "pilot", env: Record<string, string | undefined> = process.env): string[] {
   const url = new URL(webOrigin);
   const origins = [url.origin];

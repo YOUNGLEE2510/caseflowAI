@@ -235,7 +235,6 @@ adminRouter.patch(
       if (demoted && !await User.exists({ organizationId: req.auth!.organizationId, _id: { $ne: current._id }, active: true, role: { $in: ["manager", "org_admin", "platform_admin"] }, studyCode: null }).session(session || null)) {
         throw new HttpError(422, "Tổ chức cần còn ít nhất một quản lý đang hoạt động.");
       }
-      // A former administrator value is already a manager: saving it unchanged is not a role change.
       if (input.role && input.role === effectiveRole(current.role)) delete input.role;
       const nextRole = input.role || current.role;
       if (nextRole === "requester" && input.personnelManager === true) throw new HttpError(422, "Người thuê không được cấp quyền quản lý nhân sự.");
@@ -260,7 +259,6 @@ adminRouter.patch(
       const guard = await Organization.updateOne({ _id: req.auth!.organizationId, status: "active" },
         { $inc: { adminMutationVersion: 1 } }, { session });
       if (!guard.matchedCount) throw new HttpError(403, "Không có quyền quản trị tổ chức.");
-      // Authentication may have completed before another transaction removed this actor's privileges.
       const actor = await User.exists({ _id: req.auth!.id, organizationId: req.auth!.organizationId, active: true,
         role: { $in: ["manager", "org_admin", "platform_admin"] }, studyCode: null }).session(session);
       if (!actor) throw new HttpError(403, "Quyền quản trị đã thay đổi. Vui lòng đăng nhập lại.");
@@ -290,7 +288,6 @@ adminRouter.patch(
   }
 );
 
-/* ── User study: hide AI suggestions per staff account (org admins only) ── */
 const aiVisibilitySchema = z.object({
   aiSuggestionsHidden: z.boolean(),
   studyCode: z.string().trim().regex(/^p\d{2}$/).nullable().optional()
@@ -321,7 +318,6 @@ adminRouter.patch(
       if (typeof error === "object" && error && "code" in error && error.code === 11000) throw new HttpError(409, "Mã người tham gia đã được dùng.");
       throw error;
     }
-    // Audit the transition only: no names or other payload.
     await logAudit({ ...auditFromReq(req), action: "user.ai_visibility.change", resource: "User", resourceId: String(target._id),
       changes: { from: Boolean(target.aiSuggestionsHidden), to: input.aiSuggestionsHidden,
         ...(input.studyCode !== undefined ? { studyCodeChanged: (target.studyCode || null) !== input.studyCode } : {}) } }, req);

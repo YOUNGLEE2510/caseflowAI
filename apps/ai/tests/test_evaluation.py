@@ -11,7 +11,6 @@ def test_sample_evaluation_compares_two_reproducible_baselines():
     assert report["metadata"]["evaluationSamples"] == 60
     assert len(labels) == 6
     assert len(predictions) == 360
-    # Learned models must beat both baselines on the held-out set.
     learned = report["models"]["hybrid_tfidf_logreg"]["f1Macro"]
     assert learned > report["models"]["keyword_rules"]["f1Macro"] > report["models"]["majority_baseline"]["f1Macro"]
     for metrics in report["models"].values():

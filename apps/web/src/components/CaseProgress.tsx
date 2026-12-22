@@ -14,8 +14,6 @@ export function CaseProgress({ record }: { record: Pick<CaseRecord, "status" | "
     text("Tiếp nhận", "Received"), text("Phân loại", "Triage"), text("Xử lý", "Work"),
     text("Giải quyết", "Resolution"), text("Đóng hồ sơ", "Closure"),
   ];
-  // A step is ticked once the case has reached that milestone; the step after it is the one in progress.
-  // "Work" is the only step that lasts, so it stays current while the case is being handled.
   const position = ({ new: 1, triaged: 2, in_progress: 2, waiting: 2, resolved: 4, closed: steps.length } as Record<string, number>)[record.status] ?? 0;
   const previous = useRef(position);
   const [from, setFrom] = useState(position);

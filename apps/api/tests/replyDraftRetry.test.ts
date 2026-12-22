@@ -4,7 +4,6 @@ import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 import type { Server } from "node:http";
 
-// Real routes and database; only the language-model endpoint is a stand-in.
 const password = "TestPassword123!";
 const organizationId = new mongoose.Types.ObjectId();
 let calls = 0;
@@ -62,12 +61,10 @@ it("does not reuse a failed draft and says why it failed", async () => {
   expect(failed.items.some(item => item.action === "draft_reply")).toBe(false);
   expect(failed.generationReason).toBe("provider_unavailable");
 
-  // Same case, same minute: the model is asked again instead of repeating the cached failure.
   const retried = await suggest();
   expect(retried.items.find(item => item.action === "draft_reply")?.content).toContain("[S1]");
   expect(calls).toBe(2);
 
-  // A successful draft is still reused.
   await suggest();
   expect(calls).toBe(2);
 });

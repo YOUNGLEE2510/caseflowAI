@@ -1,5 +1,3 @@
-// Marks the few procedures residents may read. Everything else stays staff-only.
-// Without RENTAL_KNOWLEDGE_CONFIRM=caseflow-rental it only reports what it would change.
 import mongoose from "mongoose";
 import { connectDatabase } from "./db.js";
 import { KnowledgeArticle, Organization } from "./models.js";

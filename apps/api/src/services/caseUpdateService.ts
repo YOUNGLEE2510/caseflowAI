@@ -9,7 +9,7 @@ import { restartCaseSla as restartSla, type LeanServiceDefinition as LeanService
 import { caseDueAt } from "./caseDeadline.js";
 import { caseScope, presentCase, validateStatusTransition } from "./casePolicy.js";
 import { enqueueEmail } from "./emailOutbox.js";
-import { emailCaseResolved } from "./emailService.js";
+import { describeCaseEvent, emailCaseUpdate } from "./emailService.js";
 import { auditFromReq, logAudit, notify } from "./helpers.js";
 import { availablePersonnelFilter } from "./personnelPolicy.js";
 import { pushUrgentCase } from "./push.js";
@@ -292,9 +292,8 @@ export async function updateCaseAction(req: Request, input: UpdateCaseInput) {
         .lean<{ email: string; name: string }>();
       if (requester) {
         const url = new URL(`/cases/${record._id}`, config.WEB_ORIGIN).toString();
-        const content = input.status === "resolved"
-          ? emailCaseResolved(record.code, record.title, requester.name, url)
-          : { subject: `[CaseFlow] Hồ sơ ${record.code} có cập nhật`, html: "<p>Hồ sơ của bạn có cập nhật trạng thái. Vui lòng đăng nhập CaseFlow để xem chi tiết.</p>", text: `Hồ sơ ${record.code} có cập nhật. Xem chi tiết: ${url}` };
+        const content = emailCaseUpdate({ code: record.code, title: record.title, description: record.description, status: input.status,
+          summary: describeCaseEvent("status_changed", undefined, input.status), url });
         await enqueueEmail({ to: requester.email, ...content }, `${record._id}:${record.events.at(-1)?._id}:requester`);
       }
     } catch {

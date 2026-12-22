@@ -1,7 +1,3 @@
-// Signed, rotatable QR intake tokens for rental units.
-// Token = base64url(unitId[12] + version[4]) "." base64url(HMAC[16]).
-// The MAC binds organization, unit and version, so a code cannot be moved to
-// another unit or tenant, and bumping the stored version revokes printed codes.
 import { createHmac, timingSafeEqual } from "node:crypto";
 import mongoose from "mongoose";
 import { config } from "../config.js";
@@ -10,7 +6,6 @@ const CONTEXT = "caseflow-qr-intake-v1";
 export const QR_TOKEN_PATTERN = /^[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{22}$/;
 
 function key() {
-  // Derived from the server secret with a dedicated label; rotating JWT_SECRET also rotates every printed QR code.
   return createHmac("sha256", config.JWT_SECRET).update(CONTEXT).digest();
 }
 
@@ -32,7 +27,6 @@ export function parseQrToken(token: string) {
   const head = Buffer.from(headPart, "base64url");
   const signature = Buffer.from(macPart, "base64url");
   if (head.length !== 16 || signature.length !== 16) return null;
-  // Base64url leaves unused bits in the last character; accept only the one spelling signQrToken produces.
   if (head.toString("base64url") !== headPart || signature.toString("base64url") !== macPart) return null;
   const unitId = head.subarray(0, 12).toString("hex");
   const version = head.readUInt32BE(12);
@@ -43,6 +37,8 @@ export function parseQrToken(token: string) {
 export function verifyQrSignature(parsed: { unitId: string; version: number; signature: Buffer }, organizationId: string) {
   return timingSafeEqual(parsed.signature, mac(organizationId, parsed.unitId, parsed.version));
 }
+
+export const VIETNAM_PHONE = /^0(?:[35789]\d{8}|2\d{9})$/;
 
 export function normalizePhone(value: string) {
   const digits = value.replace(/[\s.()-]/g, "");

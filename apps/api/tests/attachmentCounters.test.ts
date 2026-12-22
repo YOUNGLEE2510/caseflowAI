@@ -1,7 +1,6 @@
 import { Types } from "mongoose";
 import { beforeEach, expect, it, vi } from "vitest";
 
-// Minimal in-memory stand-ins that honour the version guard used by the reconciliation write.
 const caseId = new Types.ObjectId();
 const fileA = new Types.ObjectId();
 const fileB = new Types.ObjectId();
@@ -36,14 +35,13 @@ beforeEach(() => {
 it("rebuilds counters for a legacy case once", async () => {
   expect(await reconcileLegacyAttachmentCounters(caseId)).toBe(true);
   expect(record).toMatchObject({ attachmentCount: 2, attachmentBytes: 150, attachmentCountersReconciled: true });
-  record.attachmentCount = 7; // later counter changes are owned by the $inc/$subtract paths
+  record.attachmentCount = 7;
   expect(await reconcileLegacyAttachmentCounters(caseId)).toBe(true);
   expect(record.attachmentCount).toBe(7);
 });
 
 it("does not restore a deletion that finishes between the read and the write", async () => {
   onAttachmentRead = () => {
-    // Concurrent DELETE: case update (decrement, deletion event, __v bump), then attachment marked deleted.
     record.__v += 1; record.events.push({ _id: fileB, type: "attachment_deleted" });
     attachments.find(file => file._id.equals(fileB))!.deletedAt = new Date();
   };

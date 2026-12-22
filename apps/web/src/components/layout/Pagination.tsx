@@ -80,6 +80,8 @@ export function Pagination({
     if (target !== page) onPageChange(target);
   };
 
+  if (!total && page <= 1) return null;
+
   return (
     <nav className="pagination u449 cf-ux" aria-label={text("Phân trang", "Pagination")}>
       <span className="pagination-info">

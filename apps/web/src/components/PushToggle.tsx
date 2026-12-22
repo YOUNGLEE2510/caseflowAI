@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { useLocale } from "../i18n";
 import { loadPushSettings, pushOwner, pushSupported, registerDevice, unregisterDevice, type PushSettings } from "../push";
 
-/** Footer of the notification popover: turns phone/desktop alerts on or off for this browser. */
 export function PushToggle({ userId }: { userId: string }) {
   const { text } = useLocale();
   const [settings, setSettings] = useState<PushSettings | null>(null);
@@ -12,7 +11,6 @@ export function PushToggle({ userId }: { userId: string }) {
 
   useEffect(() => {
     let active = true;
-    // If the settings cannot be read the row stays hidden; the notification list reports connection errors.
     loadPushSettings().then(value => { if (active) setSettings(value); }).catch(() => undefined);
     return () => { active = false; };
   }, []);

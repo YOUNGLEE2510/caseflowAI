@@ -46,7 +46,6 @@ def test_retrieval_evaluation_rejects_invalid_ground_truth(tmp_path):
 
 
 def test_rental_knowledge_benchmark_guards_retrieval_and_abstention():
-    # Locked test questions; the score threshold was chosen on the separate dev set.
     data = Path(__file__).resolve().parents[1] / "data"
     report = evaluate(data / "rental_knowledge.json", data / "rental_retrieval_questions.csv")
 

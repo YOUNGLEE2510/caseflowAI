@@ -4,7 +4,6 @@ import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 import type { Server } from "node:http";
 
-// Real routes and database; only the language-model endpoint is a stand-in.
 const password = "TestPassword123!";
 const organizationId = new mongoose.Types.ObjectId();
 const prompts: string[] = [];

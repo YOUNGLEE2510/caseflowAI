@@ -60,7 +60,7 @@ export function EmailField({ label, value, onChange, required, disabled, autoCom
       </div>
       <p className={`u434-msg ${helpText ? "has-help" : ""}`} id={`${id}-m`} aria-live="polite">
         <span className="h" aria-hidden={state !== "idle"}>{helpText || ""}</span>
-        <span className="e" aria-hidden={state !== "err"}>{text("Email chưa đúng định dạng", "That doesn’t look like an email")}</span>
+        <span className="e" aria-hidden={state !== "err"}>{state === "err" ? text("Email chưa đúng định dạng", "That doesn’t look like an email") : "\u00a0"}</span>
         <span className="s" aria-hidden={state !== "ok"}>{okText || ""}</span>
       </p>
     </div>

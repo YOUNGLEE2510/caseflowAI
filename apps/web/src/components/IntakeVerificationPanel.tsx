@@ -8,7 +8,6 @@ import type { CaseRecord } from "../types";
 
 type Intake = NonNullable<CaseRecord["intakeVerification"]>;
 
-// Staff-only panel for submissions sent through a unit's QR code.
 export function IntakeVerificationPanel({ caseId, unitCode, intake, onChanged }: {
   caseId: string; unitCode?: string; intake: Intake; onChanged: () => void
 }) {

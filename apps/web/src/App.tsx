@@ -1,4 +1,4 @@
-import { Suspense, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, type ReactNode } from "react";
 import { Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "./auth";
 import { AppShell } from "./components/AppShell";
@@ -7,6 +7,7 @@ import { LoadingState } from "./components/ui";
 import { useLocale } from "./i18n";
 import { ConfirmationProvider } from "./components/ConfirmationProvider";
 import { lazyPage } from "./utils/lazyPage";
+import { clearReturnTo, rememberReturnTo } from "./utils/returnTo";
 
 const LoginPage = lazyPage(async () => (await import("./pages/LoginPage")).LoginPage);
 const ResetPasswordPage = lazyPage(async () => (await import("./pages/ResetPasswordPage")).ResetPasswordPage);
@@ -30,6 +31,10 @@ function ProtectedRoutes() {
   const location = useLocation();
   const { user, loading } = useAuth();
   const { text } = useLocale();
+  const signedIn = useRef(false);
+  useEffect(() => {
+    if (user) { signedIn.current = true; clearReturnTo(); }
+  }, [user]);
   if (loading) {
     return (
       <div className="boot-screen">
@@ -38,7 +43,9 @@ function ProtectedRoutes() {
     );
   }
   if (user?.securityRequired && location.pathname !== "/profile") return <Navigate to="/profile" replace />;
-  return user ? <Outlet /> : <Navigate to="/login" replace />;
+  if (user) return <Outlet />;
+  if (!signedIn.current) rememberReturnTo(location.pathname);
+  return <Navigate to="/login" replace />;
 }
 
 function SystemRoute({ children }: { children: ReactNode }) {

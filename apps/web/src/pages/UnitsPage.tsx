@@ -44,14 +44,12 @@ export function UnitsPage() {
   useEffect(() => { if (!property && data?.properties.length) setProperty(data.properties[0].code); }, [data, property]);
 
   const inProperty = useMemo(() => (data?.units || []).filter(unit => !property || unit.propertyCode === property), [data, property]);
-  // Two independent filter groups (letting and readiness) that combine with AND.
   const matchesOccupancy = (unit: UnitRow, value = occupancy) => value === "rentable" ? unit.rentable : !value || unit.occupancyStatus === value;
   const matchesReadiness = (unit: UnitRow, value = readiness) => !value || unit.readinessStatus === value;
   const matchesQuery = (unit: UnitRow) => !query || unit.code.toLowerCase().includes(query.trim().toLowerCase());
   const visible = inProperty.filter(unit => matchesOccupancy(unit) && matchesReadiness(unit) && matchesQuery(unit));
   const floors = [...new Set(visible.map(unit => unit.floor))].sort((a, b) => Number(b) - Number(a) || b.localeCompare(a));
   type Chip = { key: string; label: string; value: number; active: boolean; onClick: () => void; tone: string };
-  // Each group's counts respect the other group's current choice, so the numbers match what clicking shows.
   const occupancyChips: Chip[] = [
     { key: "occ-all", label: text("Tất cả", "All"), value: inProperty.filter(unit => matchesReadiness(unit)).length, active: !occupancy, tone: "neutral", onClick: () => setOccupancy("") },
     { key: "rentable", label: text("Cho thuê được", "Ready to let"), value: inProperty.filter(unit => unit.rentable && matchesReadiness(unit)).length, active: occupancy === "rentable", tone: "success",

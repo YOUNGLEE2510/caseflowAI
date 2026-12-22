@@ -1,3 +1,4 @@
+import { jobTitle } from "../utils/labels";
 import { actionLabels } from "../utils/auditLabels";
 import { useState } from "react";
 import { Eye, EyeOff, Save, Shield, User as UserIcon } from "lucide-react";
@@ -128,7 +129,6 @@ export function ProfilePage() {
 
 
 
-      {/* ── Profile Info ── */}
       <section className="panel profile-panel">
         <div className="profile-header">
           <span className="avatar avatar-large" style={{ backgroundColor: profile.avatarColor }}>
@@ -155,7 +155,7 @@ export function ProfilePage() {
               </div>
               <div>
                 <small className="profile-label">{text("Chức danh", "Title")}</small>
-                <div>{profile.title || "—"}</div>
+                <div>{jobTitle(profile.title || "", locale) || "—"}</div>
               </div>
               <div>
                 <small className="profile-label">{text("Đăng nhập gần nhất", "Last login")}</small>
@@ -229,7 +229,6 @@ export function ProfilePage() {
         )}
       </section>
 
-      {/* ── Recent Activity ── */}
       <section className="panel profile-panel">
         <h2>{text("Hoạt động gần đây", "Recent activity")}</h2>
         {activity.error ? <ErrorState message={activity.error} onRetry={activity.reload} /> : null}

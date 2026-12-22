@@ -1,4 +1,3 @@
-/** Draft of the new-request form, kept in this tab's sessionStorage. Stored values are re-validated on read. */
 export type CaseDraft = { title: string; description: string; serviceKey: string; customFields: Record<string, string>; propertyCode: string;
   unitCode: string; assetCode: string; priority: string; channel: string; requesterId: string; savedAt: string };
 

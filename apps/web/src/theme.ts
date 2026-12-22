@@ -45,7 +45,7 @@ export function setThemePreference(next: ThemePreference) {
   try {
     if (next === "system") localStorage.removeItem(STORAGE_KEY);
     else localStorage.setItem(STORAGE_KEY, next);
-  } catch { /* The choice still applies for this visit when storage is unavailable. */ }
+  } catch { }
   emit();
 }
 
@@ -54,7 +54,6 @@ function subscribe(listener: () => void) {
   return () => { listeners.delete(listener); };
 }
 
-/** Current preference and the theme actually shown (system resolved). */
 export function useTheme() {
   const current = useSyncExternalStore(subscribe, () => preference, () => "system" as ThemePreference);
   const resolved = useSyncExternalStore(subscribe, () => resolve(preference), () => "light" as ResolvedTheme);

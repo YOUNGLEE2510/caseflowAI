@@ -27,7 +27,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   const value = useMemo<LocaleContextValue>(
     () => ({
       locale,
-      setLocale: setLocaleState,
+      setLocale: (next: Locale) => { localStorage.setItem(LOCALE_KEY, next); setLocaleState(next); },
       text: (vi, en) => (locale === "vi" ? vi : en)
     }),
     [locale]

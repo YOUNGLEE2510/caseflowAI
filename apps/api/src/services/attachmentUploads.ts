@@ -55,13 +55,6 @@ export async function recoverAttachmentUploads(now = new Date()) {
   } finally { await releaseJobLease("attachment-upload-recovery", lease.ownerId); }
 }
 
-/**
- * One-time rebuild of quota counters for cases created before counters existed.
- * The write only applies if the case version is unchanged since it was read, so a concurrent
- * delete, reservation or settlement (all of which bump __v) forces a re-read instead of
- * restoring a stale count. Committed-but-unsettled uploads are de-duplicated against their
- * reservation, and attachments whose deletion was already counted are excluded.
- */
 export async function reconcileLegacyAttachmentCounters(caseId: Types.ObjectId, attempts = 5) {
   for (let attempt = 0; attempt < attempts; attempt++) {
     const record = await CaseRecord.findOne({ _id: caseId, attachmentCountersReconciled: { $ne: true } })

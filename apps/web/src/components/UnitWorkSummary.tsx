@@ -5,7 +5,6 @@ import { useLocale } from "../i18n";
 
 interface UnitSummary { total: number; rentable: number; readiness: Record<string, number> }
 
-/** Unit board at a glance, for housekeeping and for staff whose request queue is empty. */
 export function UnitWorkSummary() {
   const { text } = useLocale();
   const { data, error } = useApiData<{ summary: UnitSummary }>("/rental/units?view=summary");

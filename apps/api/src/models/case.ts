@@ -1,4 +1,3 @@
-// Embed the conversation with the case; optimistic concurrency rejects conflicting saves.
 import mongoose from "mongoose";
 const { Schema, model, models } = mongoose;
 import { CASE_STATUSES, PRIORITIES, CHANNELS } from "./constants.js";
@@ -23,7 +22,6 @@ const commentSchema = new Schema(
     body: { type: String, required: true, trim: true },
     internal: { type: Boolean, default: false },
     attachmentIds: [{ type: Schema.Types.ObjectId, ref: "Attachment" }],
-    // SHA-256 of the author and the client's Idempotency-Key: a retried post after a lost response is not stored twice.
     clientKeyHash: { type: String, default: undefined },
     createdAt: { type: Date, default: Date.now }
   },
@@ -62,11 +60,9 @@ const caseSchema = new Schema(
     slaStartedAt: { type: Date, default: null },
     slaPausedAt: { type: Date, default: null },
     slaPausedHours: { type: Number, default: 0 },
-    // The same pauses in clock hours; urgent deadlines use these.
     slaPausedClockHours: { type: Number, default: 0 },
     attachmentCount: { type: Number, default: 0 },
     attachmentBytes: { type: Number, default: 0 },
-    // Set once legacy counters were rebuilt from Attachment documents; never defaulted so old records are detected.
     attachmentCountersReconciled: { type: Boolean },
     attachmentReservations: { type: [{
       filename: String, size: Number, storageProvider: { type: String, enum: ["local", "s3", "cloudinary"] }, expiresAt: Date
@@ -89,7 +85,6 @@ const caseSchema = new Schema(
     satisfactionComment: { type: String, default: "", maxlength: 1000 },
     satisfactionAt: { type: Date, default: null },
     customFields: { type: Map, of: String, default: {} },
-    // Unauthenticated QR intake: reporter details are unverified until staff confirm them.
     intakeVerification: {
       type: new Schema({
         status: { type: String, enum: ["pending", "verified", "rejected"], required: true },
@@ -133,7 +128,6 @@ const caseSchema = new Schema(
       reviewedById: { type: Schema.Types.ObjectId, ref: "User", default: null },
       reviewedByName: { type: String, default: "" },
       humanCorrectedLabel: { type: String, default: null },
-      // What the intake assistant proposed for this case, kept so the reviewer's changes can be measured.
       assistant: { type: new Schema({
         title: { type: String, default: "" },
         serviceKey: { type: String, default: null },
@@ -181,7 +175,6 @@ caseSchema.pre("validate", function () {
     this.searchVersion = 1;
   }
 });
-// Mongoose 9 passes the documents first and no longer passes `next`.
 (caseSchema as unknown as { pre: (hook: string, fn: (docs: Array<{ code?: string; title?: string; requesterName?: string; searchTokens?: string[]; searchVersion?: number }>) => void) => void }).pre("insertMany", function (docs) {
   for (const doc of docs) { doc.searchTokens = caseSearchTokens(doc); doc.searchVersion = 1; }
 });
@@ -199,7 +192,6 @@ caseSchema.index({ organizationId: 1, "intakeVerification.reporterPhone": 1, cre
 caseSchema.index({ organizationId: 1, "ai.riskScore": -1 });
 caseSchema.index({ organizationId: 1, assigneeId: 1, status: 1 });
 caseSchema.index({ organizationId: 1, requesterId: 1, updatedAt: -1 });
-// Default queue order (updatedAt) and the team queue. Search uses searchTokens, so there is no text index.
 caseSchema.index({ organizationId: 1, updatedAt: -1, _id: 1 });
 caseSchema.index({ organizationId: 1, team: 1, status: 1, dueAt: 1 });
 

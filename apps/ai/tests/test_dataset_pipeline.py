@@ -23,7 +23,6 @@ def test_prepare_dataset_redacts_deduplicates_and_keeps_groups_together(tmp_path
 
     manifest = prepare_dataset(source, tmp_path / "prepared")
     assert manifest["rejected"]["duplicate"] == 1
-    # Redaction is counted before duplicate filtering so the audit covers all input rows.
     assert manifest["pii_replacements"] == 37
     split_rows = {}
     for split in ("train", "validation", "test"):

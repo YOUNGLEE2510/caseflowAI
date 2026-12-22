@@ -47,7 +47,6 @@ function ProgressWidget({ icon, label, value, displayValue, detail, loading, err
 export function OperationsProgress({ hideAi = false }: { hideAi?: boolean }) {
   const { text } = useLocale();
   const csat = useApiData<CsatMetrics>("/analytics/csat");
-  // For hidden study accounts the API withholds this; the tile is not rendered either.
   const ai = useApiData<AiMetrics>("/analytics/ai-accuracy");
 
   const csatValue = csat.data?.averageScore === null || csat.data?.averageScore === undefined

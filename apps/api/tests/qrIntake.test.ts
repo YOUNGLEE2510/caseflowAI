@@ -95,7 +95,6 @@ describe("QR tokens", () => {
     const dot = token.indexOf(".") + 1;
     const tampered = `${token.slice(0, dot)}${token[dot] === "A" ? "B" : "A"}${token.slice(dot + 1)}`;
     expect(qr.parseQrToken(tampered) && qr.verifyQrSignature(qr.parseQrToken(tampered)!, org)).toBeFalsy();
-    // The last character carries unused bits: another spelling of the same bytes is rejected, not accepted.
     const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
     const index = alphabet.indexOf(token.at(-1)!);
     const sameBytes = `${token.slice(0, -1)}${alphabet[(index & ~15) | ((index + 1) & 15)]}`;
@@ -166,7 +165,6 @@ describe("public QR intake", () => {
     expect(info.body).toMatchObject({ organizationName: "Căn hộ A", propertyName: "Tòa qr-a", unitCode: "A301" });
     expect(info.raw).not.toContain(people.residentA.name);
     expect(info.raw).not.toContain(String(orgA._id));
-    // A code signed for organization B cannot open a unit of organization A.
     const unitA = await rental.RentalUnit.findOne({ organizationId: orgA._id, code: "A301" }).lean<any>();
     const forged = qr.signQrToken(String(orgB._id), String(unitA._id), unitA.qrVersion);
     expect((await call(`/public/qr/${forged}`, null)).status).toBe(404);
@@ -193,7 +191,6 @@ describe("public QR intake", () => {
     expect((await call(`/cases/${id}`, people.managerA, "PATCH", { confirmAi: true, priority: "high" })).status).toBe(200);
     expect((await call(`/cases/${id}`, people.managerA, "PATCH", { status: "in_progress" })).status).toBe(422);
 
-    // Linking someone who does not live in this unit is refused.
     expect((await call(`/cases/${id}/intake-verification`, people.managerA, "POST",
       { decision: "verified", residentId: String(people.neighbourA._id), note: "Đã gọi lại" })).status).toBe(422);
     expect((await call(`/cases/${id}/intake-verification`, people.managerB, "POST", { decision: "verified", note: "Đã gọi lại" })).status).toBe(404);
@@ -208,7 +205,6 @@ describe("public QR intake", () => {
     expect((await call(`/cases/${id}/intake-verification`, people.agentA, "POST", { decision: "rejected", note: "Thử lại" })).status).toBe(409);
     expect((await call(`/cases/${id}`, people.agentA, "PATCH", { assigneeId: String(people.agentA._id) })).status).toBe(200);
 
-    // The linked resident now sees the case, without staff notes or the callback number.
     const own = await call(`/cases/${id}`, people.residentA);
     expect(own.status).toBe(200);
     expect(own.body.case.intakeVerification).toEqual({ status: "verified" });
@@ -251,12 +247,10 @@ describe("public QR intake", () => {
     expect((await report(token, { ...valid, phone: "12345" })).status).toBe(400);
     expect((await report(token, { ...valid, requesterId: String(people.residentA._id) })).status).toBe(400);
     expect((await report(token, { ...valid, description: "ngắn" })).status).toBe(400);
-    // Six attempts per code per hour, counting the rejected ones above.
     expect((await report(token, { ...valid, phone: "0933333333" })).status).toBe(201);
     expect((await report(token, { ...valid, phone: "0933333333", description: "Bình nóng lạnh không nóng nữa." })).status).toBe(201);
     expect((await report(token, { ...valid, phone: "0933333333", description: "Khóa cửa báo pin yếu liên tục." })).status).toBe(429);
 
-    // The same phone is limited across units of the organization.
     const other = await issue("A304");
     for (let index = 0; index < 3; index += 1) {
       expect((await report(other, { ...valid, phone: "0933333333", description: `Phản ánh thứ ${index + 1} về thiết bị trong căn.` })).status).toBe(201);

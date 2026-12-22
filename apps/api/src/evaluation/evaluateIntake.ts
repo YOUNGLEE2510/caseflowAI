@@ -1,8 +1,3 @@
-// Compares three ways of handling the same labelled messages: the local classifier and rules, the
-// language model alone, and the hybrid used by the application.
-// Usage: npm run evaluate:intake -- --dataset test.csv [--output dir] [--price-in 0.4 --price-out 1.6]
-// CSV columns: text,category,priority (labels agreed by human annotators). Needs the AI service
-// running and the LLM_* settings; the prices are per million tokens and are yours to supply.
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,7 +14,6 @@ const SERVICES = [
 ];
 
 export interface Labelled { text: string; category: string; priority: Priority }
-/** category null: the arm left the choice to a person. */
 export interface Prediction { category: string | null; priority: Priority; ms: number; failed?: boolean }
 
 export function parseCsv(content: string): Labelled[] {
@@ -71,7 +65,6 @@ export function score(data: Labelled[], predictions: Prediction[]) {
   const times = predictions.map(item => item.ms).sort((a, b) => a - b);
   return {
     messages: total,
-    // A message left for a person counts as not correct here and is also reported on its own.
     categoryAccuracy: round(data.filter((row, i) => predictions[i].category === row.category).length / total),
     categoryMacroF1: round(f1.reduce((sum, value) => sum + value, 0) / Math.max(1, f1.length)),
     leftForPerson: round(predictions.filter(item => item.category === null).length / total),
@@ -87,7 +80,6 @@ async function main() {
   const argument = (name: string) => { const index = process.argv.indexOf(name); return index > 0 ? process.argv[index + 1] : undefined; };
   const dataset = argument("--dataset");
   if (!dataset) throw new Error("Cần --dataset <tệp CSV có cột text,category,priority>");
-  // The script touches no database; these only satisfy the configuration check.
   process.env.MONGODB_URI ||= "mongodb://127.0.0.1:1/evaluation";
   process.env.JWT_SECRET ||= "evaluation-only-not-a-deployment-secret";
   const { config } = await import("../config.js");
@@ -123,7 +115,6 @@ async function main() {
       const merged = mergeIntake({ serviceKey: label, priority }, reply.data, options);
       arms.hybrid.push({ category: merged.serviceKey, priority: merged.priority, ms: Math.round(localMs + modelMs) });
     } else {
-      // As in the application: when the model fails, the hybrid keeps the local result.
       arms.model.push({ category: null, priority: "normal", ms: Math.round(modelMs), failed: true });
       arms.hybrid.push({ category: label, priority: priority.priority, ms: Math.round(localMs + modelMs), failed: true });
     }

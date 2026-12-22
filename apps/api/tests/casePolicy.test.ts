@@ -37,7 +37,6 @@ describe("case policy", () => {
     expect(visible.ai.similarCaseIds).toEqual([]);
     expect(record.comments).toHaveLength(2);
     expect(presentCase(record, { role: "agent" }).ai.suggestedResponse).toBe("private");
-    // A staff viewer in the study's manual condition gets no AI fields at all.
     expect(presentCase(record, { role: "agent", aiHidden: true }).ai.suggestedResponse).toBeUndefined();
   });
   it("bounds pagination and rejects invalid values", () => {

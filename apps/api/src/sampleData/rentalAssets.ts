@@ -1,10 +1,7 @@
-// Equipment a resident can point to when reporting: what is inside each unit and what the building shares.
-// Used by rentalSetup.ts (new sample organisations) and rentalAssetSetup.ts (adds what an existing one lacks).
 import type { Category } from "./rentalOrg.js";
 
 export type AssetRow = [code: string, propertyCode: string, unitCode: string, name: string, category: Category];
 
-// What a furnished rental flat normally comes with.
 const IN_UNIT: Array<[prefix: string, name: string, category: Category]> = [
   ["AC", "Điều hòa", "appliances"],
   ["WH", "Bình nóng lạnh", "appliances"],
@@ -58,7 +55,6 @@ const SHARED: Array<[prefix: string, name: string, category: Category]> = [
   ["PARK", "Cổng và khu gửi xe", "access_security"]
 ];
 
-/** One row per piece of equipment. Codes are unique per organisation, e.g. WH-A301 or ELEV-A. */
 export function standardAssets(units: Array<{ propertyCode: string; code: string }>): AssetRow[] {
   const properties = [...new Set(units.map(unit => unit.propertyCode))];
   return [

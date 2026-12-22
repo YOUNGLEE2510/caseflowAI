@@ -45,7 +45,6 @@ try {
     const members: Record<string, mongoose.Types.ObjectId> = {};
     const names: Record<string, string> = {};
 
-    // Staff by department. Existing accounts keep their password; structure fields are refreshed.
     for (const member of STAFF) {
       const email = STAFF_EMAILS[member.key];
       const profile = { name: member.name, role: member.role, team: member.team, title: member.title, skills: member.skills,
@@ -70,7 +69,6 @@ try {
       names[person.key] = person.name;
     }
 
-    // One department per service; $set migrates services created before departments existed.
     for (const key of Object.keys(SERVICE_NAMES) as Category[]) {
       await ServiceDefinition.updateOne({ organizationId, key }, {
         $set: { team: TEAM_BY_CATEGORY[key] },
@@ -86,7 +84,6 @@ try {
       await RentalUnit.updateOne({ organizationId, propertyCode, code }, { $setOnInsert: { organizationId, propertyCode, code, floor: "3",
         residentIds: [members[person.key]], occupancyStatus: "occupied", readinessStatus: "ready" } }, { upsert: true });
     }
-    // Units without tenants show the other board states.
     for (const [code, occupancyStatus, readinessStatus, statusNote] of [
       ["A304", "vacant", "needs_cleaning", "Khách vừa trả căn, chờ buồng phòng dọn"],
       ["A305", "vacant", "ready", "Đã dọn và kiểm tra, sẵn sàng cho thuê"],
@@ -96,7 +93,6 @@ try {
       organizationId, propertyCode: "TOWER-A", code, floor: "3", residentIds: [], occupancyStatus, readinessStatus, statusNote } }, { upsert: true });
     const units = await RentalUnit.find({ organizationId, propertyCode: { $in: ["TOWER-A", "TOWER-B"] } })
       .select("propertyCode code").lean<Array<{ propertyCode: string; code: string }>>();
-    // The first rows keep their specific names; the standard list fills in everything else.
     for (const [code, propertyCode, unitCode, name, category] of [
       ["ROUTER-B", "TOWER-B", "", "Thiết bị mạng tầng 3", "internet"],
       ["LOCK-B301", "TOWER-B", "B301", "Khóa từ căn B301", "access_security"],
@@ -153,7 +149,6 @@ try {
       content: "Ghi cơ sở, căn, thời điểm bắt đầu và phạm vi ảnh hưởng. Không kết luận cùng nguyên nhân chỉ vì mô tả giống nhau. Có dấu hiệu ngập gần điện thì chuyển đầu mối khẩn, không hướng dẫn người thuê tiếp cận vùng nguy hiểm. Kỹ thuật kiểm tra, ghi kết quả từng vị trí; khôi phục sự cố chung không tự đóng phản ánh riêng.",
       tags: ["nước", "tiếp nhận"], version: "v1"
     } }, { upsert: true });
-    // Operating procedures shared with the retrieval benchmark (apps/ai/data/rental_knowledge.json).
     const procedures = JSON.parse(await readFile(new URL("../../ai/data/rental_knowledge.json", import.meta.url), "utf8")) as
       Array<{ title: string; content: string; category: Category; sourceLabel: string }>;
     for (const article of procedures) {
@@ -178,7 +173,7 @@ try {
       try {
         const stored = JSON.parse(await readFile(credentialsFile, "utf8"));
         if (stored.organization === slug && Array.isArray(stored.credentials)) previous = stored.credentials;
-      } catch { /* First setup has no credential file. */ }
+      } catch { }
       const fresh = new Set(credentials.map(item => item.email));
       await writeFile(credentialsFile, JSON.stringify({ organization: slug, datasetKind: "synthetic",
         credentials: [...previous.filter(item => !fresh.has(item.email)), ...credentials] }, null, 2), { mode: 0o600 });

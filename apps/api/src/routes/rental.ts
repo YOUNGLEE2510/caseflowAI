@@ -129,7 +129,6 @@ rentalRouter.put("/rental/catalog", manage, async (req, res) => {
   res.status(204).end();
 });
 
-/* ── QR intake codes per unit ── */
 
 async function findUnit(req: Request) {
   const unit = await RentalUnit.findOne({ organizationId: req.auth!.organizationId, propertyCode: code.parse(String(req.params.property)), code: code.parse(String(req.params.code)) })
@@ -147,7 +146,6 @@ rentalRouter.get("/rental/units/:property/:code/qr", manage, async (req, res) =>
   res.json(presentQr(await findUnit(req)));
 });
 
-// Issue a new code. Any code printed earlier for this unit stops working.
 rentalRouter.post("/rental/units/:property/:code/qr", manage, async (req, res) => {
   const unit = await findUnit(req);
   const updated = await RentalUnit.findOneAndUpdate({ _id: unit._id, organizationId: req.auth!.organizationId },

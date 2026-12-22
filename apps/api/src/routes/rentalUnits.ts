@@ -1,4 +1,3 @@
-// Unit board: occupancy (who holds the unit) and readiness (is it clean/repaired) per unit.
 import { Router, type Request } from "express";
 import mongoose from "mongoose";
 import { z } from "zod";
@@ -17,7 +16,6 @@ interface BoardUnit {
   occupancyStatus?: string; readinessStatus?: string; availableFrom?: Date | null; statusNote?: string;
   statusUpdatedAt?: Date | null; statusUpdatedByName?: string; qrEnabled?: boolean
 }
-// A unit can be offered to a new tenant only when nobody holds it and it is physically ready.
 export const isRentable = (unit: Pick<BoardUnit, "occupancyStatus" | "readinessStatus" | "residentIds">) =>
   (unit.occupancyStatus || "vacant") === "vacant" && (unit.readinessStatus || "ready") === "ready" && !(unit.residentIds || []).length;
 
@@ -30,7 +28,6 @@ rentalUnitsRouter.get("/rental/units", staff, async (req, res) => {
     RentalUnit.find({ organizationId, ...(filter.propertyCode ? { propertyCode: filter.propertyCode } : {}) })
       .select("propertyCode code floor residentIds occupancyStatus readinessStatus availableFrom statusNote statusUpdatedAt statusUpdatedByName qrEnabled")
       .sort({ propertyCode: 1, code: 1 }).limit(1000).lean<BoardUnit[]>(),
-    // The overview only needs counts: skip the per-unit open-case aggregation.
     filter.view === "summary" ? Promise.resolve([]) : CaseRecord.aggregate<{ _id: { propertyCode: string; unitCode: string }; open: number }>([
       { $match: { organizationId, unitCode: { $type: "string" }, status: { $nin: ["resolved", "closed"] } } },
       { $group: { _id: { propertyCode: "$propertyCode", unitCode: "$unitCode" }, open: { $sum: 1 } } }
@@ -73,7 +70,6 @@ rentalUnitsRouter.get("/rental/units/:property/:code/status", staff, async (req,
 const statusSchema = z.object({
   occupancyStatus: z.enum(UNIT_OCCUPANCY).optional(),
   readinessStatus: z.enum(UNIT_READINESS).optional(),
-  // z.iso.date() rejects impossible days such as 2026-02-31 instead of rolling them over.
   availableFrom: z.string().datetime({ offset: true }).or(z.iso.date()).nullable().optional(),
   releaseResidents: z.boolean().optional(),
   note: z.string().trim().min(3).max(300)
@@ -82,7 +78,6 @@ const statusSchema = z.object({
 rentalUnitsRouter.patch("/rental/units/:property/:code/status", staff, async (req, res) => {
   const input = statusSchema.parse(req.body);
   const unit = await findUnit(req);
-  // Field staff (cleaning, technicians) report physical readiness; leasing decisions stay with managers.
   if (req.auth!.role === "agent" && (input.occupancyStatus || input.releaseResidents || input.availableFrom !== undefined)) {
     throw new HttpError(403, "Nhân viên chỉ cập nhật tình trạng dọn dẹp/sửa chữa của căn.");
   }
@@ -93,7 +88,7 @@ rentalUnitsRouter.patch("/rental/units/:property/:code/status", staff, async (re
   if (input.releaseResidents) {
     if (input.occupancyStatus !== "vacant") throw new HttpError(422, "Chỉ gỡ người thuê khi chuyển căn về trạng thái trống.");
     residentIds = [];
-    readiness ||= "needs_cleaning"; // a returned unit always needs a turnover clean
+    readiness ||= "needs_cleaning";
   }
   if (input.occupancyStatus === "vacant" && residentIds.length) throw new HttpError(422, "Căn còn người thuê. Chọn gỡ người thuê khi trả căn.");
   if (input.occupancyStatus && ["occupied", "notice"].includes(input.occupancyStatus) && !residentIds.length) {

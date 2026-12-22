@@ -26,7 +26,6 @@ const severityLabels: Record<Incident["severity"], { vi: string; en: string }> =
 };
 const severityRank: Record<Incident["severity"], number> = { critical: 0, high: 1, medium: 2, low: 3 };
 
-/** Open incidents first, then by severity, then the most recently detected. */
 function sortIncidents(items: Incident[]) {
   return [...items].sort((a, b) =>
     Number(a.status === "resolved") - Number(b.status === "resolved")

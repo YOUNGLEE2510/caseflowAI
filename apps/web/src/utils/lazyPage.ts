@@ -3,7 +3,6 @@ import { lazy, type ComponentType } from "react";
 const RELOAD_KEY = "caseflow:page-reload-at";
 const RELOAD_WINDOW_MS = 30_000;
 
-// True when this tab may reload now. Remembering the time stops a page that is really broken from reloading forever.
 function claimReload() {
   if (!navigator.onLine) return false;
   try {
@@ -16,10 +15,6 @@ function claimReload() {
   }
 }
 
-/**
- * Loads a page on demand. A dropped connection, or a file replaced by a new deployment, makes the import fail,
- * and the browser can keep that failure until the document reloads. So reload once, then show the error screen.
- */
 export function lazyPage(load: () => Promise<ComponentType>) {
   return lazy(async () => {
     try {

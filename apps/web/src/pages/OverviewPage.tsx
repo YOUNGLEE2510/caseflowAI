@@ -44,7 +44,6 @@ function metricTrend(value: number | null, lowerIsBetter: boolean) {
   return (lowerIsBetter ? value < 0 : value > 0) ? "up" : "down";
 }
 
-/** Page frame shown while /dashboard loads: real heading and actions, placeholders only where data goes. */
 function OverviewSkeleton({ requester }: { requester: boolean }) {
   const { locale, text } = useLocale();
   if (requester) {
@@ -92,7 +91,6 @@ export function OverviewPage() {
 
   if (user?.role === "requester") {
     const recentCases = data.recentCases.slice(0, 6);
-    // A resolved request is also waiting for the resident: they confirm or reopen it.
     const count = (name: string) => data.statusDistribution.find((item) => item.name === name)?.value || 0;
     const waitingCount = count("waiting") + count("resolved");
     const displayName = user.name.split(" ").at(-1);
@@ -204,8 +202,6 @@ export function OverviewPage() {
   const priorityCases = uniqueCases(data.highRiskCases, data.recentCases);
   const statusCount = (status: string) => data.statusDistribution.find(item => item.name === status)?.value || 0;
   const canSeeAnalytics = Boolean(user && ["manager", "org_admin", "platform_admin"].includes(user.role));
-  // Housekeeping works from the unit board, not the request queue: show it first for them, and
-  // for any staff member whose request queue is empty.
   const housekeeping = /buồng phòng|housekeeping/i.test(user?.team || "");
   const showUnitWork = Boolean(user && (housekeeping || data.metrics.open === 0));
   const hour = new Date().getHours();

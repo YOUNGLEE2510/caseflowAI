@@ -1,19 +1,3 @@
-// Backup and restore-test for the CaseFlow database without mongodump.
-//
-//   npm run db:backup                                  read-only: dumps the configured database
-//   npm run db:restore-test -- --from <backup dir> --target-db <new empty database>
-//
-// backup streams one gzip'd canonical-EJSON file per collection (types such as ObjectId and Date
-// survive), with each collection's options and indexes and a manifest holding document counts and
-// SHA-256, to the repository's gitignored artifacts/backups/. It never writes to the database.
-// On a replica set (Atlas) all collections are read from one snapshot so they agree with each
-// other; on a standalone server that is not available and the manifest says so
-// ("consistentSnapshot": false): back up while nobody is writing.
-//
-// restore-test loads a backup into a different, empty database on the same server and checks
-// every count, so the backup is proven restorable without touching the source. It refuses the
-// source database and any non-empty target. Restoring over production is deliberately not offered
-// here: do that by hand, after a decision, with the restored copy as the reference.
 import { createHash } from "node:crypto";
 import { createReadStream, createWriteStream } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -39,13 +23,11 @@ async function fileSha256(path: string) {
 
 interface ManifestCollection {
   name: string; documents: number; file: string; sha256: string;
-  /** createCollection options (validator, collation, capped…), without the server-managed uuid. */
   options: Record<string, unknown>;
   indexes: unknown[];
 }
 interface Manifest { database: string; host: string; createdAt: string; consistentSnapshot: boolean; collections: ManifestCollection[] }
 
-/** A snapshot session where the server supports it (replica sets), otherwise none. */
 async function snapshotSession(db: mongoose.mongo.Db, probeCollection?: string) {
   if (!probeCollection) return undefined;
   const session = db.client.startSession({ snapshot: true });
@@ -60,7 +42,6 @@ async function snapshotSession(db: mongoose.mongo.Db, probeCollection?: string) 
 
 export async function backupDatabase(db: mongoose.mongo.Db, outputDir: string): Promise<Manifest> {
   await mkdir(outputDir, { recursive: true });
-  // Plain collections only: views and time-series buckets are not backed up as data.
   const listed = (await db.listCollections({ type: "collection" }).toArray())
     .filter(item => !item.name.startsWith("system.")).sort((a, b) => a.name.localeCompare(b.name));
   const session = await snapshotSession(db, listed[0]?.name);
@@ -71,7 +52,6 @@ export async function backupDatabase(db: mongoose.mongo.Db, outputDir: string): 
       const file = `${item.name}.ejson.gz`;
       const path = join(outputDir, file);
       let documents = 0;
-      // Stream documents straight to the gzip file so large collections never sit in memory.
       async function* lines() {
         for await (const document of db.collection(item.name).find({}, { batchSize: 500, session })) {
           yield `${documents ? "\n" : ""}${EJSON.stringify(document, { relaxed: false })}`;
@@ -86,16 +66,13 @@ export async function backupDatabase(db: mongoose.mongo.Db, outputDir: string): 
   } finally {
     await session?.endSession();
   }
-  // Canonical EJSON keeps BSON types inside index and collection options (e.g. dates in filters).
   await writeFile(join(outputDir, "manifest.json"), EJSON.stringify(manifest, undefined, 2, { relaxed: false }), { mode: 0o600 });
   return manifest;
 }
 
 export async function restoreDatabase(target: mongoose.mongo.Db, backupDir: string) {
-  // Relaxed parse: dates and ObjectIds come back as BSON types, counts as plain numbers.
   const manifest = EJSON.parse(await readFile(join(backupDir, "manifest.json"), "utf8"), { relaxed: true }) as unknown as Manifest;
   if ((await target.listCollections({}, { nameOnly: true }).toArray()).length) throw new Error(`Target database "${target.databaseName}" is not empty.`);
-  // Check every file before writing anything.
   for (const item of manifest.collections) {
     if (await fileSha256(join(backupDir, item.file)) !== item.sha256) throw new Error(`Checksum mismatch for ${item.file}.`);
   }
@@ -139,7 +116,6 @@ async function main() {
       const targetName = values["target-db"]?.trim();
       if (!values.from || !targetName) throw new Error("Usage: restore-test --from <backup dir> --target-db <new empty database>");
       if (!/^[A-Za-z0-9_-]{1,38}$/.test(targetName)) throw new Error("--target-db must be a plain database name.");
-      // Compare with the database actually connected, not only the configured name.
       if ([source.databaseName, config.MONGODB_DB].includes(targetName)) throw new Error("--target-db must differ from the connected (source) database.");
       const report = await restoreDatabase(mongoose.connection.useDb(targetName, { useCache: false }).db!, resolve(values.from));
       console.log(JSON.stringify({ mode: "restore-test", target: `${databaseHost()}/${targetName}`, ...report }, null, 2));

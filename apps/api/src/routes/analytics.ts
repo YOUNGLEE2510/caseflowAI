@@ -27,7 +27,6 @@ function resolutionCycles(organizationId: mongoose.Types.ObjectId, since: Date):
 
 function csvCell(value: unknown) {
   let cell = value === null || value === undefined ? "" : String(value);
-  // Prevent spreadsheet applications from evaluating user-controlled values as formulas.
   if (/^[\t\r ]*[=+\-@]/.test(cell)) cell = `'${cell}`;
   return `"${cell.replace(/"/g, '""')}"`;
 }
@@ -183,7 +182,6 @@ analyticsRouter.get(
         resolved: p.resolved,
         open: p.open,
         breached: p.breached,
-        // Manual study condition: no AI risk scores, not even as averages.
         avgRisk: isAiHidden(req.auth) ? null : Number((p.avgRisk || 0).toFixed(2)),
         resolutionRate: p.assigned ? Number(((p.resolved / p.assigned) * 100).toFixed(1)) : 0
       }))
@@ -378,7 +376,6 @@ analyticsRouter.get(
       "Đội xử lý", "Người yêu cầu", "Người xử lý", "Phân loại AI",
       "Độ tin cậy AI", "Rủi ro SLA", "Kênh", "Ngày tạo", "Ngày giải quyết"
     ];
-    // Manual study condition: keep the export, blank the AI columns.
     const aiHidden = isAiHidden(req.auth);
     const rows = cases.map((c: any) => [
       c.code,

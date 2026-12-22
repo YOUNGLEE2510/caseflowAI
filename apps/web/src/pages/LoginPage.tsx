@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { afterLoginPath } from "../utils/returnTo";
 import { useAuth } from "../auth";
 import { api, apiUrl } from "../api";
 import { BrandLogo } from "../components/BrandLogo";
@@ -35,7 +36,6 @@ export function LoginPage() {
       if (!active) return;
       setOrganizations(response.organizations);
       const requested = searchParams.get("organization")?.trim().toLowerCase();
-      // An unlisted organization can still be opened by its code (?organization=…).
       const selected = requested || (response.organizations.find(item => item.slug === defaultOrganizationSlug) || response.organizations[0])?.slug;
       if (selected) setOrganizationSlug(selected);
     }).catch(() => undefined).finally(() => { if (active) setOrganizationsLoaded(true); });
@@ -55,7 +55,7 @@ export function LoginPage() {
   const oauthProvider = "Google";
 
   useEffect(() => {
-    if (user) navigate("/overview", { replace: true });
+    if (user) navigate(afterLoginPath(), { replace: true });
   }, [user, navigate]);
 
   useEffect(() => {
@@ -64,7 +64,7 @@ export function LoginPage() {
     setLoading(true);
     setError("");
     void loginWithGoogle(googleCode)
-      .then(() => { if (current) navigate("/overview", { replace: true }); })
+      .then(() => { if (current) navigate(afterLoginPath(), { replace: true }); })
       .catch(() => {
         if (current) {
           setError(text("Không thể hoàn tất đăng nhập Google. Tài khoản Google phải khớp với email đã được cấp trong tổ chức.", "Unable to complete Google sign-in. Your Google account must match an active organization account."));
@@ -90,13 +90,12 @@ export function LoginPage() {
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    // Until the organization list arrives the code is only the default guess: wait for it.
     if (!organizationsLoaded || loading) return;
     setLoading(true);
     setError("");
     try {
       await login(organizationSlug, email, password, remember);
-      navigate("/overview", { replace: true });
+      navigate(afterLoginPath(), { replace: true });
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : text("Không thể đăng nhập.", "Unable to sign in."));
     } finally {
@@ -218,7 +217,6 @@ export function LoginPage() {
             </button>
           </form>
 
-          {/* Google sign-in appears only when the deployment has it configured. */}
           {providers.google ? <div className="login-provider-separator" aria-hidden="true"><span>{text("hoặc", "or")}</span></div> : null}
           {providers.google ? <button className="button login-google" type="button" onClick={startGoogleLogin} title={!providers.google ? text("Chưa cấu hình đăng nhập Google", "Google sign-in is not configured") : undefined} disabled={loading || !organizationSlug.trim() || !providers.google}>
             <img className="provider-mark" src="/google-logo.png" width="20" height="20" alt="" />

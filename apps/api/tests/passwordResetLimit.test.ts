@@ -29,7 +29,6 @@ it("does not create new reset buckets when unused fields vary", async () => {
   for (let index = 0; index < 7; index++) {
     statuses.push(await post("request", { organizationSlug: "sample-org", email: "victim@test.local", token: `x${index}` }));
   }
-  // Unknown fields are rejected outright and still count against the recipient bucket.
   expect(statuses.filter(status => status === 202)).toHaveLength(0);
   expect(statuses.slice(-2)).toEqual([429, 429]);
   expect(enqueue).not.toHaveBeenCalled();

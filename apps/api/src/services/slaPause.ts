@@ -9,9 +9,8 @@ export function updateSlaPause(record: { status: string; priority?: string; slaP
       const hours = businessHoursBetween(new Date(record.slaPausedAt), now, calendar);
       record.slaPausedHours = (record.slaPausedHours || 0) + hours;
       record.slaPausedClockHours = (record.slaPausedClockHours || 0) + clockMs / 3_600_000;
-      record.dueAt = record.priority === "urgent"
-        ? new Date(new Date(record.dueAt).getTime() + clockMs)
-        : addBusinessHours(new Date(record.dueAt), hours, calendar);
+      if (record.priority === "urgent") record.dueAt = new Date(new Date(record.dueAt).getTime() + clockMs);
+      else if (hours > 0) record.dueAt = addBusinessHours(new Date(record.dueAt), hours, calendar);
     }
     record.slaPausedAt = null;
   }

@@ -8,16 +8,12 @@ import json
 import os
 from pathlib import Path
 
-# 6 nhóm dịch vụ căn hộ — tương ứng với ServiceDefinition bên Express API.
-# general_support là fallback khi classifier không tự tin về category nào.
 CATEGORY_NAMES = {
     "water": "Cấp thoát nước", "electrical": "Điện", "internet": "Internet",
     "appliances": "Thiết bị căn hộ", "access_security": "Ra vào và an ninh",
     "general_support": "Hỗ trợ chung",
 }
 
-# Mẫu mô phỏng (xem data/SOURCES.md), không phải dữ liệu khách thuê thật:
-# rental_core.json = 60 câu nhóm tự viết; rental_train_extra.json = 240 câu do AI hỗ trợ soạn.
 _data_dir = Path(__file__).parent / "data"
 TRAINING_EXAMPLES = json.loads((_data_dir / "rental_core.json").read_text(encoding="utf-8"))
 _extra = json.loads((_data_dir / "rental_train_extra.json").read_text(encoding="utf-8"))
@@ -25,7 +21,6 @@ for _label, _examples in _extra.items():
     if not _label.startswith("_"):
         TRAINING_EXAMPLES[_label] = TRAINING_EXAMPLES[_label] + _examples
 
-# Chỉ còn một miền nghiệp vụ; biến môi trường giữ lại để cấu hình cũ không lỗi.
 DOMAIN_PROFILE = os.getenv("DOMAIN_PROFILE", "rental")
 if DOMAIN_PROFILE != "rental":
     raise ValueError("Unknown domain profile")

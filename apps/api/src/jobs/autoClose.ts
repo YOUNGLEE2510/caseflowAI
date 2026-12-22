@@ -1,4 +1,3 @@
-// Only an active resident can confirm a resolution; unlinked cases wait for the manager.
 import { CaseRecord, User } from "../models.js";
 
 export const AUTO_CLOSE_DAYS = 3;

@@ -1,19 +1,3 @@
-// Pilot setup for the manual vs assisted user study (docs/study/README.md, section 3).
-//
-// Creates, in one organization:
-//   - participant accounts p01…pNN (role manager, pseudonymous names, studyCode set),
-//     with the first condition set by a Latin square: order of conditions and of the
-//     scenario groups g1/g2 are both counterbalanced across participants;
-//   - one inactive pilot requester that "sends" the scenario requests;
-//   - for each participant, a private copy of every scenario (code PL-P01-G1-01…), tagged
-//     with study.scenarioGroup, received as "Hỗ trợ chung" so the participant must route it,
-//     then analysed by the normal AI triage (assisted participants need its suggestions).
-//
-// Dry run by default. Writing needs --apply and the exact --org slug. Idempotent: existing
-// participants and case copies are kept; passwords are only issued to new accounts (or
-// re-issued with --reset-passwords) and written to artifacts/pilot/, never to stdout.
-//
-//   npm run pilot:setup -- --org <slug> --cases ../../docs/study/pilot_cases.csv [--participants 8] [--apply]
 import { randomBytes } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
@@ -30,7 +14,6 @@ export type ScenarioGroup = "g1" | "g2";
 export interface Scenario { group: ScenarioGroup; title: string; description: string }
 export interface ParticipantPlan { code: string; firstCondition: "manual" | "assisted"; firstGroup: ScenarioGroup }
 
-/** Minimal RFC 4180 reader: quoted fields, doubled quotes, CRLF, BOM. */
 export function parseCsv(text: string): string[][] {
   const rows: string[][] = [];
   let row: string[] = [], cell = "", quoted = false;
@@ -76,7 +59,6 @@ export function readScenarios(text: string): Scenario[] {
   return scenarios;
 }
 
-/** Latin square: condition order alternates every participant, group order every two. */
 export function participantPlan(count: number): ParticipantPlan[] {
   if (!Number.isInteger(count) || count < 1 || count > 99) throw new Error("--participants must be 1–99.");
   return Array.from({ length: count }, (_, i) => ({
@@ -89,7 +71,6 @@ export function participantPlan(count: number): ParticipantPlan[] {
 export const pilotCaseCode = (participant: string, group: ScenarioGroup, index: number) =>
   `PL-${participant.toUpperCase()}-${group.toUpperCase()}-${String(index).padStart(2, "0")}`;
 
-/** 18 random bytes → 24 URL-safe characters: within the 10-character minimum and the 72-byte bcrypt limit. */
 const newPassword = () => randomBytes(18).toString("base64url");
 const csvCell = (value: unknown) => `"${String(value ?? "").replaceAll('"', '""')}"`;
 
@@ -116,7 +97,6 @@ async function main() {
     const report: Record<string, unknown> = { mode: apply ? "apply" : "dry-run", database: `${host}/${config.MONGODB_DB}`,
       organization: organization.slug, scenarios: { g1: scenarios.filter(s => s.group === "g1").length, g2: scenarios.filter(s => s.group === "g2").length } };
 
-    // Pilot requester: owns the scenario requests, cannot sign in.
     const requesterEmail = `pilot.resident@${domain}`;
     let requester = await User.findOne({ organizationId: organization._id, email: requesterEmail }).select("_id name role").lean<any>();
     if (requester && requester.role !== "requester") throw new Error(`${requesterEmail} exists with role ${requester.role}.`);
@@ -182,7 +162,6 @@ async function main() {
       report.aiProcessing = Object.fromEntries(statuses.map(row => [row._id, row.count]));
     }
     if (credentials.length) {
-      // Repository-level artifacts/ is gitignored.
       const file = resolve(dirname(import.meta.filename), "../../../../artifacts/pilot", `pilot-accounts-${organization.slug}.csv`);
       await mkdir(dirname(file), { recursive: true });
       const rows = [["participant", "email", "password", "first_condition", "first_group"], ...credentials];

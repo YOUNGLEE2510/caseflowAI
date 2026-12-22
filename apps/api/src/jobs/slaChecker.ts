@@ -7,14 +7,6 @@ import { businessHoursBetween, organizationCalendar } from "../services/workingH
 
 const SLA_PREDICTION_CONCURRENCY = 5;
 
-/**
- * SLA Checker Job — runs periodically to:
- * 1. Re-evaluate risk scores for all open cases
- * 2. Mark cases as SLA-breached when due date is passed
- * 3. Send notifications for high-risk cases
- *
- * Uses node-cron (set up in index.ts) — no Redis required.
- */
 
 export async function runSlaCheck() {
   let lease: { ownerId: string } | null = null;
@@ -67,7 +59,6 @@ export async function runSlaCheck() {
       const calendar = calendars.get(String(caseDoc.organizationId)) || organizationCalendar();
       const dueAt = new Date(caseDoc.dueAt);
       const slaStart = new Date(caseDoc.slaStartedAt || caseDoc.createdAt);
-      // Urgent cases are measured in clock hours, like their deadlines.
       const urgent = caseDoc.priority === "urgent";
       const hoursUntil = (end: Date) => Math.max(0, urgent
         ? (end.getTime() - slaStart.getTime()) / 3_600_000 - (caseDoc.slaPausedClockHours || 0)
@@ -75,10 +66,8 @@ export async function runSlaCheck() {
       const elapsedHours = hoursUntil(now);
       const dueHours = hoursUntil(dueAt);
 
-      // Re-predict SLA risk
       const sla = await predictSla({
         elapsedHours,
-        // An urgent deadline can fall wholly outside working hours.
         dueHours: Math.max(1, dueHours),
         transfers: caseDoc.transferCount || 0,
         workload: Math.max(0, (workloadByTeam.get(`${caseDoc.organizationId}:${caseDoc.team}`) || 0) - 1),
@@ -92,25 +81,21 @@ export async function runSlaCheck() {
       };
       if (dueAt.getTime() !== new Date(caseDoc.dueAt).getTime()) changes.dueAt = dueAt;
 
-      // Mark breached if past due
       if (now > dueAt && !caseDoc.slaBreached) {
         changes.slaBreached = true;
         changes.slaBreachedAt = now;
         breached++;
       }
 
-      // Update if risk score changed significantly
       if (Math.abs((caseDoc.ai?.riskScore || 0) - sla.riskScore) > 0.05 || changes.slaBreached || changes.dueAt) {
         const saved = await CaseRecord.updateOne({ _id: caseDoc._id, status: caseDoc.status, updatedAt: caseDoc.updatedAt }, { $set: changes, $inc: { __v: 1 } });
         if (!saved.modifiedCount) return;
         updated++;
 
-        // Warn assignee/managers for high-risk cases
         if (changes.slaBreached || (sla.riskScore >= 0.7 && (caseDoc.ai?.riskScore || 0) < 0.7)) {
           const recipients: string[] = [];
           if (caseDoc.assigneeId) recipients.push(String(caseDoc.assigneeId));
 
-          // Managers were loaded once for the whole batch to avoid an N+1 query.
           for (const managerId of managerIdsByOrganization.get(String(caseDoc.organizationId)) || []) {
             if (!recipients.includes(managerId)) {
               recipients.push(managerId);

@@ -30,7 +30,6 @@ export async function migrateLegacyEmailEncryption() {
   }
 }
 export const PASSWORD_RESET_COOLDOWN_MS = 2 * 60_000;
-/** At most one reset job per recipient per cooldown window, across IPs, instances and concurrent requests. */
 export async function enqueuePasswordReset(organizationSlug: string, email: string, now = Date.now()) {
   const recipient = createHash("sha256").update(JSON.stringify([organizationSlug.trim().toLowerCase(), email.trim().toLowerCase()])).digest("hex");
   const deliveryKey = `reset:${recipient}:${Math.floor(now / PASSWORD_RESET_COOLDOWN_MS)}`;
@@ -38,7 +37,6 @@ export async function enqueuePasswordReset(organizationSlug: string, email: stri
   try {
     await EmailOutbox.updateOne({ deliveryKey }, { $setOnInsert: job }, { upsert: true });
   } catch (error) {
-    // A concurrent upsert won the unique deliveryKey race; the reset is already queued.
     if ((error as { code?: number }).code !== 11000) throw error;
   }
 }
@@ -48,7 +46,6 @@ export async function enqueueEmail(payload: Parameters<typeof sendEmail>[0], del
   else await EmailOutbox.create(job);
 }
 export async function processEmailOutbox() {
-  // Bound both work per tick and concurrent SMTP connections.
   for (let batch = 0; batch < 4; batch++) {
     const processed = await Promise.all(Array.from({ length: 3 }, () => processEmailJob()));
     if (processed.every(value => !value)) break;

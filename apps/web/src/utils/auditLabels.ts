@@ -1,4 +1,3 @@
-/** Readable names for audit actions, shared by the operations log and a person's own activity list. */
 export const actionLabels: Record<string, { vi: string; en: string }> = {
   "auth.login": { vi: "Đăng nhập", en: "Sign in" }, "auth.logout": { vi: "Đăng xuất", en: "Sign out" },
   "auth.logout_all": { vi: "Đăng xuất mọi thiết bị", en: "Sign out all devices" },

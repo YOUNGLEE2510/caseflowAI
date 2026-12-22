@@ -18,10 +18,8 @@ def extract_entities(text: str) -> dict[str, str]:
     """
     extracted: dict[str, str] = {}
 
-    # Vị trí: ví dụ A1-302, B2.105, Đ3-01
     room = re.search(r"\b[A-ZĐ]\d{1,2}[-.]?\d{2,4}\b", text, re.IGNORECASE)
 
-    # Deadline: "trước thứ Hai", "ngày 15/09", "hôm nay", "ngày mai"
     deadline = re.search(
         r"(trước\s+(?:thứ\s+\w+|ngày\s+\d{1,2}[/-]\d{1,2})|hôm nay|ngày mai)",
         text,

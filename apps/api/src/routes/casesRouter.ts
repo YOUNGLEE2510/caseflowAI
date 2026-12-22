@@ -89,9 +89,7 @@ casesRouter.get("/cases/requester-options", requireRoles("agent", "manager", "or
   res.json({ users });
 });
 
-/* ── Dashboard ── */
 
-/* ── Case Counts ── */
 
 casesRouter.get("/cases/counts", async (req, res) => {
   const scope = caseScope(req.auth!);
@@ -107,7 +105,6 @@ casesRouter.get("/cases/counts", async (req, res) => {
   res.json({ counts });
 });
 
-/* ── Case List ── */
 
 casesRouter.get("/cases", async (req, res) => {
   const filter: any = caseScope(req.auth!);
@@ -115,8 +112,6 @@ casesRouter.get("/cases", async (req, res) => {
     filter.requesterId = req.auth!.id;
   }
   if (typeof req.query.status === "string" && req.query.status !== "all") {
-    // "open" matches the unit board's count: everything not resolved or closed.
-    // "awaiting_requester" matches the requester home count: a reply is due, or a resolved case awaits confirmation.
     filter.status = req.query.status === "open" ? { $nin: ["resolved", "closed"] }
       : req.query.status === "awaiting_requester" ? { $in: ["waiting", "resolved"] }
       : z.enum(CASE_STATUSES).parse(req.query.status);
@@ -136,11 +131,9 @@ casesRouter.get("/cases", async (req, res) => {
     if (queue === "unassigned") conditions.push({ assigneeId: null });
     if (["overdue", "due_soon", "at_risk"].includes(queue)) conditions.push({ status: { $ne: "waiting" } });
     if (queue === "assigned") conditions.push({ assigneeId: req.auth!.id });
-    // "My team": open work routed to the caller's own team.
     if (queue === "team") conditions.push({ team: req.auth!.team || "\u0000no-team" });
     const now = new Date();
     if (queue === "overdue") conditions.push({ dueAt: { $lt: now } });
-    // Hidden viewers must not infer AI risk scores from queue membership: overdue only.
     if (queue === "at_risk") conditions.push(isAiHidden(req.auth) ? { dueAt: { $lt: now } } : { $or: [{ "ai.riskScore": { $gte: 0.65 } }, { dueAt: { $lt: now } }] });
     if (queue === "due_soon") conditions.push({ dueAt: { $gte: now, $lte: new Date(now.getTime() + 86_400_000) } });
     filter.$and = conditions;
@@ -169,7 +162,6 @@ casesRouter.get("/cases", async (req, res) => {
   res.json({ cases: cases.map((item) => presentCase(item, req.auth!)), total, page, limit, totalPages, statusCounts });
 });
 
-/* ── AI Analyze Intake (pre-submit) ── */
 
 casesRouter.post("/ai/analyze-intake", requireAiVisible(hiddenShapes.analysis), async (req, res) => {
   const code = z.string().trim().regex(/^[a-z\d-]{1,32}$/i).transform(value => value.toUpperCase()).optional();
@@ -216,7 +208,6 @@ casesRouter.post("/ai/analyze-intake", requireAiVisible(hiddenShapes.analysis), 
   });
 });
 
-/* ── Create Case ── */
 
 casesRouter.post("/cases", (_req, _res, next) => withAiBudget(config.CASE_TRIAGE_MODE === "inline" ? 15000 : 5000, next), async (req, res) => {
   const lap = stageLap(req);
@@ -382,7 +373,6 @@ casesRouter.post("/cases", (_req, _res, next) => withAiBudget(config.CASE_TRIAGE
     lap("inline_triage");
   }
 
-  // The audit write and the recipient lookup do not depend on each other, so they run together.
   const [, triageRecipients] = await Promise.all([
     logAudit({
       ...auditFromReq(req),
@@ -428,7 +418,6 @@ casesRouter.post("/cases", (_req, _res, next) => withAiBudget(config.CASE_TRIAGE
   res.status(201).json({ case: presentCase(record, req.auth!), similar: isAiHidden(req.auth) ? [] : similar });
 });
 
-/* ── Case Detail ── */
 
 casesRouter.get("/cases/:id", validateObjectId("id"), async (req, res) => {
   const filter: any = { _id: req.params.id, ...caseScope(req.auth!) };
@@ -437,15 +426,12 @@ casesRouter.get("/cases/:id", validateObjectId("id"), async (req, res) => {
   await recordStudyOpen(req.auth!, String(record._id));
   const mergedCases = await CaseRecord.find({ ...caseScope(req.auth!), mergedIntoId: record._id })
     .select("code title status mergedAt").sort({ mergedAt: -1 }).limit(100).lean();
-  // Staff need a way to call the person who reported; residents never see anyone's number here.
   const requester = req.auth!.role === "requester" ? null : await User.findOne({ _id: record.requesterId, organizationId: req.auth!.organizationId, role: "requester" })
     .select("phone").lean<{ phone?: string }>();
   res.json({ case: presentCase({ ...record, mergedCases }, req.auth!), requesterPhone: requester?.phone || "" });
 });
 
-/* ── Update Case ── */
 
-/* ── Incidents ── */
 
 casesRouter.get(
   "/incidents",
@@ -464,7 +450,6 @@ casesRouter.get(
 casesRouter.use(incidentActions);
 casesRouter.use(rentalRouter);
 
-/* ── Services (read) ── */
 
 casesRouter.get("/services", async (req, res) => {
   const includeInactive = isAdmin(req.auth) && req.query.includeInactive === "true";
@@ -477,22 +462,18 @@ casesRouter.get("/services", async (req, res) => {
   res.json({ services });
 });
 
-/* ── Users (read) ── */
 
 casesRouter.get(
   "/users",
   requireRoles("agent", "manager", "org_admin", "platform_admin"),
   async (req, res) => {
     const includeInactive = isAdmin(req.auth) && req.query.includeInactive === "true";
-    // Optional role filter, so pages that only need agents do not download every resident.
     const role = z.enum(USER_ROLES).optional().parse(req.query.role);
     const users = await User.find({ organizationId: req.auth!.organizationId, ...(includeInactive ? {} : { active: true }),
       ...(role ? { role } : {}),
       ...(req.auth!.role === "agent" ? { role: "agent", team: req.auth!.team } : {}) })
       .sort({ role: 1, name: 1 })
       .lean<PublicUserSource[]>();
-    // Study assignment (participant code, AI condition) is for the facilitating admin only: peers
-    // must not be able to link a colleague's identity to a pseudonymous code or condition.
     const seesStudy = isAdmin(req.auth);
     res.json({ users: users.map((user) => {
       const value = publicUser(user);

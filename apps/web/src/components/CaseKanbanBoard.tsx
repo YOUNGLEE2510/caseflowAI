@@ -35,10 +35,8 @@ export function CaseKanbanBoard({ cases, counts, onChanged }: { cases: CaseRecor
     catch (error) { setError(error instanceof Error ? error.message : text("Không thể cập nhật hồ sơ.", "Unable to update the case.")); }
     finally { setBusy(false); }
   }
-  // One-click moves that need no extra input; waiting (needs a reason), resolving (needs a note) and routing stay on the detail page.
   const quickMove = (item: CaseRecord): { status: CaseStatus; label: string } | null => {
     if (user?.role === "requester") return null;
-    // The API lets an agent move only their own cases.
     if (user?.role === "agent" && item.assigneeId !== user.id) return null;
     if (item.status === "triaged" && item.assigneeId) return { status: "in_progress", label: text("Bắt đầu xử lý", "Start work") };
     if (item.status === "waiting") return { status: "in_progress", label: text("Tiếp tục xử lý", "Resume work") };

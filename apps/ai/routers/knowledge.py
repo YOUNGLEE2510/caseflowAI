@@ -12,13 +12,8 @@ from ..schemas import KnowledgeRequest
 
 router = APIRouter()
 
-# Minimum TF-IDF cosine for a passage to count as evidence. 0.15 was chosen on the
-# dev question set (apps/ai/data/rental_retrieval_dev.csv), never on the test set;
-# below it the service abstains instead of citing weakly related documents.
 MIN_RETRIEVAL_SCORE = float(os.getenv("RETRIEVAL_MIN_SCORE", "0.15"))
 
-# These high-frequency Vietnamese function words otherwise create weak matches
-# for out-of-domain queries (for example, a question only sharing "trường").
 VIETNAMESE_STOP_WORDS = frozenset({
     "ai", "bằng", "cho", "có", "của", "các", "cần", "đã", "để", "đó", "được",
     "em", "gì", "khi", "không", "là", "một", "nào", "này", "như", "ở", "quy",
@@ -27,11 +22,6 @@ VIETNAMESE_STOP_WORDS = frozenset({
 })
 
 
-# Administrative topics the maintenance knowledge base does not cover (billing,
-# contracts, parking, amenities, house rules, office hours). They are matched in
-# the same TF-IDF space; when a question is closer to one of them than to any
-# procedure, the service abstains and points to the building office.
-# Topics and the margin were chosen on the dev question set only.
 OUT_OF_SCOPE_TOPICS = json.loads((Path(__file__).resolve().parent.parent / "data" / "out_of_scope_topics.json").read_text(encoding="utf-8"))
 OUT_OF_SCOPE_ANSWER = "Câu hỏi thuộc nghiệp vụ hành chính (thanh toán, hợp đồng, tiện ích, nội quy), không có trong kho quy trình kỹ thuật. Vui lòng liên hệ ban quản lý."
 
@@ -62,7 +52,6 @@ def passages(content: str, limit: int = 650) -> list[str]:
 def index_articles(articles: tuple[tuple[str, str, str, str, str], ...]):
     entries = []
     for article_id, title, content, category, source_label in articles:
-        # Synthetic passage so TF-IDF can match title/category keywords
         entries.append((article_id, title, category, source_label, title, True))
         entries.extend((article_id, title, category, source_label, part, False) for part in passages(content))
     if not entries:

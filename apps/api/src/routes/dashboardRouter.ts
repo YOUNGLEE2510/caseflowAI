@@ -17,7 +17,6 @@ dashboardRouter.get("/dashboard", async (req, res) => {
   const sixtyDaysAgo = new Date(now.getTime() - 60 * 24 * 3_600_000);
 
   const openScope = { ...scope, status: { $nin: ["resolved", "closed"] } };
-  // Hidden viewers (user study) see only overdue cases as "at risk": no AI risk scores.
   const aiHidden = isAiHidden(req.auth);
   const riskScope = { ...openScope, status: { $nin: ["resolved", "closed", "waiting"] },
     ...(aiHidden ? { dueAt: { $lt: now } } : { $or: [{ "ai.riskScore": { $gte: 0.65 } }, { dueAt: { $lt: now } }] }) };
@@ -83,7 +82,6 @@ dashboardRouter.get("/dashboard", async (req, res) => {
         }
       }
     ]),
-    // Danger first: open urgent cases lead the list whether or not they are late yet.
     CaseRecord.find({ ...openScope, priority: "urgent" }).select("-deliveryEvents").sort({ dueAt: 1 }).limit(8).lean()
   ]);
   const highRiskCases = [...urgentCases, ...riskCases]

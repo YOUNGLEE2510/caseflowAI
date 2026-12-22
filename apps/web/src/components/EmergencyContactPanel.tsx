@@ -3,7 +3,6 @@ import { api } from "../api";
 import { useApiData } from "../hooks/useApiData";
 import { useLocale } from "../i18n";
 
-/** The number residents are told to call when there is immediate danger. */
 export function EmergencyContactPanel() {
   const { text } = useLocale();
   const { data, error } = useApiData<{ emergencyPhone?: string }>("/rental/catalog");

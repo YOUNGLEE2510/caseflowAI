@@ -1,5 +1,3 @@
-// Local/E2E seed: one rental organisation with the shared department structure.
-// Refuses to run outside local mode or against Atlas; never resets existing data.
 import bcrypt from "bcryptjs";
 import type mongoose from "mongoose";
 import { config } from "./config.js";
@@ -9,7 +7,6 @@ import { RentalAsset, RentalProperty, RentalUnit } from "./models/rental.js";
 import { RESIDENT_EMAIL_DOMAIN, SERVICE_NAMES, STAFF, STAFF_EMAILS, TEAM_BY_CATEGORY, type Category } from "./sampleData/rentalOrg.js";
 
 export const LOCAL_ORGANIZATION_SLUG = "caseflow-rental-local";
-/** Local test residents; staff use STAFF_EMAILS from the shared organisation chart. */
 export const LOCAL_RESIDENTS = {
   primary: { name: "Nguyễn Minh Anh", email: `nguyen.anh@${RESIDENT_EMAIL_DOMAIN}` },
   secondary: { name: "Trần Quốc Minh", email: `tran.minh@${RESIDENT_EMAIL_DOMAIN}` }
@@ -17,7 +14,6 @@ export const LOCAL_RESIDENTS = {
 
 const hoursFromNow = (hours: number) => new Date(Date.now() + hours * 3_600_000);
 const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000);
-// Service-specific intake fields shown on the request form.
 const REQUIRED_FIELDS: Partial<Record<Category, string[]>> = { appliances: ["Vị trí trong căn"], water: ["Vị trí trong căn"] };
 const SLA_HOURS: Record<Category, number> = { water: 8, electrical: 8, internet: 12, appliances: 24, access_security: 4, general_support: 48 };
 

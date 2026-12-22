@@ -119,7 +119,6 @@ export function SystemPage() {
     if (!status.data.database.connected) healthIssues.push({ tone: "danger", text: text("MongoDB mất kết nối", "MongoDB is disconnected") });
     if (!status.data.ai.connected) healthIssues.push({ tone: "warning", text: status.data.ai.warming ? text("Dịch vụ AI đang khởi động", "AI service is starting") : text("Dịch vụ AI không kết nối, đang dùng bộ quy tắc dự phòng", "AI service is down, rule-based fallback is active") });
     if (failedJobs) healthIssues.push({ tone: "warning", text: text(`${failedJobs} tác vụ nền cần xử lý`, `${failedJobs} background job(s) need attention`) });
-    // Without the job list the page cannot say that nothing needs attention.
     else if (jobs.error) healthIssues.push({ tone: "warning", text: text("Chưa đọc được trạng thái tác vụ nền", "Background job status is unavailable") });
     if (status.data.counts.overdueCases) healthIssues.push({ tone: "warning", text: text(`${status.data.counts.overdueCases} hồ sơ quá hạn`, `${status.data.counts.overdueCases} overdue case(s)`) });
   }

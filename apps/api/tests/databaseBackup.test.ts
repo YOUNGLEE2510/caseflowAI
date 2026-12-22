@@ -29,14 +29,13 @@ it("backs up and restores documents with their BSON types and indexes into an em
   await source.createCollection("users_view", { viewOn: "users", pipeline: [] });
   await source.collection("empty").insertOne({ x: 1 });
   await source.collection("empty").deleteMany({});
-  // Collection options survive, and more than one insert batch is streamed back.
   await source.createCollection("rules", { validator: { $jsonSchema: { required: ["code"] } }, collation: { locale: "vi", strength: 2 } });
   await source.collection("rules").insertOne({ code: "R1" });
   await source.collection("bulk").insertMany(Array.from({ length: 2500 }, (_, i) => ({ i })));
 
   const manifest = await backupDatabase(source, dir);
   expect(manifest.collections.map(item => [item.name, item.documents])).toEqual([["bulk", 2500], ["empty", 0], ["rules", 1], ["users", 2]]);
-  expect(manifest.consistentSnapshot).toBe(false); // standalone test server: no snapshot sessions
+  expect(manifest.consistentSnapshot).toBe(false);
 
   const target = mongoose.connection.useDb("backup_restore", { useCache: false }).db!;
   const report = await restoreDatabase(target, dir);
@@ -56,7 +55,6 @@ it("backs up and restores documents with their BSON types and indexes into an em
   expect(await target.collection("bulk").countDocuments()).toBe(2500);
   expect(await target.collection("empty").countDocuments()).toBe(0);
 
-  // A second restore into the same (now non-empty) database is refused.
   await expect(restoreDatabase(target, dir)).rejects.toThrow(/not empty/);
 });
 

@@ -27,7 +27,6 @@ const PAGE_SIZE = 10;
 type Draft = { code: string; name: string; address: string; floor: string; unitCode: string; category: string; residentIds: string[] };
 const EMPTY_DRAFT: Omit<Draft, "code"> = { name: "", address: "", floor: "", unitCode: "", category: "water", residentIds: [] };
 
-/** The catalog row a code refers to for the chosen type and property, if it already exists. */
 function existingEntry(data: Catalog | null | undefined, kind: string, property: string, code: string) {
   const wanted = code.trim().toUpperCase();
   if (!data || !wanted) return null;
@@ -43,7 +42,6 @@ function existingEntry(data: Catalog | null | undefined, kind: string, property:
   return item ? { name: item.name, category: item.category, unitCode: item.unitCode || "" } : null;
 }
 
-/** Client-side paging for a catalog table; the page falls back when the list shrinks below it. */
 function usePaged<T>(items: T[]) {
   const [page, setPage] = useState(1);
   const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
@@ -72,7 +70,6 @@ export function RentalPage() {
   const toast = useToast();
   const [history, setHistory] = useState<{ asset: string; data: AssetHistory } | null>(null);
   const historyRef = useRef<HTMLDivElement>(null);
-  // The history opens under the asset table, which can be off screen on a phone: bring it into view.
   useEffect(() => {
     if (!history) return;
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -102,7 +99,6 @@ export function RentalPage() {
     }, 250);
     return () => { clearTimeout(timer); controller.abort(); };
   }, [unitKey, lookupAttempt]);
-  // Keep form values tied to the confirmed unit, not to an entry from a previous selection.
   useEffect(() => {
     if (kind === "unit") {
       setResidentEditKey("");

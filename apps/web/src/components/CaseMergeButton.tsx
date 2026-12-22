@@ -19,7 +19,6 @@ export function CaseMergeButton({ caseId, onMerged }: { caseId: string; onMerged
   const [targetId, setTargetId] = useState("");
   const [reason, setReason] = useState("duplicate_submission");
   const [busy, setBusy] = useState(false);
-  // Only saving blocks closing: a slow list must not trap the reader in the dialog.
   const [merging, setMerging] = useState(false);
   const [error, setError] = useState("");
   async function load() {

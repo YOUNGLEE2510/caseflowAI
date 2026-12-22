@@ -8,7 +8,6 @@ const PRIORITY_LABELS: Record<Priority, [string, string]> = {
   low: ["Thấp", "Low"], normal: ["Bình thường", "Normal"], high: ["Cao", "High"], urgent: ["Khẩn cấp", "Urgent"]
 };
 
-/** One place to check what the assistant prepared, change it and confirm. Nothing is applied until the button is pressed. */
 export function IntakeAssistantPanel({ record, services, agents, viewer, saving, onApprove, onAsk }: {
   record: CaseRecord;
   services: ServiceDefinition[];
@@ -43,7 +42,6 @@ export function IntakeAssistantPanel({ record, services, agents, viewer, saving,
           setPriority(response.assistant.priority);
           setStatus("ready");
         } else {
-          // Not configured, hidden or already reviewed: the page works as before, with nothing extra to read.
           setStatus(!response.assistantReason || ["disabled", "reviewed"].includes(response.assistantReason) ? "off" : "unavailable");
         }
       })
@@ -51,7 +49,6 @@ export function IntakeAssistantPanel({ record, services, agents, viewer, saving,
     return () => controller.abort();
   }, [record._id, record.title, suggestion, attempt]);
 
-  // Preselect the proposed service once the list has arrived; an agent can only route within their own team.
   const selectable = viewer.role === "agent"
     ? services.filter(service => service.team === agents.find(agent => agent.id === viewer.id)?.team)
     : services;
@@ -68,7 +65,7 @@ export function IntakeAssistantPanel({ record, services, agents, viewer, saving,
     let active = true;
     api<{ options: Array<{ id: string; atCapacity: boolean }> }>(`/cases/${record._id}/assignment-options?serviceKey=${encodeURIComponent(serviceKey)}`)
       .then(response => { if (active) setRecommended(response.options.find(option => !option.atCapacity)?.id || ""); })
-      .catch(() => { /* The list below still works without a recommendation. */ });
+      .catch(() => { });
     return () => { active = false; };
   }, [status, record._id, serviceKey]);
 

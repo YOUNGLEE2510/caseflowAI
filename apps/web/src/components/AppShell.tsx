@@ -99,7 +99,6 @@ const routeMeta = [
 ];
 
 function canAccess(item: NavItem, role?: Role, personnelManager = false) {
-  // System operations: admins and the operations head only, not every team lead.
   if (item.to === "/system" && role === "manager" && !personnelManager) return false;
   return !item.roles || (role ? item.roles.includes(role) : false);
 }
@@ -146,7 +145,6 @@ export function AppShell() {
   const [globalSearch, setGlobalSearch] = useState("");
   const [paletteOpen, setPaletteOpen] = useState(false);
   useEffect(() => {
-    // Ctrl/⌘ K opens the launcher from anywhere in the workspace.
     function handleShortcut(event: KeyboardEvent) {
       if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === "k") {
         event.preventDefault();
@@ -166,7 +164,6 @@ export function AppShell() {
   const allowedWorkspaceItems = workspaceItems.filter((item) => canAccess(item, user?.role, Boolean(user?.personnelManager)));
   const allowedAdminItems = adminItems.filter((item) => canAccess(item, user?.role, Boolean(user?.personnelManager)));
   const organizationName = user?.organizationName || text("Tổ chức của bạn", "Your organization");
-  // Until a required security step is done every page except Profile is locked; say so instead of bouncing silently.
   const securityLocked = Boolean(user?.securityRequired);
   const lockedNavClick = (event: ReactMouseEvent, to: string) => {
     if (!securityLocked || to === "/profile") return;
@@ -176,7 +173,7 @@ export function AppShell() {
   };
   function toggleSidebar() {
     setCollapsed(current => {
-      try { localStorage.setItem("caseflow.sidebar.collapsed", String(!current)); } catch { /* The toggle still works when browser storage is unavailable. */ }
+      try { localStorage.setItem("caseflow.sidebar.collapsed", String(!current)); } catch { }
       return !current;
     });
   }
@@ -197,8 +194,6 @@ export function AppShell() {
     if (jump) { void pill.offsetWidth; pill.style.transition = ""; pillPlaced.current = true; }
   }, []);
   useLayoutEffect(() => { placePill(); });
-  // Menu items change height with the window (compact rules for short screens) and when fonts load,
-  // so the highlight follows the active item's size and position instead of keeping the first measurement.
   useEffect(() => {
     const nav = navRef.current;
     if (!nav || typeof ResizeObserver === "undefined") return;
@@ -239,7 +234,6 @@ export function AppShell() {
   }, [text]);
 
   useEffect(() => {
-    // While the account must finish security setup, the API refuses everything else (403).
     if (securityLocked) return;
     void loadNotifications();
     const refresh = () => { if (document.visibilityState === "visible") void loadNotifications(); };
@@ -250,7 +244,6 @@ export function AppShell() {
 
   useEffect(() => {
     if (securityLocked || !user?.id || user.role === "requester") return;
-    // A failed refresh only means no alerts until the switch in the popover is used again.
     void syncPush(user.id).catch(() => undefined);
   }, [user?.id, user?.role, securityLocked]);
 
@@ -388,7 +381,6 @@ export function AppShell() {
         </button>
 
         <div className="sidebar-footer">
-          {/* On phones the language and theme switches live here to keep the top bar uncluttered. */}
           <div className="sidebar-preferences"><LocaleSwitcher compact /><ThemeSwitcher /><DensitySwitcher /></div>
           <button className="nav-item logout-button" title={text("Đăng xuất", "Sign out")} aria-label={text("Đăng xuất", "Sign out")} onClick={async () => {
             if (await confirm({ title: text("Đăng xuất?", "Sign out?"), message: text("Bạn sẽ kết thúc phiên làm việc hiện tại.", "Your current session will end.") })) await logout();
@@ -496,7 +488,7 @@ export function AppShell() {
                         <span className="notification-item-marker" />
                         <span>
                           <strong>{notification.title}</strong>
-                          <small>{notification.message}</small>
+                          <small>{notification.message === "Đăng nhập để xem thông tin mới nhất." ? "Mở hồ sơ để xem thông tin mới nhất." : notification.message}</small>
                           <time>{formatRelative(notification.createdAt)}</time>
                         </span>
                       </button>

@@ -23,7 +23,6 @@ export interface IntakeAnalysis {
 
 type SuggestedPriority = NonNullable<IntakeAnalysis["prioritySuggestion"]>["priority"];
 
-/** Suggestions from the intake analysis. Every change to the form goes through a callback, so staff stay in control. */
 export function IntakeAnalysisPanel({ analysis, title, serviceKey, propertyCode, unitCode, priority, units, services = [], canSetPriority,
   onChangeService, onUseTitle, onUseLocation, onUsePriority }: {
   analysis: IntakeAnalysis; title: string; serviceKey: string; propertyCode: string; unitCode: string; priority: string;
@@ -32,7 +31,6 @@ export function IntakeAnalysisPanel({ analysis, title, serviceKey, propertyCode,
   onUseLocation: (propertyCode: string, unitCode: string) => void; onUsePriority: (priority: SuggestedPriority) => void;
 }) {
   const { locale, text } = useLocale();
-  // The keyword fallback pads its list with groups that matched nothing, so only the trained model's ranking is shown.
   const candidates = analysis.classification.provider === "ml-service" ? analysis.classification.topCandidates.slice(0, 3) : [];
   return (
         <aside className="panel ai-preview">

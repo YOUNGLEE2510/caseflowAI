@@ -12,6 +12,7 @@ import { CaseRecord, Organization, ServiceDefinition, User } from "../models.js"
 import { auditFromReq, logAudit, notify, notifyMany } from "../services/helpers.js";
 import { updateSlaPause } from "../services/slaPause.js";
 import { enqueueEmail } from "../services/emailOutbox.js";
+import { emailCaseUpdate } from "../services/emailService.js";
 import { config } from "../config.js";
 import { RentalUnit } from "../models/rental.js";
 import { isAiHidden } from "../services/aiVisibility.js";
@@ -22,7 +23,6 @@ export const caseActionsRouter = Router();
 caseActionsRouter.get("/cases/:id/assignment-options", validateObjectId("id"), requireRoles("agent", "manager", "org_admin", "platform_admin"), async (req, res) => {
   const record = await CaseRecord.findOne({ _id: req.params.id, ...caseScope(req.auth!) }).lean<{ team: string; serviceKey: string; category: string }>();
   if (!record) throw new HttpError(404, "Không tìm thấy hồ sơ.");
-  // Reviewers can preview who would suit another service before moving the case there.
   const serviceKey = z.string().trim().min(2).max(50).optional().parse(req.query.serviceKey);
   if (serviceKey && serviceKey !== record.serviceKey) {
     const service = await ServiceDefinition.findOne({ organizationId: req.auth!.organizationId, key: serviceKey, active: true }).lean<LeanService>();
@@ -70,7 +70,6 @@ const intakeDecisionSchema = z.object({
   note: z.string().trim().min(5).max(500)
 }).strict();
 
-// Residents of the case's unit, so staff can link a verified QR submission to an existing account.
 caseActionsRouter.get("/cases/:id/intake-verification/residents", validateObjectId("id"), requireRoles("agent", "manager", "org_admin", "platform_admin"), async (req, res) => {
   const record = await CaseRecord.findOne({ _id: req.params.id, ...caseScope(req.auth!) }).select("propertyCode unitCode intakeVerification.status")
     .lean<{ propertyCode?: string; unitCode?: string; intakeVerification?: { status: string } }>();
@@ -83,7 +82,6 @@ caseActionsRouter.get("/cases/:id/intake-verification/residents", validateObject
   res.json({ residents: residents.map(item => ({ _id: String(item._id), name: item.name })) });
 });
 
-// Staff confirm (usually by calling back) who sent a QR submission, or reject it as spam/mistake.
 caseActionsRouter.post("/cases/:id/intake-verification", validateObjectId("id"), requireRoles("agent", "manager", "org_admin", "platform_admin"), async (req, res) => {
   const input = intakeDecisionSchema.parse(req.body);
   const record = await CaseRecord.findOne({ _id: req.params.id, ...caseScope(req.auth!) });
@@ -92,7 +90,6 @@ caseActionsRouter.post("/cases/:id/intake-verification", validateObjectId("id"),
   if (input.decision === "rejected" && input.residentId) throw new HttpError(422, "Không chọn người thuê khi từ chối.");
   const now = new Date();
   if (input.residentId) {
-    // The resident must be allowed to report for this exact unit.
     const unit = await RentalUnit.exists({ organizationId: req.auth!.organizationId, propertyCode: record.propertyCode, code: record.unitCode, residentIds: input.residentId });
     const resident = unit ? await User.findOne({ _id: input.residentId, organizationId: req.auth!.organizationId, role: "requester", active: true })
       .select("name").lean<{ _id: mongoose.Types.ObjectId; name: string }>() : null;
@@ -179,7 +176,6 @@ caseActionsRouter.post("/cases/:id/reopen", validateObjectId("id"), requireRoles
   res.json({ case: presentCase(record, req.auth!) });
 });
 
-/* ── Case Comments ── */
 
 caseActionsRouter.post("/cases/:id/comments", validateObjectId("id"), async (req, res) => {
   const input = commentSchema.parse(req.body);
@@ -190,7 +186,6 @@ caseActionsRouter.post("/cases/:id/comments", validateObjectId("id"), async (req
   const record = await CaseRecord.findOne(filter);
   if (!record) throw new HttpError(404, "Không tìm thấy hồ sơ.");
 
-  // A retry after a dropped connection carries the same key: answer with the stored comment instead of adding it again.
   const rawKey = req.get("Idempotency-Key");
   const clientKeyHash = rawKey === undefined ? undefined
     : createHash("sha256").update(`${req.auth!.id}:${z.string().regex(/^[A-Za-z0-9_-]{16,128}$/).parse(rawKey)}`).digest("hex");
@@ -231,7 +226,6 @@ caseActionsRouter.post("/cases/:id/comments", validateObjectId("id"), async (req
   try {
     await record.save();
   } catch (error) {
-    // Two overlapping posts with the same key: the one that lost the version race answers with the stored comment.
     if (clientKeyHash && error instanceof mongoose.Error.VersionError) {
       const current = await CaseRecord.findOne(filter);
       const stored = current?.comments.find((comment: any) => comment.clientKeyHash === clientKeyHash);
@@ -284,9 +278,9 @@ caseActionsRouter.post("/cases/:id/comments", validateObjectId("id"), async (req
     });
     try {
       const requester = await User.findOne({ _id: record.requesterId, organizationId: req.auth!.organizationId, active: true }).select("email").lean<{ email: string }>();
-      if (requester) await enqueueEmail({ to: requester.email, subject: `[CaseFlow] Hồ sơ ${record.code} có phản hồi mới`,
-        html: "<p>Nhân viên đã phản hồi hồ sơ của bạn. Vui lòng đăng nhập CaseFlow để xem chi tiết.</p>",
-        text: `Có phản hồi mới. Xem chi tiết: ${new URL(`/cases/${record._id}`, config.WEB_ORIGIN).toString()}` }, `${record._id}:${record.events.at(-1)?._id}:requester`);
+      if (requester) await enqueueEmail({ to: requester.email, ...emailCaseUpdate({ code: record.code, title: record.title, description: record.description, status: record.status,
+        summary: `Nhân viên ${req.auth!.name} đã phản hồi yêu cầu của bạn:`, reply: input.body,
+        url: new URL(`/cases/${record._id}`, config.WEB_ORIGIN).toString() }) }, `${record._id}:${record.events.at(-1)?._id}:requester`);
     } catch { console.warn("[Case comment] Unable to enqueue notification email."); }
   }
 

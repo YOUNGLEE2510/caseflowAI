@@ -4,13 +4,11 @@ import { z } from "zod";
 import { validateObjectId } from "../middleware/validateId.js";
 import { isAiHidden } from "../services/aiVisibility.js";
 
-// Predicted-risk warnings carry an AI score; hidden viewers only get breaches (facts).
 const hiddenAiNotifications = (req: import("express").Request): Record<string, unknown> =>
   isAiHidden(req.auth) ? { $nor: [{ type: "sla_warning", title: { $regex: "nguy cơ" } }] } : {};
 
 export const notificationRouter = Router();
 
-/* Lấy danh sách thông báo của user hiện tại */
 notificationRouter.get("/", async (req, res) => {
   const { limit, skip, unread } = z.object({
     limit: z.coerce.number().finite().int().min(1).max(50).default(20),
@@ -33,7 +31,6 @@ notificationRouter.get("/", async (req, res) => {
   res.json({ notifications, total, unreadCount });
 });
 
-/* Đếm thông báo chưa đọc */
 notificationRouter.get("/unread-count", async (req, res) => {
   const count = await Notification.countDocuments({
     organizationId: req.auth!.organizationId,
@@ -44,7 +41,6 @@ notificationRouter.get("/unread-count", async (req, res) => {
   res.json({ count });
 });
 
-/* Đánh dấu đã đọc 1 thông báo */
 notificationRouter.patch("/:id/read", validateObjectId("id"), async (req, res) => {
   const notification = await Notification.findOneAndUpdate(
     { _id: req.params.id, organizationId: req.auth!.organizationId, userId: req.auth!.id },
@@ -58,7 +54,6 @@ notificationRouter.patch("/:id/read", validateObjectId("id"), async (req, res) =
   res.json({ notification });
 });
 
-/* Đánh dấu tất cả đã đọc */
 notificationRouter.post("/read-all", async (req, res) => {
   const result = await Notification.updateMany(
     { organizationId: req.auth!.organizationId, userId: req.auth!.id, read: false },
@@ -67,7 +62,6 @@ notificationRouter.post("/read-all", async (req, res) => {
   res.json({ updated: result.modifiedCount });
 });
 
-/* Xóa thông báo cũ (>30 ngày) */
 notificationRouter.delete("/cleanup", async (req, res) => {
   const cutoff = new Date(Date.now() - 30 * 24 * 3_600_000);
   const result = await Notification.deleteMany({

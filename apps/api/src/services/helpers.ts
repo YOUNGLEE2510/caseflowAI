@@ -4,7 +4,6 @@ import { AuditLog, Notification, CaseRecord } from "../models.js";
 import type { UserRole } from "../models.js";
 import { queuePush } from "./push.js";
 
-/* ── Audit Log Helper ── */
 
 interface AuditEntry {
   organizationId: string;
@@ -39,7 +38,6 @@ export function auditFromReq(req: Request) {
   };
 }
 
-/* ── Notification Helper ── */
 
 interface NotifyParams {
   organizationId: string;
@@ -61,7 +59,6 @@ export async function notify(params: NotifyParams) {
       const result = await Notification.updateOne({ deliveryKey }, { $setOnInsert: { ...params, deliveryKey } }, { upsert: true });
       if (!result.upsertedCount) return;
     } else await Notification.create(params);
-    // A new assignment also reaches the assignee's phone or desktop; the title holds only the case code.
     if (params.type === "case_assigned") queuePush(params.organizationId, [params.userId],
       { title: params.title, body: "Mở CaseFlow để xem chi tiết.", url: params.actionUrl || "/cases" });
   } catch (error) {

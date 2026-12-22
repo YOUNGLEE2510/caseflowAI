@@ -8,12 +8,10 @@ const userSchema = new Schema(
     name: { type: String, required: true, trim: true },
     email: { type: String, required: true, lowercase: true, trim: true },
     googleSubject: { type: String, select: false },
-    // Legacy: Microsoft sign-in was removed; kept so existing documents and the index stay valid.
     microsoftObjectId: { type: String, select: false },
     microsoftTenantId: { type: String, select: false },
     passwordHash: { type: String, required: true, select: false },
     role: { type: String, enum: USER_ROLES, required: true },
-    // Demotion must not allow a peer to replace a manager's credentials and promote them again.
     managerCredentialProtected: { type: Boolean, default: false, select: false },
     personnelManager: { type: Boolean, default: false },
     team: { type: String, default: "" },
@@ -39,7 +37,6 @@ const userSchema = new Schema(
     lastLoginAt: { type: Date, default: null },
     tokenVersion: { type: Number, default: 0 },
     mustChangePassword: { type: Boolean, default: false },
-    // Browser push registrations; each is only used while the sign-in session that created it is valid.
     pushDevices: { type: [{ _id: false, token: String, sessionId: String, createdAt: Date }], select: false, default: undefined },
     mfaEnabled: { type: Boolean, default: false },
     mfaSecret: { type: String, select: false },
@@ -47,11 +44,9 @@ const userSchema = new Schema(
     mfaPendingUntil: { type: Date, select: false },
     mfaLastStep: { type: Number, default: -1, select: false },
     mfaRecoveryHashes: { type: [String], select: false },
-    // User study: hide AI suggestions from this staff account (set by org admins only).
     aiSuggestionsHidden: { type: Boolean, default: false },
     aiVisibilityChangedAt: { type: Date, default: null },
     aiVisibilityChangedById: { type: Schema.Types.ObjectId, ref: "User", default: null },
-    // Pseudonymous participant code (p01, p02…); never a name.
     studyCode: { type: String, default: null, match: /^p\d{2}$/ }
   },
   { timestamps: true }

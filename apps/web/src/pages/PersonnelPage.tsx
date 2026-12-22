@@ -10,7 +10,6 @@ import { useToast } from "../components/Toast";
 import { ErrorState, LoadingState, Pagination } from "../components/ui";
 import { useLocale } from "../i18n";
 
-/** Open cases against the limit, with the share shown as text as well as colour. */
 function LoadMeter({ open, limit, label }: { open: number; limit: number; label: string }) {
   const share = limit > 0 ? open / limit : 0;
   const tone = share > 1 ? "over" : share > 0.85 ? "high" : share >= 0.6 ? "medium" : "low";
@@ -40,7 +39,6 @@ export function PersonnelPage() {
   const [editing, setEditing] = useState<Member | null>(null);
   const editorRef = useRef<HTMLFormElement>(null);
   const editingId = editing?._id;
-  // Bring the edit form into view when a row's pencil is pressed, and put the keyboard in its first field.
   useEffect(() => {
     const form = editorRef.current;
     if (!editingId || !form) return;
@@ -55,7 +53,6 @@ export function PersonnelPage() {
   async function save() {
     if (!editing || busy) return;
     const openWork = editing.employmentStatus !== "working" && editing.workload.open > 0;
-    // Only ask first when the change leaves open cases without an available assignee.
     if (openWork && !await confirm({
       title: text("Lưu hồ sơ nhân sự?", "Save personnel record?"),
       message: text(`${editing.name} · Còn ${editing.workload.open} hồ sơ đang xử lý; cần phân công lại thủ công.`, `${editing.name} · ${editing.workload.open} open cases must be reassigned manually.`)

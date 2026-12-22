@@ -88,7 +88,6 @@ describe("unit board", () => {
     expect((await status("A301", people.manager, { occupancyStatus: "vacant", releaseResidents: true, note: "Đã bàn giao" })).status).toBe(204);
     const board = await call("/rental/units", people.manager);
     expect(board.body.units.find((unit: any) => unit.code === "A301")).toMatchObject({ occupancyStatus: "vacant", readinessStatus: "needs_cleaning", residentCount: 0, rentable: false });
-    // The released tenant can no longer report for the unit.
     const create = await call("/cases", people.tenant, "POST", { description: "Nước yếu trong căn từ sáng", propertyCode: "TOWER-A", unitCode: "A301" });
     expect(create.status).toBe(403);
     const history = await call("/rental/units/TOWER-A/A301/status", people.manager);

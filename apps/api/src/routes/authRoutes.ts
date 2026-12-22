@@ -163,14 +163,12 @@ authRouter.post("/auth/refresh", async (req, res) => {
     res.json({ token: issueAccessToken(session.user, session.familyId), user: publicUser(session.user, session.organization, session.mfaVerified), remember: session.remember });
   } catch (error) {
     if (error instanceof HttpError && error.status === 401) clearRefreshCookie(res);
-    // Why a session could not be restored (no token values): diagnoses "reload signs me out".
     if (error instanceof HttpError) console.warn(JSON.stringify({ level: "warn", event: "auth.refresh_rejected", status: error.status,
       reason: (error as HttpError & { reason?: string }).reason || error.message, origin: req.headers.origin || null, requestId: req.requestId }));
     throw error;
   }
 });
 
-/* Google OAuth only links an already provisioned, active CaseFlow account. */
 authRouter.get("/auth/google", async (req, res) => {
   const parsed = googleStartSchema.safeParse(req.query);
   if (!parsed.success) {
@@ -274,14 +272,12 @@ authRouter.get("/auth/google/callback", async (req, res) => {
       { returnDocument: "after" }
     ).lean<PublicUserSource>();
     if (!user) {
-      // The person has proven they own this address, so saying it has no account reveals nothing to others.
       console.warn("[Google OAuth] No active account is linked to the Google identity");
       loginRedirect(res, "no_account", organization.slug);
       return;
     }
 
     const rawTicket = randomBytes(32).toString("hex");
-    // Binds the ticket to this browser, so a link carrying someone else's ticket cannot sign a victim in.
     const browserKey = randomBytes(32).toString("hex");
     res.cookie(GOOGLE_TICKET_COOKIE, browserKey, { ...googleTicketCookie(), maxAge: 60_000 });
     await OAuthLoginTicket.create({

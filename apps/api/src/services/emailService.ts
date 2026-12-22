@@ -1,15 +1,6 @@
 import { config } from "../config.js";
 import type { Transporter } from "nodemailer";
 
-/**
- * Email service abstraction.
- *
- * - In production: sends real emails via SMTP (requires SMTP_HOST env).
- * - In development / when unconfigured: logs to console (log-only mode).
- *
- * This allows the full email flow to be coded and tested without requiring
- * actual SMTP credentials during development or local trials.
- */
 
 interface EmailPayload {
   to: string | string[];
@@ -42,7 +33,6 @@ const smtpConfigured =
   Boolean(config.SMTP_PASS) &&
   Boolean(config.SMTP_FROM);
 
-// Reserved endings (demo and test accounts) can never receive mail; sending to them only produces bounces.
 export const canReceiveMail = (address: string) => !/(\.(local|localhost|test|invalid|example)|@example\.(com|net|org))$/i.test(address.trim());
 
 let transporter: Transporter | null = null;
@@ -75,13 +65,11 @@ export async function sendEmail(payload: EmailPayload): Promise<{ sent: boolean;
   const transport = await getTransporter();
 
   if (!transport) {
-    // Do not log bodies: password-reset links and other sensitive action URLs may be present.
     console.log(`[Email LOG] Delivery disabled for ${recipients.length} recipient(s): ${payload.subject}`);
     return { sent: false, mode: "log" };
   }
 
   const deliverable = recipients.filter(canReceiveMail);
-  // Reported as sent so the outbox does not retry something that can never arrive.
   if (!deliverable.length) {
     console.log(`[Email SMTP] Skipped ${recipients.length} undeliverable demo address(es): ${payload.subject}`);
     return { sent: true, mode: "skipped" };
@@ -103,7 +91,6 @@ export async function sendEmail(payload: EmailPayload): Promise<{ sent: boolean;
   }
 }
 
-/* ── Pre-built Templates ── */
 
 export function emailCaseAssigned(caseCode: string, title: string, assigneeName: string, url: string) {
   caseCode = escapeHtml(caseCode); title = escapeHtml(title); assigneeName = escapeHtml(assigneeName); url = safeUrl(url);
@@ -121,16 +108,38 @@ export function emailCaseAssigned(caseCode: string, title: string, assigneeName:
   };
 }
 
-export function emailCaseResolved(caseCode: string, title: string, requesterName: string, url: string) {
-  caseCode = escapeHtml(caseCode); title = escapeHtml(title); requesterName = escapeHtml(requesterName); url = safeUrl(url);
+const CASE_STATUS_LABELS: Record<string, string> = {
+  new: "Mới", triaged: "Đã phân loại", in_progress: "Đang xử lý", waiting: "Chờ phản hồi", resolved: "Đã giải quyết", closed: "Đã đóng"
+};
+
+const DESCRIPTIVE_EVENTS = new Set(["assigned", "title_changed", "merged", "auto_closed", "intake_verified"]);
+
+export function describeCaseEvent(kind: string, label: string | undefined, status: string) {
+  if (kind === "created") return "Yêu cầu của bạn đã được tiếp nhận.";
+  if (label && DESCRIPTIVE_EVENTS.has(kind)) return `${label}.`;
+  if (status === "waiting") return "Nhân viên đang chờ bạn bổ sung thông tin.";
+  if (status === "resolved") return "Yêu cầu đã được xử lý. Bạn kiểm tra kết quả rồi xác nhận đóng, hoặc mở lại nếu chưa ổn.";
+  if (status === "in_progress") return "Yêu cầu của bạn đang được xử lý.";
+  if (status === "closed") return "Hồ sơ đã được đóng.";
+  return "Hồ sơ của bạn vừa được cập nhật.";
+}
+
+export function emailCaseUpdate(input: { code: string; title: string; status: string; summary: string; description?: string; reply?: string; url: string }) {
+  const status = CASE_STATUS_LABELS[input.status] || input.status;
+  const reply = input.reply && input.reply.length > 300 ? `${input.reply.slice(0, 300).trimEnd()}…` : input.reply;
+  const description = input.description && input.description.length > 500 ? `${input.description.slice(0, 500).trimEnd()}…` : input.description;
+  const url = plainSafeUrl(input.url);
   return {
-    subject: `[CaseFlow] Yêu cầu ${caseCode} đã được giải quyết`,
+    subject: `[CaseFlow] Hồ sơ ${input.code}: ${reply ? "có phản hồi mới" : status.toLowerCase()}`,
+    text: [`Hồ sơ ${input.code}: ${input.title}`, `Trạng thái: ${status}`, ...(description ? [`Nội dung yêu cầu: ${description}`] : []), "", input.summary, ...(reply ? ["", `"${reply}"`] : []), "", `Xem chi tiết: ${url}`].join("\n"),
     html: `
       <div style="font-family: system-ui, sans-serif; max-width: 560px; margin: 0 auto;">
-        <h2 style="color: #4f7a55;">Yêu cầu của bạn đã được xử lý</h2>
-        <p>Xin chào <strong>${requesterName}</strong>,</p>
-        <p>Hồ sơ <strong>${caseCode}</strong> — "${title}" đã hoàn tất. Vui lòng kiểm tra kết quả.</p>
-        <a href="${url}" style="display: inline-block; padding: 10px 20px; background: #155c4d; color: white; text-decoration: none; border-radius: 6px;">Xem chi tiết</a>
+        <h2 style="color: #155c4d;">${escapeHtml(input.title)}</h2>
+        <p style="color: #666;">Hồ sơ <strong>${escapeHtml(input.code)}</strong> · Trạng thái: <strong>${escapeHtml(status)}</strong></p>
+        ${description ? `<p style="margin-bottom: 4px; color: #666;">Nội dung yêu cầu</p><p style="margin-top: 0; white-space: pre-wrap;">${escapeHtml(description)}</p>` : ""}
+        <p><strong>${escapeHtml(input.summary)}</strong></p>
+        ${reply ? `<blockquote style="margin: 0 0 16px; padding: 8px 12px; border-left: 3px solid #155c4d; background: #f4f6f5; white-space: pre-wrap;">${escapeHtml(reply)}</blockquote>` : ""}
+        <a href="${escapeHtml(url)}" style="display: inline-block; padding: 10px 20px; background: #155c4d; color: white; text-decoration: none; border-radius: 6px;">Xem hồ sơ trên web</a>
         <p style="color: #666; font-size: 13px; margin-top: 24px;">— CaseFlow Service Intelligence</p>
       </div>
     `

@@ -31,7 +31,6 @@ incidentActions.get("/cases/:id/related", manage, validateObjectId("id"), requir
   const matches = await findRelatedCases(asInput(source), candidates.map(asInput));
   res.json({ matches: matches.map(match => ({ ...match, code: candidates.find(item => String(item._id) === match.id)?.code })) });
 });
-/** Tolerates a browser clock a little behind the server's. */
 const CLOCK_SKEW_MS = 2 * 60_000;
 const createInput = z.object({ caseCode: code, title: z.string().trim().min(3).max(160) }).strict();
 const updateInput = z.object({
@@ -153,7 +152,6 @@ incidentActions.patch("/incidents/:id", manage, validateObjectId("id"), async (r
   if (input.ownerId && !owner) throw new HttpError(422, "Người phụ trách không hợp lệ.");
   const appointmentAt = input.appointmentAt ? new Date(input.appointmentAt) : null;
   const appointmentChanged = (incident.appointmentAt?.getTime() ?? null) !== (appointmentAt?.getTime() ?? null);
-  // A new or moved appointment must be in the future; an existing one that has passed can be kept while other fields change.
   if (appointmentChanged && appointmentAt && appointmentAt.getTime() < Date.now() - CLOCK_SKEW_MS) {
     throw new HttpError(422, "Lịch hẹn sửa phải sau thời điểm hiện tại.");
   }

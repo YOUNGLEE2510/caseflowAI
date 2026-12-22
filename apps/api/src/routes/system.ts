@@ -9,7 +9,6 @@ import { auditFromReq, logAudit } from "../services/helpers.js";
 
 export const systemRouter = Router();
 systemRouter.use(requireRoles("manager", "org_admin", "platform_admin"));
-// System operations are for admins and the operations head (personnel manager), not every team lead.
 systemRouter.use((req, _res, next) => {
   if (req.auth!.role === "manager" && !req.auth!.personnelManager) throw new HttpError(403, "Chỉ quản trị và trưởng phòng vận hành được xem vận hành hệ thống.");
   next();
@@ -42,8 +41,6 @@ systemRouter.post("/jobs/:id/retry", async (req, res) => {
 systemRouter.get("/status", async (req, res) => {
   const scope = { organizationId: req.auth!.organizationId };
   const [ai, overdueCases, unassignedCases, draftArticles, users, storage] = await Promise.all([
-    // The serverless AI service can take several seconds to start; use the same timeout as real AI
-    // calls, and report a timeout as "warming up" rather than as a failure.
     fetch(`${config.AI_SERVICE_URL}/health`, { signal: AbortSignal.timeout(config.AI_REQUEST_TIMEOUT_MS),
       headers: config.AI_INTERNAL_TOKEN ? { "X-Internal-Token": config.AI_INTERNAL_TOKEN } : {} }).then(async (response) => {
       if (!response.ok) throw new Error("AI unavailable");

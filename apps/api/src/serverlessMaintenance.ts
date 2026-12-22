@@ -1,10 +1,3 @@
-/**
- * Serverless deployments have no long-lived process for setInterval workers.
- * Instead, each finished request may trigger due maintenance in the background:
- * - a per-instance throttle keeps the database out of the hot path;
- * - a non-released database lease (TTL = interval) makes each task run at most
- *   once per interval across all instances.
- */
 export interface MaintenanceTask {
   key: string;
   intervalMs: number;
@@ -17,7 +10,6 @@ export interface MaintenanceOptions {
   logger?: Pick<Console, "warn">;
 }
 
-/** Keeps a serverless invocation alive for work started after the response (Vercel request context). */
 export function vercelWaitUntil(work: Promise<unknown>) {
   const store = (globalThis as Record<symbol, { get?: () => { waitUntil?: (promise: Promise<unknown>) => void } } | undefined>)[Symbol.for("@vercel/request-context")];
   store?.get?.()?.waitUntil?.(work);

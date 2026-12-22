@@ -1,7 +1,6 @@
 import { EyeOff } from "lucide-react";
 import { useLocale } from "../i18n";
 
-/** Neutral notice for staff accounts in the study's manual condition (AI suggestions withheld). */
 export function AiHiddenNotice() {
   const { text } = useLocale();
   return (

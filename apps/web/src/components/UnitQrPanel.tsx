@@ -8,7 +8,6 @@ import { formatDate } from "./ui";
 
 type QrState = { propertyCode: string; unitCode: string; enabled: boolean; issuedAt: string | null; path: string | null };
 
-// Printable card: QR code plus the unit code and a short instruction.
 async function renderCard(url: string, unitCode: string, propertyName: string) {
   const qr = document.createElement("canvas");
   await QRCode.toCanvas(qr, url, { width: 480, margin: 2, errorCorrectionLevel: "M" });
@@ -31,7 +30,6 @@ async function renderCard(url: string, unitCode: string, propertyName: string) {
 
 export function UnitQrPanel({ properties, units, initialProperty = "", initialUnit = "" }: {
   properties: { code: string; name: string }[]; units: { propertyCode: string; code: string }[];
-  /** Preselect a unit when opened from the unit board. */
   initialProperty?: string; initialUnit?: string;
 }) {
   const { text } = useLocale();

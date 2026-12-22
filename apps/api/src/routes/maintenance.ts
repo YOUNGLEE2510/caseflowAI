@@ -36,8 +36,6 @@ maintenanceRouter.put("/rental/tasks/:key", manage, async (req, res) => {
   const key = z.string().regex(/^[a-z\d-]{16,64}$/i).parse(req.params.key);
   const input = create.parse(req.body);
   const actor = auditFromReq(req);
-  // A new task due in the past would be overdue the moment it is created; allow a little browser clock skew.
-  // A replay of an already created task keeps returning it, as the idempotency key promises.
   if (new Date(input.dueAt).getTime() < Date.now() - 2 * 60_000
     && !await MaintenanceTask.exists({ organizationId: actor.organizationId, key })) {
     throw new HttpError(422, "Hạn sửa chữa phải sau thời điểm hiện tại.");

@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { AlertCircle, Inbox } from "lucide-react";
 import { useLocale } from "../../i18n";
 
-/** Spinner for short waits. Use SkeletonList or TableSkeleton when the shape of the content is known. */
 export function LoadingState({ label = "Đang tải dữ liệu" }: { label?: string }) {
   return (
     <div className="state-panel" role="status" aria-live="polite" aria-busy="true">
@@ -12,7 +11,6 @@ export function LoadingState({ label = "Đang tải dữ liệu" }: { label?: st
   );
 }
 
-/** Placeholder rows that keep the page height steady while a list loads. */
 export function SkeletonList({ rows = 5, label = "Đang tải dữ liệu" }: { rows?: number; label?: string }) {
   return (
     <div className="skeleton-list" role="status" aria-live="polite" aria-busy="true">
@@ -28,7 +26,6 @@ export function SkeletonList({ rows = 5, label = "Đang tải dữ liệu" }: { 
   );
 }
 
-/** The same placeholder inside a table body: pass the column count so the header does not jump. */
 export function TableSkeleton({ rows = 6, columns = 5, label = "Đang tải dữ liệu" }: { rows?: number; columns?: number; label?: string }) {
   return (
     <tbody aria-busy="true">
@@ -59,7 +56,6 @@ export function ErrorState({ message, onRetry, title }: { message: string; onRet
   );
 }
 
-/** Says why nothing is shown and, when there is one, offers the next step. */
 export function EmptyState({ title, detail, action, icon }: { title: string; detail: string; action?: ReactNode; icon?: ReactNode }) {
   return (
     <div className="empty-state">
@@ -71,7 +67,6 @@ export function EmptyState({ title, detail, action, icon }: { title: string; det
   );
 }
 
-/** Confirmation after a write, announced to screen readers; `detail` carries the next step. */
 export function SuccessState({ title, detail, action }: { title: string; detail?: string; action?: ReactNode }) {
   return (
     <div className="state-panel state-success" role="status" aria-live="polite">

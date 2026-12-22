@@ -13,21 +13,17 @@ interface Response {
   hidden?: boolean;
 }
 
-/** Puts a cited draft into the reply box. Staff edit it and press send themselves. */
 export function ReplyDraftButton({ caseId, disabled, hasText, getText, onDraft }: {
   caseId: string;
   disabled: boolean;
   hasText: boolean;
-  /** Current reply box content, read when the draft arrives: typing during drafting must not be lost. */
   getText: () => string;
   onDraft: (value: string) => void;
 }) {
   const { text } = useLocale();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
-  // A draft that arrived after the person started typing waits here until they choose what to do with it.
   const [pending, setPending] = useState<{ value: string; decisionPath: string } | null>(null);
-  // Only offered when a model is configured for this organisation; otherwise the page is unchanged.
   const [available, setAvailable] = useState(false);
   useEffect(() => {
     let active = true;
@@ -67,7 +63,6 @@ export function ReplyDraftButton({ caseId, disabled, hasText, getText, onDraft }
           : text("Chưa soạn được: không có tài liệu phù hợp, mô hình không trả lời hoặc đã hết hạn mức.", "No draft: no matching document, the model did not answer, or the allowance is used up."));
         return;
       }
-      // Source markers are for staff; the resident should not receive "[S1]".
       const value = item.content.replace(/\s*\[S\d+\]/g, "").trim();
       const sources = `${text("Đã soạn từ", "Drafted from")}: ${recommendation.citations.map(source => source.title).join("; ")}.`;
       const decisionPath = `/recommendations/${recommendation._id}/items/${item._id}`;
@@ -91,7 +86,6 @@ export function ReplyDraftButton({ caseId, disabled, hasText, getText, onDraft }
     <button type="button" className="button button-secondary button-small" disabled={disabled || busy || hasText} onClick={() => void draft()}>
       <Sparkles size={15} aria-hidden="true" />{busy ? text("Đang soạn", "Drafting") : text("Soạn trả lời từ kho tri thức", "Draft from the knowledge base")}
     </button>
-    {/* Never overwrite what someone has typed. */}
     {hasText && !note ? <span>{text("Xóa nội dung đang viết để soạn nháp.", "Clear the box to draft.")}</span> : null}
     {note ? <span role="status">{note}</span> : null}
     {pending ? <>

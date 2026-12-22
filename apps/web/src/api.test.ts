@@ -23,7 +23,6 @@ describe("API session handling", () => {
     vi.stubGlobal("fetch", fetcher);
     const start = Date.now();
     const pending = restoreSession();
-    // Simulate another tab finishing refresh 20ms later
     setTimeout(() => {
       localStorage.removeItem("caseflow_refresh_pending");
       window.dispatchEvent(new StorageEvent("storage", { key: "caseflow_refresh_pending", newValue: null }));

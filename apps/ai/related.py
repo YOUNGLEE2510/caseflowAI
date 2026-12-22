@@ -50,7 +50,6 @@ def rank_related(request: RelatedRequest, baseline=False):
             signals.append("same_asset")
         if same_unit:
             signals.append("same_unit")
-        # Location signals cannot establish a common cause without textual evidence.
         score = 0.8 * score + (0.15 if same_asset and similarity >= 0.2 else 0) + (0.05 if same_unit and similarity >= 0.2 else 0)
         if score >= request.threshold:
             matches.append({"id": item.id, "title": item.title, "score": round(score, 4),

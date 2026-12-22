@@ -56,7 +56,6 @@ app.use("/api/auth/login", rateLimit({
 app.use("/api/auth/google", rateLimit({
   windowMs: 60_000,
   limit: config.OAUTH_RATE_LIMIT_PER_MINUTE,
-  // Start, callback and exchange count separately: one sign-in uses all three, and a building shares one IP.
   keyGenerator: req => `google:${req.ip || "unknown"}:${req.path}`,
   standardHeaders: "draft-7",
   legacyHeaders: false,
@@ -67,7 +66,6 @@ const passwordResetIdentity = (req: express.Request) => createHash("sha256").upd
   typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : ""
 ])).digest("hex");
 const passwordResetLimitMessage = { message: "Yêu cầu đặt lại mật khẩu quá nhiều lần. Vui lòng thử lại sau." };
-// Request: one bucket per recipient (independent of IP and unused body fields) plus one per IP.
 app.use("/api/auth/password-reset/request", rateLimit({
   windowMs: 15 * 60_000, limit: 5, keyGenerator: req => `reset-recipient:${passwordResetIdentity(req)}`,
   standardHeaders: "draft-7", legacyHeaders: false, message: passwordResetLimitMessage
@@ -75,13 +73,10 @@ app.use("/api/auth/password-reset/request", rateLimit({
   windowMs: 15 * 60_000, limit: 20, keyGenerator: req => `reset-ip:${req.ip || "unknown"}`,
   standardHeaders: "draft-7", legacyHeaders: false, message: passwordResetLimitMessage
 }));
-// Confirm: tokens are 256-bit random, so limit attempts per IP rather than per submitted token.
 app.use("/api/auth/password-reset/confirm", rateLimit({
   windowMs: 15 * 60_000, limit: 10, keyGenerator: req => `reset-confirm:${req.ip || "unknown"}`,
   standardHeaders: "draft-7", legacyHeaders: false, message: passwordResetLimitMessage
 }));
-// Public QR intake: per-code limits stop flooding one unit; per-IP limits are loose
-// because many residents may share one building or carrier NAT address.
 const qrLimitMessage = { message: "Bạn gửi quá nhiều lần. Vui lòng thử lại sau hoặc gọi trực tiếp ban quản lý." };
 const qrCodeKey = (req: express.Request) => createHash("sha256").update(String(req.params.token || "")).digest("hex");
 app.use("/api/public/qr", rateLimit({

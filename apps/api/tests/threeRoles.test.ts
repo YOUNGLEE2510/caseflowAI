@@ -54,7 +54,6 @@ it("stops a manager from locking themself out or taking over another manager", a
   expect(await call("manager", `/users/${people.manager._id}`, "PATCH", { role: "agent", team: "IT" })).toBe(403);
   expect(await call("manager", `/users/${people.manager._id}`, "PATCH", { active: false })).toBe(403);
   expect(await call("manager", `/users/${people.director._id}/password`, "PATCH", { password: "AnotherPassword123!" })).toBe(403);
-  // Saving a former administrator without changing the role is not a role change.
   expect(await call("manager", `/users/${people.director._id}`, "PATCH", { role: "manager", title: "Giám đốc" })).toBe(200);
   expect((await models.User.findById(people.director._id)).role).toBe("org_admin");
 });

@@ -1,5 +1,3 @@
-// User-study support: staff accounts in the "manual" condition must not see anything the AI
-// produced. AI keeps running and storing its output; this module only withholds it on the way out.
 import type { NextFunction, Request, Response } from "express";
 import type { AuthUser } from "../middleware/auth.js";
 
@@ -7,11 +5,6 @@ export const isAiHidden = (auth: Pick<AuthUser, "role" | "aiHidden"> | undefined
 
 const NEUTRAL_REVIEW_LABEL = "Đã xác nhận phân loại";
 
-/**
- * Keep only the processing state and a neutral review state of `ai` (the workflow needs to know
- * whether routing was confirmed, but "corrected" would reveal that the AI disagreed), and drop or
- * neutralise AI wording in the timeline.
- */
 export function stripAiFromCase<T extends Record<string, any>>(value: T): T {
   const result: Record<string, any> = { ...value };
   const reviewed = Boolean(value.ai?.reviewStatus) && value.ai.reviewStatus !== "pending";
@@ -28,7 +21,6 @@ export function stripAiFromCase<T extends Record<string, any>>(value: T): T {
   return result as T;
 }
 
-/** Empty, well-formed responses for AI-only endpoints (see contracts/api.md). */
 export const hiddenShapes = {
   analysis: { analysis: null, hidden: true },
   recommendation: { recommendation: null, hidden: true },
@@ -36,7 +28,6 @@ export const hiddenShapes = {
   knowledge: { answer: "", citations: [], hidden: true }
 } as const;
 
-/** Route guard: answer AI-only endpoints with an empty shape for hidden viewers. */
 export function requireAiVisible(shape: Record<string, unknown>) {
   return (req: Request, res: Response, next: NextFunction) => {
     if (isAiHidden(req.auth)) {

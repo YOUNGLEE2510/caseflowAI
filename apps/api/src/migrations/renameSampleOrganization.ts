@@ -1,6 +1,3 @@
-// One-off rename of the rental sample organizations: removes "demo" from slugs, names,
-// login emails and scripted record codes. Dry run by default; writing needs
-// RENAME_CONFIRM=caseflow-rental. Passwords, ids and history are left untouched.
 import mongoose from "mongoose";
 import { connectDatabase } from "../db.js";
 
@@ -54,7 +51,6 @@ try {
       await db.collection("knowledgearticles").updateMany({ organizationId: { $in: orgIds }, version: "demo-1" }, { $set: { version: "v1" } });
     }
 
-    // Report any other visible text that still says "demo" (names, titles), without changing it.
     const leftovers: Record<string, number> = {};
     for (const [collection, fields] of Object.entries({ users: ["name", "title"], services: ["name", "description"], caserecords: ["title"], rentalproperties: ["name"], knowledgearticles: ["title"], incidents: ["title"] })) {
       const count = await db.collection(collection).countDocuments({ organizationId: { $in: orgIds }, $or: fields.map(field => ({ [field]: { $regex: /demo/i } })) });

@@ -20,7 +20,6 @@ export function NewCasePage() {
   const { user } = useAuth();
   const confirm = useConfirmation();
   const { data: serviceData } = useApiData<{ services: ServiceDefinition[] }>("/services");
-  // The draft lives in this tab's sessionStorage: it survives moving between pages and is gone when the tab closes.
   const draftKey = `caseflow.draft.new-case.${user?.id || "anonymous"}`;
   const aiHidden = Boolean(user?.aiSuggestionsHidden && user.role !== "requester");
   const [initialDraft] = useState(() => readDraft(draftKey));
@@ -38,7 +37,6 @@ export function NewCasePage() {
     assets: { propertyCode: string; unitCode: string; code: string; name: string }[];
     emergencyPhone?: string;
   }>("/rental/catalog");
-  // A resident linked to exactly one unit does not need to pick it every time.
   useEffect(() => {
     if (user?.role !== "requester" || propertyCode || unitCode || catalog?.units.length !== 1) return;
     setPropertyCode(catalog.units[0].propertyCode);
@@ -73,19 +71,18 @@ export function NewCasePage() {
         if (!hasDraft) { sessionStorage.removeItem(draftKey); return; }
         sessionStorage.setItem(draftKey, JSON.stringify({ title, description, serviceKey, customFields, propertyCode, unitCode, assetCode,
           priority, channel, requesterId, savedAt: new Date().toISOString() } satisfies CaseDraft));
-      } catch { /* Storage can be unavailable; the form still works. */ }
+      } catch { }
     }, 400);
     return () => window.clearTimeout(timer);
   }, [draftKey, hasDraft, title, description, serviceKey, customFields, propertyCode, unitCode, assetCode, priority, channel, requesterId]);
   useEffect(() => {
-    // Closing or reloading the tab would lose attached files and the draft itself.
     if (!hasDraft) return;
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [hasDraft]);
   function discardDraft() {
-    try { sessionStorage.removeItem(draftKey); } catch { /* ignore */ }
+    try { sessionStorage.removeItem(draftKey); } catch { }
     setTitle(""); setDescription(""); setServiceKey(""); setCustomFields({}); setPropertyCode(""); setUnitCode(""); setAssetCode("");
     setPriority("normal"); setChannel("portal"); setRequesterId(""); setDraftRestoredAt("");
   }
@@ -93,7 +90,6 @@ export function NewCasePage() {
   const [analysis, setAnalysis] = useState<IntakeAnalysis | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const analysisRequest = useRef<AbortController | null>(null);
-  // Taking the proposed title must not discard the panel that proposed it.
   const keptTitle = useRef<string | null>(null);
   useEffect(() => {
     if (keptTitle.current === title) { keptTitle.current = null; return; }
@@ -169,7 +165,7 @@ export function NewCasePage() {
           failedUploads.push(file.name);
         }
       }
-      try { sessionStorage.removeItem(draftKey); } catch { /* ignore */ }
+      try { sessionStorage.removeItem(draftKey); } catch { }
       navigate(`/cases/${response.case._id}`, {
         state: failedUploads.length
           ? {

@@ -18,7 +18,6 @@ knowledgeRouter.get("/knowledge/:id/versions/:version", async (req, res) => {
   const isEffective = (value: { effectiveAt?: Date; expiresAt?: Date | null }) => Boolean(value.effectiveAt && new Date(value.effectiveAt) <= now && (!value.expiresAt || new Date(value.expiresAt) > now));
   if (req.auth!.role === "requester" && (article.status !== "published" || article.audience !== "all" || !isEffective(article))) return res.status(404).json({ message: "Không tìm thấy tài liệu." });
   const snapshot = article.revisions?.find((item: { version: string }) => item.version === version);
-  // An old version is judged by its own audience, not by who may read the document today.
   if (snapshot && req.auth!.role === "requester" && (snapshot.audience !== "all" || !isEffective(snapshot))) return res.status(404).json({ message: "Không tìm thấy phiên bản còn hiệu lực." });
   if (snapshot) return res.json({ article: { ...snapshot, _id: id, archived: true } });
   if (article.version !== version || article.status !== "published") return res.status(404).json({ message: "Không tìm thấy phiên bản." });
@@ -53,8 +52,6 @@ knowledgeRouter.get("/knowledge", async (req, res) => {
     ...(id ? { _id: id } : {}),
     ...(search ? { $text: { $search: knowledgeTerms(expandKnowledgeQuery(search)).join(" ") || search } } : {})
   };
-  // Staff see how many documents the assistant can actually cite versus drafts awaiting review,
-  // so an empty answer is not mistaken for a broken assistant.
   const staff = req.auth!.role !== "requester";
   const [articles, total, searchable, drafts] = await Promise.all([
     KnowledgeArticle.find(filter).sort({ updatedAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).lean(),
@@ -77,7 +74,6 @@ knowledgeRouter.post("/knowledge/search", requireAiVisible(hiddenShapes.knowledg
     effectiveAt: { $lte: new Date() },
     $or: [{ expiresAt: null }, { expiresAt: { $gt: new Date() } }]
   };
-  // Pre-filter with MongoDB text search to avoid sending the entire knowledge base
   let articles = await KnowledgeArticle.find(
     { ...baseFilter, $text: { $search: knowledgeTerms(query).join(" ") || query } },
     { score: { $meta: "textScore" } }
@@ -86,7 +82,6 @@ knowledgeRouter.post("/knowledge/search", requireAiVisible(hiddenShapes.knowledg
     .limit(MAX_ARTICLES)
     .lean();
   if (articles.length === 0) {
-    // Fallback: no text-search hits → most recent articles
     articles = await KnowledgeArticle.find(baseFilter)
       .sort({ updatedAt: -1 })
       .limit(MAX_ARTICLES)

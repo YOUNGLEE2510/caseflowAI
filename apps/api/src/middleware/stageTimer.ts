@@ -3,16 +3,11 @@ import type { Request } from "express";
 declare global {
   namespace Express {
     interface Request {
-      /** Milliseconds spent in each named stage of the request; written to the request log. */
       stageTimings?: Record<string, number>;
     }
   }
 }
 
-/**
- * Returns a function that records the time since the previous call (or since creation)
- * under a stage name. Names are fixed strings, never user input, so the log holds no personal data.
- */
 export function stageLap(req: Request) {
   let last = performance.now();
   return (stage: string) => {
@@ -23,7 +18,6 @@ export function stageLap(req: Request) {
   };
 }
 
-/** Formats recorded stage timings as a standard HTTP Server-Timing header (no PII). */
 export function formatServerTiming(timings?: Record<string, number>): string {
   if (!timings) return "";
   return Object.entries(timings)

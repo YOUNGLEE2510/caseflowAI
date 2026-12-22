@@ -17,13 +17,14 @@ export function PersonnelLeave() {
   const { data, reload, error, loading } = useApiData<{ leaves: Leave[]; total: number; totalPages: number }>(`/personnel/leaves?page=${page}&limit=10`);
   const confirm = useConfirmation(); const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const [attempted, setAttempted] = useState(false);
   const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
   const [draft, setDraft] = useState({ start: "", end: "", reason: "" });
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy || !await confirm({ title: text("Gửi đơn nghỉ phép?", "Submit leave request?"), message: `${draft.start} → ${draft.end}` })) return;
     setBusy(true);
-    try { await api("/personnel/leaves", { method: "POST", body: JSON.stringify(draft) }); setDraft({ start: "", end: "", reason: "" }); await reload(); toast.success(text("Đã gửi đơn nghỉ phép.", "Leave request submitted.")); }
+    try { await api("/personnel/leaves", { method: "POST", body: JSON.stringify(draft) }); setDraft({ start: "", end: "", reason: "" }); setAttempted(false); await reload(); toast.success(text("Đã gửi đơn nghỉ phép.", "Leave request submitted.")); }
     catch (cause) { toast.error(cause instanceof Error ? cause.message : text("Không thể gửi đơn.", "Unable to submit the request.")); } finally { setBusy(false); }
   }
   async function review(leave: Leave, status: string) {
@@ -33,10 +34,10 @@ export function PersonnelLeave() {
     catch (cause) { toast.error(cause instanceof Error ? cause.message : text("Không thể cập nhật.", "Unable to update.")); } finally { setBusy(false); }
   }
   return <section className="personnel-section"><h2>{text("Nghỉ phép", "Leave")}</h2>
-    <form onSubmit={submit} className="personnel-form">
-      <label>{text("Từ ngày", "From")}<input type="date" required value={draft.start} onChange={event => setDraft({ ...draft, start: event.target.value })} /></label>
-      <label>{text("Đến ngày", "To")}<input type="date" required min={draft.start} value={draft.end} onChange={event => setDraft({ ...draft, end: event.target.value })} /></label>
-      <label className="personnel-wide">{text("Lý do", "Reason")}<textarea required minLength={5} maxLength={500} value={draft.reason} onChange={event => setDraft({ ...draft, reason: event.target.value })} /></label>
+    <form onSubmit={submit} onInvalid={() => setAttempted(true)} className="personnel-form">
+      <label>{text("Từ ngày", "From")}<input type="date" required aria-invalid={attempted ? undefined : false} value={draft.start} onChange={event => setDraft({ ...draft, start: event.target.value })} /></label>
+      <label>{text("Đến ngày", "To")}<input type="date" required aria-invalid={attempted ? undefined : false} min={draft.start} value={draft.end} onChange={event => setDraft({ ...draft, end: event.target.value })} /></label>
+      <label className="personnel-wide">{text("Lý do", "Reason")}<textarea required aria-invalid={attempted ? undefined : false} minLength={5} maxLength={500} value={draft.reason} onChange={event => setDraft({ ...draft, reason: event.target.value })} /></label>
       <button className="button button-primary" disabled={busy}><Plus size={16} />{text("Gửi đơn", "Submit")}</button>
     </form>
     {error && <ErrorState message={error} onRetry={reload} />}

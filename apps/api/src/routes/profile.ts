@@ -26,7 +26,6 @@ const changePasswordSchema = z.object({
   newPassword: newPasswordSchema
 });
 
-/* ── Get own profile ── */
 
 profileRouter.get("/profile", async (req, res) => {
   const user = await User.findOne({
@@ -52,7 +51,6 @@ profileRouter.get("/profile", async (req, res) => {
   });
 });
 
-/* ── Update own profile ── */
 
 profileRouter.patch("/profile", async (req, res) => {
   const input = updateProfileSchema.parse(req.body);
@@ -87,7 +85,6 @@ profileRouter.patch("/profile", async (req, res) => {
   });
 });
 
-/* ── Change own password ── */
 
 profileRouter.post("/profile/change-password", async (req, res) => {
   const input = changePasswordSchema.parse(req.body);

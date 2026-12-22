@@ -10,7 +10,8 @@ import { useLocale } from "../i18n";
 type UnitInfo = { organizationName: string; propertyName: string; unitCode: string; categories: { key: string; name: string }[] };
 const TOKEN = /^[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{22}$/;
 
-// Public page opened from the QR code posted in a unit. No sign-in required.
+const isVietnamPhone = (value: string) => /^0(?:[35789]\d{8}|2\d{9})$/.test(value.replace(/[\s.()-]/g, "").replace(/^\+84/, "0"));
+
 export function QrReportPage() {
   const { token = "" } = useParams();
   const { text } = useLocale();
@@ -64,14 +65,14 @@ export function QrReportPage() {
       {info && !done ? <form className="form-stack" onSubmit={submit}>
         <label className="field"><span>{text("Họ tên", "Your name")}</span><input name="name" required minLength={2} maxLength={80} autoComplete="name" /></label>
         <label className="field"><span>{text("Số điện thoại để ban quản lý gọi lại", "Phone number for a call back")}</span>
-          <input name="phone" type="tel" inputMode="tel" required pattern="[0-9+ .()\-]{9,20}" maxLength={20} autoComplete="tel" /></label>
+          <input name="phone" type="tel" inputMode="tel" required pattern="[0-9+ .()\-]{9,20}" maxLength={20} autoComplete="tel"
+            onChange={event => event.target.setCustomValidity(isVietnamPhone(event.target.value) ? "" : text("Số điện thoại chưa đúng. Ví dụ: 0901 234 567.", "Enter a valid Vietnamese phone number, e.g. 0901 234 567."))} /></label>
         <label className="field"><span>{text("Loại sự cố (không bắt buộc)", "Type of problem (optional)")}</span>
           <select name="category" defaultValue=""><option value="">{text("Không rõ", "Not sure")}</option>
             {info.categories.map(item => <option key={item.key} value={item.key}>{item.name}</option>)}</select></label>
         <label className="field"><span>{text("Mô tả sự cố", "What is wrong?")}</span>
           <textarea name="description" required minLength={12} maxLength={2000} rows={5}
             placeholder={text("Ví dụ: Điều hòa phòng ngủ chạy nhưng không lạnh từ tối qua.", "e.g. The bedroom air conditioner runs but does not cool since last night.")} /></label>
-        {/* Honeypot for bots; hidden from people and assistive technology. */}
         <div className="qr-honeypot" aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
         <p className="password-hint">{text("Số điện thoại chỉ dùng để ban quản lý gọi lại xác nhận trước khi cử kỹ thuật lên căn.",
           "Your phone number is only used to call you back before a technician visits.")}</p>

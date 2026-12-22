@@ -43,3 +43,9 @@ export function timelineLabel(event: { type: string; label: string }, locale: "v
   const labels: Record<string, string> = { ai_reviewed: "AI routing reviewed by staff", ai_triage: "AI routing suggestion recorded; awaiting staff review", ai_classified: "AI routing suggestion recorded", created: "Request created", closed_by_requester: "Requester confirmed closure", reopened_by_requester: "Requester reopened the case", resolved: "Case resolved", comment_added: "Reply added", internal_note: "Internal note added" };
   return labels[event.type] || label;
 }
+
+export function jobTitle(title: string, locale: "vi" | "en") {
+  const resident = locale === "en" ? /^Người thuê(?: căn (\S+))?$/.exec(title) : null;
+  if (!resident) return title;
+  return resident[1] ? `Resident, unit ${resident[1]}` : "Resident";
+}

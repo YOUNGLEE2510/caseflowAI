@@ -17,7 +17,6 @@ export async function acquireJobLease(key: string, ttlMs: number) {
     await JobLease.create({ key, ownerId, lockedUntil });
     return { ownerId };
   } catch (error: any) {
-    // Another instance may have created the lease after findOneAndUpdate.
     if (error?.code === 11000) return null;
     throw error;
   }

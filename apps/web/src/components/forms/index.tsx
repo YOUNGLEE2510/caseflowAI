@@ -13,7 +13,6 @@ export function FileUploadArea({
   files,
   onFilesChange,
   accept = ".pdf,.docx,.xlsx,.png,.jpg,.jpeg",
-  // The hosted version refuses requests above about 4.5 MB.
   maxSizeMB = 4,
   label = "Đính kèm tài liệu liên quan",
   helperText = `PDF, DOCX, XLSX, PNG hoặc JPG · tối đa ${maxSizeMB} MB mỗi tệp, ảnh lớn được tự thu nhỏ`,
@@ -37,7 +36,6 @@ export function FileUploadArea({
   const dragDepth = useRef(0);
   const timers = useRef<number[]>([]);
   const { text } = useLocale();
-  // Shrinking takes a moment, so add to the list as it is then, not as it was when the files were picked.
   const latestFiles = useRef(files);
   latestFiles.current = files;
 

@@ -44,7 +44,6 @@ export function KnowledgePage() {
   const [generate, setGenerate] = useState(false);
   const [mode, setMode] = useState<"ask" | "library">("ask");
   const filteredArticles = data?.articles || [];
-  // The library filter and the question box are separate: typing a question never hides documents.
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setLibraryQuery(libraryInput.trim().slice(0, 160));
@@ -108,7 +107,7 @@ export function KnowledgePage() {
         {(["ask", "library"] as const).map(key => <button key={key} id={`knowledge-tab-${key}`} type="button" role="tab" aria-selected={mode === key}
           aria-controls={`knowledge-panel-${key}`} tabIndex={mode === key ? 0 : -1} onClick={() => setMode(key)}
           onKeyDown={event => { if (event.key === "ArrowRight" || event.key === "ArrowLeft") { event.preventDefault(); setMode(mode === "ask" ? "library" : "ask"); } }}>
-          {key === "ask" ? text("Hỏi đáp tri thức", "Ask the knowledge base") : text("Quản lý tài liệu", "Documents")}</button>)}
+          {key === "ask" ? text("Hỏi đáp tri thức", "Ask the knowledge base") : canWrite ? text("Quản lý tài liệu", "Documents") : text("Tài liệu", "Documents")}</button>)}
       </div> : null}
 
       {aiHidden ? <AiHiddenNotice /> : mode === "ask" ? <div role="tabpanel" id="knowledge-panel-ask" aria-labelledby="knowledge-tab-ask">

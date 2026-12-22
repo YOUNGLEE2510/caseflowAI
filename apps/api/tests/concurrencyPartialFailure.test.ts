@@ -32,7 +32,6 @@ describe("CF-09 concurrency and partial failure resilience", () => {
 
     const first = trigger();
     await emailStarted;
-    // Concurrent trigger while tasks are still in-flight must not duplicate execution
     const second = trigger();
     expect(second).toBeUndefined();
 

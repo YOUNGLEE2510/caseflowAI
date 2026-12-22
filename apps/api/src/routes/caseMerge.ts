@@ -16,7 +16,6 @@ caseMergeRouter.get("/cases/:id/merge-options", validateObjectId("id"), managers
   if (!source) throw new HttpError(404, "Không tìm thấy hồ sơ.");
   const similar = { ...caseScope(req.auth!), requesterId: source.requesterId, serviceKey: source.serviceKey, mergedIntoId: null,
     status: { $nin: ["resolved", "closed"] } };
-  // The later case is merged into the earlier one, so later duplicates are listed only to point staff to the right page.
   const [cases, later] = await Promise.all([
     CaseRecord.find({ ...similar, $or: [{ createdAt: { $lt: source.createdAt } }, { createdAt: source.createdAt, _id: { $lt: source._id } }] })
       .select("code title status unitCode createdAt").sort({ createdAt: -1, _id: -1 }).limit(50).lean(),
@@ -38,7 +37,6 @@ caseMergeRouter.post("/cases/:id/merge", validateObjectId("id"), managers, async
     if (String(source.mergedIntoId) !== String(target._id)) throw new HttpError(409, "Hồ sơ đã được gộp vào hồ sơ khác.");
     res.json({ case: presentCase(source, req.auth!), targetId: String(target._id), alreadyMerged: true }); return;
   }
-  // Immutable creation time and ID ordering keep concurrent merges acyclic on standalone MongoDB.
   const targetTime = new Date(target.createdAt).getTime(), sourceTime = new Date(source.createdAt).getTime();
   if (!Number.isFinite(targetTime) || !Number.isFinite(sourceTime) || targetTime > sourceTime || targetTime === sourceTime && String(target._id) >= String(source._id)) throw new HttpError(422, "Giữ hồ sơ được tạo trước làm hồ sơ chính.");
   if (String(source.requesterId) !== String(target.requesterId) || source.serviceKey !== target.serviceKey) throw new HttpError(422, "Chỉ gộp hồ sơ cùng người yêu cầu và cùng dịch vụ.");

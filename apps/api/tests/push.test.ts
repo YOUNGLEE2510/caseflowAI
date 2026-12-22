@@ -4,7 +4,6 @@ import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 import type { Server } from "node:http";
 
-// Real routes and database; only Google's token service and the FCM endpoint are stand-ins.
 vi.mock("google-auth-library", () => ({
   GoogleAuth: class { async getAccessToken() { return "test-access-token"; } },
   OAuth2Client: class {}

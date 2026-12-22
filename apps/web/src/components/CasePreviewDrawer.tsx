@@ -7,10 +7,6 @@ import { PriorityBadge, StatusBadge, formatRelative } from "./ui";
 import { categoryLabels } from "../utils/labels";
 import { dueInfo } from "../utils/due";
 
-/**
- * Side panel with the facts staff compare while working a queue. It reads the row that is already
- * loaded, so opening it costs no request; the full case page stays one link away.
- */
 export function CasePreviewDrawer({ item, showRequester, onClose }: { item: CaseRecord; showRequester: boolean; onClose: () => void }) {
   const { locale, text } = useLocale();
   const ref = useRef<HTMLDialogElement>(null);

@@ -1,7 +1,3 @@
-/* 
- * New request form, AI suggestions, intake assistant and QR intake.
- * Order inside this file follows the cascade; tokens come first, then foundation, controls and pages.
-  */
 .badge,
 .risk-badge,
 .incident-status,
@@ -544,7 +540,6 @@
 .service-workspace .incident-case-list strong { grid-column: 1; font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
 .service-workspace .intake-layout:not(:has(.ai-preview)) { grid-template-columns: minmax(0, 1fr); }
 
-/* QR intake: public report page, unit QR management and staff verification. */
 .qr-report-panel {
   width: min(480px, 100%);
   display: grid;
@@ -591,7 +586,6 @@
   padding-bottom: 20px;
 }
 
-/* Panels pad only their heading; give the body the same inset. */
 .unit-qr-panel > :not(.panel-heading),
 .intake-panel > :not(.panel-heading) {
   margin-inline: 20px;
@@ -664,7 +658,6 @@
 .ai-study-switch { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; font-weight: 600; cursor: pointer; }
 .ai-study-switch input { width: 20px; height: 20px; accent-color: var(--brand-solid); }
 
-/* Case detail: say why the status list is short */
 .action-bar .action-hint { flex-basis: 100%; order: 10; margin: 0; color: var(--muted); font-size: 12px; font-weight: 500; line-height: 1.35; }
 .emergency-contact { padding: 16px; }
 .emergency-contact .button-row { align-items: flex-end; flex-wrap: wrap; }
@@ -677,7 +670,6 @@
 .command-palette-hint span { display: inline-flex; align-items: center; gap: 5px; }
 .case-progress-due span, .case-progress-due small { font-size: 12px; color: var(--subtle); }
 
-/* Intake assistant: the review form on the case page and the hints on the new-request page. */
 .intake-assistant-form {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -699,7 +691,6 @@
   .intake-assistant-actions .button { width: 100%; justify-content: center; }
 }
 
-/* A change to the case that needs a written reason. */
 .reason-row { display: flex; flex: 1 0 100%; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
 .reason-row .field { flex: 1 1 280px; min-width: 0; margin: 0; }
 .repair-table .cell-title strong { display: block; max-width: 38ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -709,7 +700,6 @@
 .case-drawer dd { margin: 0; overflow-wrap: anywhere; }
 .state-success-copy span { color: var(--muted); font-size: 13px; }
 
-/* AI confidence is a coarse band with a caveat, never a percentage (the score is not calibrated). */
 .ai-confidence { display: grid; gap: 2px; color: var(--ink); font-size: 13px; line-height: 1.35; }
 .ai-confidence small { color: var(--subtle); font-size: 11px; font-weight: 400; }
 .confidence-block > .ai-confidence { max-width: 52%; color: var(--ink); font-size: 13px; font-weight: 500; text-align: right; }
@@ -729,10 +719,8 @@
 .priority-suggestion ul { margin: 0; padding-left: 18px; font-size: 0.85rem; overflow-wrap: anywhere; }
 .priority-suggestion .text-link { justify-self: start; }
 
-/* Says what is missing before the request can be sent, instead of only disabling the button. */
 .field small.field-hint-pending { color: var(--warning); font-weight: 600; }
 
-/* Keep the AI suggestion panel visible alongside the intake form on desktop. */
 @media (min-width: 1024px) {
   .service-workspace .intake-layout:has(.ai-preview) {
     grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.85fr);
@@ -741,7 +729,6 @@
   .service-workspace .intake-aside { position: sticky; top: calc(var(--topbar-h) + 12px); }
 }
 
-/* The classifier's three best categories, each one selectable. */
 .candidate-list { padding: 0 0 12px; }
 .candidate-list > strong { font-size: 13px; }
 .candidate-list ol { margin: 6px 0 0; padding: 0; list-style: none; counter-reset: candidate; }

@@ -16,7 +16,6 @@ const answerSchema = z.object({
   sourceIds: z.array(z.string()).min(1).max(4)
 });
 
-/** `userId` charges the call to the same per-user and per-organisation limits as intake analysis. */
 export async function groundedAnswer(organizationId: string, query: string, retrieval: Retrieval, userId?: string) {
   const fallback = (reason: string) => ({ ...retrieval, generation: { mode: "retrieval", reason } });
   if (!generationEnabled(organizationId)) return fallback("disabled");
@@ -34,7 +33,6 @@ export async function groundedAnswer(organizationId: string, query: string, retr
   const ids = new Set(sources.map((source) => source.id));
   const cited = [...result.data.answer.matchAll(/\[(S\d+)\]/g)].map((match) => match[1]);
   if (result.data.sourceIds.some((id) => !ids.has(id)) || cited.some((id) => !result.data.sourceIds.includes(id))) return fallback("invalid_citations");
-  // The model often names its sources in sourceIds but leaves the markers out of the text; those IDs were just checked, so add them.
   const answer = cited.length ? result.data.answer : `${result.data.answer} ${[...new Set(result.data.sourceIds)].map((id) => `[${id}]`).join(" ")}`;
   return { answer, citations: retrieval.citations.slice(0, 4),
     generation: { mode: "generated", requiresReview: true, model: result.model } };

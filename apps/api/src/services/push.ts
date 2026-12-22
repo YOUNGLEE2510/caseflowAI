@@ -1,6 +1,3 @@
-// Web push through Firebase Cloud Messaging (HTTP v1). Optional: without the FIREBASE_* settings
-// every function here does nothing. google-auth-library signs the request, so firebase-admin is not needed.
-// Payloads pass through Google, so they carry the case code only, never names or case text.
 import { GoogleAuth } from "google-auth-library";
 import { config } from "../config.js";
 import { RefreshSession, User } from "../models.js";
@@ -23,7 +20,6 @@ function serviceAccount(): ServiceAccount | null {
   }
 }
 
-/** Settings the browser needs to subscribe, or null when push is not configured. All values are public identifiers. */
 export function webPushConfig() {
   const account = serviceAccount();
   if (!account || !config.FIREBASE_WEB_API_KEY || !config.FIREBASE_APP_ID || !config.FIREBASE_MESSAGING_SENDER_ID || !config.FIREBASE_VAPID_KEY) return null;
@@ -35,7 +31,6 @@ export function webPushConfig() {
 
 let auth: GoogleAuth | null = null;
 
-/** Returns "gone" when FCM says the registration no longer exists. */
 async function deliver(account: ServiceAccount, accessToken: string, token: string, message: PushMessage) {
   const response = await fetch(`https://fcm.googleapis.com/v1/projects/${encodeURIComponent(account.project_id)}/messages:send`, {
     method: "POST",
@@ -56,16 +51,11 @@ async function deliver(account: ServiceAccount, accessToken: string, token: stri
   return response.ok ? "sent" : "failed";
 }
 
-/**
- * Sends to every device of the given active users whose sign-in on that device is still valid, so
- * logging out, revoking sessions or changing the password also stops notifications.
- */
 export async function sendPush(organizationId: string, userIds: string[], message: PushMessage, options: { aiDerived?: boolean } = {}) {
   const account = webPushConfig() && serviceAccount();
   if (!account || !userIds.length) return;
   const users = await User.find({
     _id: { $in: userIds }, organizationId, active: true, "pushDevices.0": { $exists: true },
-    // Staff in the manual study condition must not learn what the AI or priority rules concluded.
     ...(options.aiDerived ? { aiSuggestionsHidden: { $ne: true } } : {})
   }).select("+pushDevices tokenVersion").lean<Array<{ _id: unknown; tokenVersion?: number; pushDevices: Array<{ token: string; sessionId: string }> }>>();
   if (!users.length) return;
@@ -94,16 +84,13 @@ export async function sendPush(organizationId: string, userIds: string[], messag
   if (gone.length) await User.updateMany({ organizationId }, { $pull: { pushDevices: { token: { $in: gone } } } });
 }
 
-/** Fire-and-forget: a push problem must never fail or delay the request that caused it. */
 export function queuePush(organizationId: string, userIds: string[], message: PushMessage, options?: { aiDerived?: boolean }) {
   if (!webPushConfig()) return;
   vercelWaitUntil(sendPush(organizationId, userIds, message, options).catch(() => console.warn("[Push] Delivery failed")));
 }
 
-/** Tells the owning team and managers about an urgent case. */
 export async function pushUrgentCase(input: {
   organizationId: string; caseId: string; code: string; team: string; actorId?: string;
-  /** True when urgency comes from the rule suggestion rather than a priority a person set. */
   suggested?: boolean; viaQr?: boolean;
 }) {
   if (!webPushConfig()) return;

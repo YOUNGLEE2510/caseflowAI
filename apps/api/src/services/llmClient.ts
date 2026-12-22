@@ -1,6 +1,3 @@
-// The only place that calls the language-model API (OpenAI-compatible "chat completions").
-// Optional: without LLM_API_KEY, LLM_MODEL and an allow-listed organisation nothing is sent.
-// Callers redact their own input; every failure comes back as a reason, never as an exception.
 import type { z } from "zod";
 import { config } from "../config.js";
 
@@ -14,7 +11,6 @@ export type LlmResult<T> = { ok: true; data: T; model: string; usage?: LlmUsage 
 
 export async function completeJson<T>(organizationId: string, request: {
   system: string;
-  /** Sent as JSON in the user message, so it stays data rather than instructions. */
   input: unknown;
   schema: z.ZodType<T>;
   timeoutMs?: number;
@@ -26,13 +22,11 @@ export async function completeJson<T>(organizationId: string, request: {
     const response = await fetch(url, {
       method: "POST", redirect: "error", signal: AbortSignal.timeout(request.timeoutMs ?? 12000),
       headers: { Authorization: `Bearer ${config.LLM_API_KEY}`, "Content-Type": "application/json" },
-      // "store" keeps requests out of OpenAI's logs; other OpenAI-compatible hosts may reject the unknown field.
       body: JSON.stringify({ model: config.LLM_MODEL, ...(/(^|\.)api\.openai\.com$/.test(url.hostname) ? { store: false } : {}), max_completion_tokens: 1000,
         response_format: { type: "json_object" },
         messages: [{ role: "system", content: request.system }, { role: "user", content: JSON.stringify(request.input) }] })
     });
     if (!response.ok) {
-      // Operational diagnostics only: never log provider bodies, keys, prompts or resident data.
       console.warn(JSON.stringify({ level: "warn", event: "llm.provider_rejected", status: response.status }));
       return { ok: false, reason: response.status === 429 ? "quota_exhausted" : "provider_unavailable" };
     }

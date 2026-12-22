@@ -1,3 +1,4 @@
+import { jobTitle } from "../utils/labels";
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { LogOut, ShieldCheck, UserRound } from "lucide-react";
@@ -8,7 +9,7 @@ import "./motion/uxTokens.css";
 import "./AccountMenu.css";
 
 export function AccountMenu({ user, onSignOut }: { user: User | null; onSignOut: () => void }) {
-  const { text } = useLocale();
+  const { text, locale } = useLocale();
   const location = useLocation();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -51,7 +52,7 @@ export function AccountMenu({ user, onSignOut }: { user: User | null; onSignOut:
     else if (event.key === "Tab") setOpen(false);
   }
 
-  const role = user?.title || user?.role || "";
+  const role = jobTitle(user?.title || user?.role || "", locale);
   return (
     <div className={`account-menu u408 cf-ux ${open ? "is-open" : ""}`} ref={rootRef}>
       <button

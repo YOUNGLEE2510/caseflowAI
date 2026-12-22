@@ -1,7 +1,3 @@
-/* 
- * Sign-in, password reset and account security screens.
- * Order inside this file follows the cascade; tokens come first, then foundation, controls and pages.
-  */
 .login-heading h1 {
   margin-bottom: 7px;
 }
@@ -188,7 +184,6 @@
   }
 }
 
-/* Operational completion: notifications, review state, and attachments */
 .requester-resolution-panel > p {
   color: var(--text-secondary);
   margin: 0 0 1rem;
@@ -325,7 +320,6 @@ h6,
   background: var(--danger-solid);
 }
 
-/* Surfaces */
 .panel,
 .filter-panel,
 .priority-queue-panel,
@@ -343,7 +337,6 @@ h6,
 }
 .panel { border-radius: var(--radius-lg); }
 
-/* Forms */
 .field input,
 .field textarea,
 .field select,
@@ -375,7 +368,6 @@ input:disabled,
 select:disabled,
 textarea:disabled { color: var(--subtle); background-color: var(--surface-muted); }
 
-/* Dialogs, popovers and toasts */
 .editor-dialog,
 .notification-popover,
 .account-popover,
@@ -389,7 +381,6 @@ textarea:disabled { color: var(--subtle); background-color: var(--surface-muted)
 .asset-history { margin: 0 20px 20px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-soft); }
 .asset-history p { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
 
-/* Google sign-in button: readable in every state and theme */
 .login-panel .login-google,
 .login-google {
   border: 1px solid var(--provider-border);
@@ -405,7 +396,6 @@ textarea:disabled { color: var(--subtle); background-color: var(--surface-muted)
 .login-panel .login-google:disabled,
 .login-google:disabled { color: var(--provider-ink); opacity: 0.5; }
 
-/* Location filter chip on the case queue */
 .location-filter-chip {
   display: inline-flex;
   align-items: center;
@@ -420,7 +410,6 @@ textarea:disabled { color: var(--subtle); background-color: var(--surface-muted)
   font-weight: 600;
 }
 
-/* Required security step: visible lock instead of silent redirects */
 .security-lock-banner {
   display: flex;
   align-items: center;
@@ -456,10 +445,8 @@ textarea:disabled { color: var(--subtle); background-color: var(--surface-muted)
   .library-filter { margin-inline: 16px; }
 }
 
-/* Restored new-request draft */
 .draft-notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border: 1px solid var(--info-border); border-radius: var(--radius-lg); color: var(--ink); background: var(--info-bg); font-size: 14px; }
 
-/* User study: AI suggestions turned off for this account */
 .ai-hidden-notice { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius); color: var(--muted); background: var(--surface-soft); font-size: 14px; }
 .ai-study-settings h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; }
 .ai-hidden-badge { display: block; margin-top: 4px; padding: 1px 8px; width: fit-content; border-radius: var(--radius-pill); color: var(--warning); background: var(--warning-bg); font-size: 11px; font-weight: 700; }
@@ -475,17 +462,14 @@ textarea:disabled { color: var(--subtle); background-color: var(--surface-muted)
 }
 .auth-page-logo { display: block; margin-bottom: 18px; }
 
-/* Reset password + QR intake pages */
 .login-reset-screen { background: var(--canvas); }
 .login-reset-screen .login-heading h1 { font-size: 26px; font-weight: 700; }
 
 @media (max-width: 520px) {
   .login-reset-screen .login-panel { padding: 24px 20px; border-radius: 16px; }
-  /* Keeps a tall form clear of the language and theme buttons above it. */
   .login-reset-screen { padding-top: 84px; }
 }
 
-/* All field labels on the auth pages share one style */
 .login-reset-screen .field > span:first-child,
 .login-reset-screen .field > label:first-child { color: var(--ink); font-size: 14px; font-weight: 600; line-height: 1.4; }
 .field input.organization-fixed:focus { box-shadow: none; border-color: var(--border-strong); }
@@ -493,7 +477,6 @@ textarea:disabled { color: var(--subtle); background-color: var(--surface-muted)
 .article-status-published { color: var(--success); background: var(--success-bg); border-color: var(--success-border); }
 .article-status-draft { color: var(--warning); background: var(--warning-bg); border-color: var(--warning-border); }
 
-/* Dark mode: search inputs inherit the rounded field instead of painting their own grey box */
 :is(.search-box, .knowledge-query-bar, .units-search-input, .global-search, .library-filter) input { background: transparent; box-shadow: none; }
 .preference-menu-list {
   position: absolute; top: calc(100% + 6px); right: 0; z-index: 80;
@@ -511,8 +494,6 @@ textarea:disabled { color: var(--subtle); background-color: var(--surface-muted)
 .login-locale { display: flex; align-items: center; gap: 8px; }
 .unit-work-item { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px; color: var(--ink); text-decoration: none; transition: border-color 150ms ease, background-color 150ms ease; }
 
-/* * Sign-in page. Editorial two-column layout: a paper-toned story column with the four-step
- * request flow, and a plain form column. No gradients, glass or decorative metrics. */
 .signin {
   --si-paper: #f3f0e8;
   --si-ink: #12302a;
@@ -606,7 +587,6 @@ textarea:disabled { color: var(--subtle); background-color: var(--surface-muted)
   color: var(--si-ink);
 }
 
-/* Form column */
 .signin-main {
   position: relative;
   display: flex;
@@ -705,7 +685,6 @@ textarea:disabled { color: var(--subtle); background-color: var(--surface-muted)
 }
 
 @media (prefers-color-scheme: dark) {
-  /* Dark theme: the story column becomes deep ink, rules stay visible. */
   :root:not([data-theme="light"]) .signin {
     --si-paper: #0f1f1b;
     --si-ink: #eef4f0;
@@ -723,7 +702,6 @@ textarea:disabled { color: var(--subtle); background-color: var(--surface-muted)
 }
 
 @media (max-height: 700px) and (min-width: 901px) {
-  /* Short laptop screens: tighten the story so nothing scrolls. */
   .signin-lede h2 { font-size: clamp(26px, 2.7vw, 36px); }
   .signin-step-body small { font-size: 13px; }
   .signin-eyebrow { margin-bottom: 8px; }
@@ -734,8 +712,6 @@ textarea:disabled { color: var(--subtle); background-color: var(--surface-muted)
 }
 
 @media (max-height: 820px) and (min-width: 901px) {
-  /* * Laptop viewports (a 1080p screen at 125% leaves about 690px): the whole form, including
- * Google sign-in, fits without a page scrollbar. The tools sit in the corner beside the heading. */
   .signin-main { padding-top: clamp(18px, 3.4vh, 40px); padding-bottom: 10px; }
   .signin-heading { margin-bottom: 14px; }
   .signin-heading h1 { margin-bottom: 4px; font-size: 28px; }
@@ -756,7 +732,6 @@ textarea:disabled { color: var(--subtle); background-color: var(--surface-muted)
 }
 
 @media (max-height: 660px) and (min-width: 901px) {
-  /* Short windows: drop the copyright line, then the note, before letting the page scroll. */
   .signin-footer { display: none; }
 }
 
@@ -767,7 +742,6 @@ textarea:disabled { color: var(--subtle); background-color: var(--surface-muted)
 }
 
 @media (max-width: 900px) {
-  /* Tablet and phone: the form comes first; the story collapses to the logo. */
   .signin { grid-template-columns: minmax(0, 1fr); }
   .signin-story { display: none; }
   .signin-mobile-logo { display: inline-flex; margin-bottom: 22px; }
@@ -834,7 +808,6 @@ textarea:disabled { color: var(--subtle); background-color: var(--surface-muted)
   .command-palette { margin-top: 16px; }
 }
 
-/* Case life-cycle strip (detail page) and quick queue chips (list page). */
 .case-progress {
   display: flex;
   align-items: center;
@@ -925,7 +898,6 @@ th,
 .action-bar input { min-width: 0; max-width: 100%; height: 40px; padding: 8px 10px; border: 1px solid var(--border, var(--border-strong)); border-radius: 6px; background: var(--surface); color: inherit; font: inherit; }
 .priority-suggestion { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--ai-border); background: var(--ai-bg); border-radius: 8px; }
 
-/* iPhone and iPad zoom the page when a field smaller than 16px gets focus, and do not zoom back. */
 @supports (-webkit-touch-callout: none) {
   input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea { font-size: 16px !important; }
 }

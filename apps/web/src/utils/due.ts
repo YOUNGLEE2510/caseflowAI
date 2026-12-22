@@ -2,7 +2,6 @@ import type { CaseRecord } from "../types";
 
 export interface DueInfo { tone: "paused" | "overdue" | "today" | "later"; label: string; detail: string }
 
-/** Deadline shown as a clock time, not a countdown: SLA hours only run during service hours. */
 export function dueInfo(item: Pick<CaseRecord, "dueAt" | "status">, locale: string, text: (vi: string, en: string) => string): DueInfo | null {
   if (!item.dueAt || item.status === "resolved" || item.status === "closed") return null;
   const due = new Date(item.dueAt);
