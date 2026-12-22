@@ -466,7 +466,7 @@
     grid-column: 1 / -1;
   }
 }
-.toast > svg { flex-shrink: 0; margin-top: 1px; }
+.toast > svg { flex-shrink: 0; }
 .toast-success > svg { color: var(--success); }
 .toast-error > svg { color: var(--danger); }
 .toast-warning > svg { color: var(--warning); }

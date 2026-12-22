@@ -80,7 +80,7 @@
 .toast {
   pointer-events: auto;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 0.625rem;
   padding: 0.875rem 1rem;
   border-radius: 10px;
@@ -91,10 +91,10 @@
   font-size: 0.875rem;
   line-height: 1.4;
 }
-.toast > span { flex: 1; }
+.toast > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .toast-close {
   flex-shrink: 0;
-  margin: -4px -4px -4px 0;
+  margin: -8px -8px -8px 0;
   opacity: 0.5;
 }
 .toast-close:hover { opacity: 1; }
