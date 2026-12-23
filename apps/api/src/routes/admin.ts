@@ -121,6 +121,9 @@ adminRouter.delete(
 );
 
 
+const shortLabels = z.array(z.string().trim().min(1).max(80)).max(20);
+const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/);
+
 const createUserSchema = z.object({
   name: z.string().trim().min(2).max(100),
   email: z.string().email(),
@@ -129,10 +132,10 @@ const createUserSchema = z.object({
   team: z.string().trim().max(60).default(""),
   title: z.string().trim().max(100).default(""),
   phone: z.string().trim().max(20).default(""),
-  skills: z.array(z.string().trim()).default([]),
+  skills: shortLabels.default([]),
   maxCaseload: z.number().int().min(1).max(100).default(15),
   personnelManager: z.boolean().default(false),
-  avatarColor: z.string().default("#155c4d")
+  avatarColor: hexColor.default("#155c4d")
 });
 
 const updateUserSchema = z.object({
@@ -141,10 +144,10 @@ const updateUserSchema = z.object({
   team: z.string().trim().max(60).optional(),
   title: z.string().trim().max(100).optional(),
   phone: z.string().trim().max(20).optional(),
-  skills: z.array(z.string().trim()).optional(),
+  skills: shortLabels.optional(),
   maxCaseload: z.number().int().min(1).max(100).optional(),
   personnelManager: z.boolean().optional(),
-  avatarColor: z.string().optional(),
+  avatarColor: hexColor.optional(),
   active: z.boolean().optional()
 });
 
@@ -352,7 +355,7 @@ const createArticleSchema = z.object({
   title: z.string().trim().min(5).max(200),
   content: z.string().trim().min(20).max(50_000),
   category: z.string().trim().min(2).max(60),
-  tags: z.array(z.string().trim()).default([]),
+  tags: shortLabels.default([]),
   sourceLabel: z.string().trim().min(2).max(120),
   sourceUrl: z.string().url().refine((url) => /^https?:\/\//i.test(url)).or(z.literal("")).default(""),
   version: z.string().trim().min(1).max(30).default("1.0"),

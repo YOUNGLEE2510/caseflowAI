@@ -2,7 +2,7 @@ import { Router, type RequestHandler } from "express";
 import mongoose from "mongoose";
 import { z } from "zod";
 import { User, CaseRecord } from "../models.js";
-import { scheduleSchema, leaveSchema, schoolDate } from "../services/personnelPolicy.js";
+import { scheduleSchema, leaveSchema, schoolDate, isScheduledNow } from "../services/personnelPolicy.js";
 import { HttpError } from "../middleware/error.js";
 import { requireRoles } from "../middleware/auth.js";
 import { auditFromReq, logAudit, notify, notifyMany } from "../services/helpers.js";
@@ -46,7 +46,7 @@ personnelRouter.get("/personnel", requireRoles("agent", "manager", "org_admin", 
     { $group: { _id: "$assigneeId", total: { $sum: 1 }, onTime: { $sum: { $cond: [{ $lte: ["$resolvedAt", "$dueAt"] }, 1, 0] } }, csat: { $avg: "$satisfaction" }, rated: { $sum: { $cond: [{ $isNumber: "$satisfaction" }, 1, 0] } } } }
   ]);
   const qualityById = new Map(quality.map(item => [String(item._id), item]));
-  res.json({ page, limit, total, totalPages: Math.ceil(total / limit), members: members.map(member => ({ ...member, workload: byId.get(String(member._id)) || { open: 0, completed30: 0, overdue: 0 }, quality: qualityById.get(String(member._id)) || { total: 0, onTime: 0, csat: null, rated: 0 } })) });
+  res.json({ page, limit, total, totalPages: Math.ceil(total / limit), members: members.map(member => ({ ...member, scheduledNow: isScheduledNow(member), workload: byId.get(String(member._id)) || { open: 0, completed30: 0, overdue: 0 }, quality: qualityById.get(String(member._id)) || { total: 0, onTime: 0, csat: null, rated: 0 } })) });
 });
 
 const staffRoles = requireRoles("agent", "manager", "org_admin", "platform_admin");

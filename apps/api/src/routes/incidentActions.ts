@@ -9,6 +9,7 @@ import { CaseRecord, Incident, User } from "../models.js";
 import { INCIDENT_STATUSES, SEVERITY_LEVELS } from "../models/constants.js";
 import { findRelatedCases } from "../services/aiClient.js";
 import { auditFromReq, logAudit, notifyMany } from "../services/helpers.js";
+import { caseText } from "../services/caseSearch.js";
 import { hiddenShapes, isAiHidden, requireAiVisible } from "../services/aiVisibility.js";
 
 export const incidentActions = Router();
@@ -26,7 +27,7 @@ incidentActions.get("/cases/:id/related", manage, validateObjectId("id"), requir
     createdAt: { $gte: new Date(source.createdAt.getTime() - 48 * 3600_000), $lte: new Date(source.createdAt.getTime() + 48 * 3600_000) }
   }).select("code title description propertyCode unitCode assetCode createdAt").sort({ createdAt: -1 }).limit(100).lean();
   const asInput = (item: typeof source) => ({ id: String(item._id), title: item.title,
-    text: `${item.title}. ${item.description}`, propertyCode: item.propertyCode, unitCode: item.unitCode || "",
+    text: caseText(item), propertyCode: item.propertyCode, unitCode: item.unitCode || "",
     assetCode: item.assetCode || "", createdAt: item.createdAt });
   const matches = await findRelatedCases(asInput(source), candidates.map(asInput));
   res.json({ matches: matches.map(match => ({ ...match, code: candidates.find(item => String(item._id) === match.id)?.code })) });
@@ -103,9 +104,9 @@ incidentActions.get("/incidents/:id/options", manage, validateObjectId("id"), as
   const first = linked[0];
   const matches = isAiHidden(req.auth) ? [] : await findRelatedCases(
     { id: first ? String(first._id) : String(incident._id), title: first?.title || incident.title,
-      text: first ? `${first.title}. ${first.description}` : incident.title, propertyCode: incident.propertyCode,
+      text: first ? caseText(first) : incident.title, propertyCode: incident.propertyCode,
       unitCode: first?.unitCode || "", assetCode: first?.assetCode || "", createdAt: first?.createdAt || incident.detectedAt },
-    candidates.map(item => ({ id: String(item._id), title: item.title, text: `${item.title}. ${item.description}`,
+    candidates.map(item => ({ id: String(item._id), title: item.title, text: caseText(item),
       propertyCode: item.propertyCode, unitCode: item.unitCode || "", assetCode: item.assetCode || "", createdAt: item.createdAt }))
   );
   const scores = new Map(matches.map(item => [item.id, item.score]));

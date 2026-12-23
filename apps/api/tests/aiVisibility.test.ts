@@ -162,7 +162,7 @@ describe("AI suggestions hidden for a study account", () => {
     expect(stored.priority).toBe("high");
     expect(String(stored.assigneeId)).toBe(String(people.agent._id));
     expect(stored.ai.classification).toBe("water");
-    expect(stored.ai.riskScore).toBeCloseTo(0.92);
+    expect(stored.ai.riskScore).toBeCloseTo(0.9);
   });
 
   it("exposes the flag in the session payload of staff only", async () => {

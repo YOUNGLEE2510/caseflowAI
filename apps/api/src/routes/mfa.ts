@@ -74,7 +74,7 @@ mfaRouter.post("/profile/mfa/setup", async (req, res) => {
   if (!secondFactorApplies(user.role)) throw new HttpError(403, residentMessage);
   if (password === undefined) {
     if (!providerReauth(await currentSession(req)).fresh) throw new HttpError(401, "Vui lòng đăng nhập lại bằng Google hoặc nhập mật khẩu để thiết lập 2FA.");
-  } else if (!await bcrypt.compare(password, user.passwordHash)) throw new HttpError(401, "Thông tin xác thực không hợp lệ.");
+  } else if (!await bcrypt.compare(password, user.passwordHash)) throw new HttpError(422, "Mật khẩu hiện tại không chính xác.");
   if (user.mustChangePassword) throw new HttpError(403, "Cần đổi mật khẩu được cấp trước khi thiết lập 2FA.");
   if (hasActiveMfa(user)) throw new HttpError(409, "2FA đã được bật.");
   const secret = new OTPAuth.Secret({ size: 20 }).base32;

@@ -79,6 +79,8 @@ describe("MFA deadlock recovery when mfaEnabled=true without mfaSecret", () => {
     expect(status.status).toBe(200);
     expect(status.body.mfaEnabled).toBe(false);
 
+    const mistyped = await postJson("/profile/mfa/setup", { password: `${password}x` }, token);
+    expect(mistyped.status).toBe(422);
     const setup = await postJson("/profile/mfa/setup", { password }, token);
     expect(setup.status).toBe(200);
     expect(typeof setup.body.secret).toBe("string");

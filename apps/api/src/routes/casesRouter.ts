@@ -35,7 +35,7 @@ import { intakeOptions } from "../services/intakeOptions.js";
 import { caseScope, pageNumber, presentCase, validateStatusTransition } from "../services/casePolicy.js";
 import { organizationCalendar } from "../services/workingHours.js";
 import { caseDueAt } from "../services/caseDeadline.js";
-import { searchTerms } from "../services/caseSearch.js";
+import { caseText, searchTerms } from "../services/caseSearch.js";
 import { incidentActions } from "./incidentActions.js";
 import { rentalRouter } from "./rental.js";
 import { RentalAsset, RentalProperty, RentalUnit } from "../models/rental.js";
@@ -114,7 +114,9 @@ casesRouter.get("/cases", async (req, res) => {
   if (typeof req.query.status === "string" && req.query.status !== "all") {
     filter.status = req.query.status === "open" ? { $nin: ["resolved", "closed"] }
       : req.query.status === "awaiting_requester" ? { $in: ["waiting", "resolved"] }
+      : req.query.status === "completed" ? { $in: ["resolved", "closed"] }
       : z.enum(CASE_STATUSES).parse(req.query.status);
+    if (req.query.status === "completed") filter.resolvedAt = { $gte: new Date(Date.now() - 30 * 86_400_000) };
   }
   const locationCode = z.string().trim().regex(/^[a-z\d-]{1,32}$/i).transform(value => value.toUpperCase());
   if (typeof req.query.propertyCode === "string" && req.query.propertyCode) filter.propertyCode = locationCode.parse(req.query.propertyCode);
@@ -180,7 +182,7 @@ casesRouter.post("/ai/analyze-intake", requireAiVisible(hiddenShapes.analysis), 
     openCases.map((item: any) => ({
       id: String(item._id),
       title: item.title,
-      text: `${item.title}. ${item.description}`
+      text: caseText(item)
     }))
   );
   const service = await ServiceDefinition.findOne({
@@ -245,7 +247,7 @@ casesRouter.post("/cases", (_req, _res, next) => withAiBudget(config.CASE_TRIAGE
   if (req.auth!.role === "requester" && input.channel !== "portal") {
     throw new HttpError(422, "Người gửi yêu cầu chỉ được sử dụng kênh cổng trực tuyến.");
   }
-  const classification = fallbackClassify(`${input.title || ""}. ${input.description}`);
+  const classification = fallbackClassify(caseText({ title: input.title || "", description: input.description }));
   lap("keyword_classify");
   const organization = await Organization.findById(req.auth!.organizationId).select("settings.holidayDates settings.serviceDomain")
     .lean<{ settings?: { serviceDomain?: string; holidayDates?: string[] } }>();
@@ -301,7 +303,7 @@ casesRouter.post("/cases", (_req, _res, next) => withAiBudget(config.CASE_TRIAGE
   );
   const title =
     input.title?.trim() ||
-    classification.summary.split(/[.!?]/)[0]?.trim().slice(0, 120) ||
+    input.description.split(/[.!?]+(?=\s|$)|\n/).map(part => part.replace(/\s+/g, " ").trim()).find(Boolean)?.slice(0, 120).trim() ||
     "Yêu cầu hỗ trợ mới";
 
   const casePayload = {
@@ -406,7 +408,7 @@ casesRouter.post("/cases", (_req, _res, next) => withAiBudget(config.CASE_TRIAGE
     }
   );
   lap("notify");
-  const ruledUrgent = suggestPriority({ text: `${title}. ${input.description}`, category: classification.label, relatedOpenCases: similar.length }).priority === "urgent";
+  const ruledUrgent = suggestPriority({ text: caseText({ title, description: input.description }), category: classification.label, relatedOpenCases: similar.length }).priority === "urgent";
   if (input.priority === "urgent" || ruledUrgent) await pushUrgentCase({
     organizationId: req.auth!.organizationId, caseId: String(record._id), code: record.code, team: service.team,
     actorId: req.auth!.id, suggested: input.priority !== "urgent"

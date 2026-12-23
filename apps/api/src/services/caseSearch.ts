@@ -10,3 +10,8 @@ export function caseSearchTokens(record: { code?: string; title?: string; reques
   }
   return [...prefixes];
 }
+
+export function caseText(record: { title: string; description: string }) {
+  const opensWithTitle = record.description.replace(/\s+/g, " ").trimStart().startsWith(record.title);
+  return opensWithTitle ? record.description : `${record.title}. ${record.description}`;
+}

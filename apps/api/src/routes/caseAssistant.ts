@@ -5,6 +5,7 @@ import { validateObjectId } from "../middleware/validateId.js";
 import { CaseRecord, ServiceDefinition } from "../models.js";
 import { requireAiVisible } from "../services/aiVisibility.js";
 import { caseScope } from "../services/casePolicy.js";
+import { caseText } from "../services/caseSearch.js";
 import { assistIntake } from "../services/intakeAssistant.js";
 import { intakeOptions } from "../services/intakeOptions.js";
 import { suggestPriority } from "../services/prioritySuggestion.js";
@@ -19,7 +20,7 @@ caseAssistantRouter.post("/cases/:id/assistant", validateObjectId("id"), require
     if (record.mergedIntoId || (record.ai?.reviewStatus || "pending") !== "pending") return res.json({ assistant: null, assistantReason: "reviewed" });
     if (record.ai?.assistant) return res.json({ assistant: record.ai.assistant, assistantReason: null });
 
-    const text = `${record.title}. ${record.description}`;
+    const text = caseText(record);
     const category = record.ai?.classification || record.category;
     const [service, options] = await Promise.all([
       ServiceDefinition.findOne({ organizationId: req.auth!.organizationId, category, active: true }).select("key").lean<{ key: string }>(),

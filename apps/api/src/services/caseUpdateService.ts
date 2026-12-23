@@ -4,6 +4,7 @@ import { z } from "zod";
 import { config } from "../config.js";
 import { HttpError } from "../middleware/error.js";
 import { CaseRecord, Organization, PRIORITIES, ServiceDefinition, User } from "../models.js";
+import { withAiBudget } from "./aiBudget.js";
 import { isAiHidden } from "./aiVisibility.js";
 import { restartCaseSla as restartSla, type LeanServiceDefinition as LeanService } from "./caseActionHelpers.js";
 import { caseDueAt } from "./caseDeadline.js";
@@ -15,6 +16,7 @@ import { availablePersonnelFilter } from "./personnelPolicy.js";
 import { pushUrgentCase } from "./push.js";
 import { resolveAiReviewStatus } from "./routing.js";
 import { updateSlaPause } from "./slaPause.js";
+import { assessSlaRisk, HIGH_SLA_RISK, warnSlaRisk } from "./slaRisk.js";
 import { recordStudyConfirmation } from "./studyHandling.js";
 import { organizationCalendar } from "./workingHours.js";
 
@@ -221,6 +223,15 @@ export async function updateCaseAction(req: Request, input: UpdateCaseInput) {
   }
 
   updateSlaPause(record, previousStatus, new Date(), calendar);
+  let riskWarning: Awaited<ReturnType<typeof assessSlaRisk>> | null = null;
+  if ((serviceChanged || priorityChanged) && !["waiting", "resolved", "closed"].includes(record.status)) {
+    const otherOpenCases = await CaseRecord.countDocuments({ organizationId: record.organizationId, team: record.team,
+      _id: { $ne: record._id }, status: { $nin: ["resolved", "closed"] } });
+    const risk = await withAiBudget(3000, () => assessSlaRisk(record, calendar, otherOpenCases));
+    if (risk.riskScore >= HIGH_SLA_RISK && (record.ai.riskScore || 0) < HIGH_SLA_RISK) riskWarning = risk;
+    record.ai.riskScore = risk.riskScore;
+    record.ai.riskFactors = risk.factors;
+  }
   record.events.push(...events);
   const proposed = record.ai.assistant;
   if (routingConfirmed && proposed && !record.ai.assistantReview && !isAiHidden(req.auth)) {
@@ -250,6 +261,11 @@ export async function updateCaseAction(req: Request, input: UpdateCaseInput) {
     resourceId: String(record._id),
     changes: auditChanges
   }, req);
+
+  if (riskWarning) {
+    const managers = await User.find({ organizationId: req.auth!.organizationId, role: { $in: ["manager", "org_admin"] }, active: true }).select("_id").lean();
+    await warnSlaRisk(record, managers.map(manager => String(manager._id)), { breached: false, ...riskWarning }, req.auth!.id);
+  }
 
   if (input.assigneeId && input.assigneeId !== req.auth!.id) {
     await notify({

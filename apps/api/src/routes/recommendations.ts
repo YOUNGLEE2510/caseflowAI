@@ -6,6 +6,7 @@ import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import { CaseRecord, KnowledgeArticle, ServiceDefinition } from "../models.js";
 import { caseScope } from "../services/casePolicy.js";
+import { caseText } from "../services/caseSearch.js";
 import { HttpError } from "../middleware/error.js";
 import { retrieveKnowledge } from "../services/aiClient.js";
 import { groundedAnswer } from "../services/groundedAnswer.js";
@@ -116,7 +117,7 @@ recommendationsRouter.post("/recommendations", requireAiVisible(hiddenShapes.rec
   const auth = req.auth!;
   const record = input.caseId ? await CaseRecord.findOne({ ...caseScope(auth), _id: input.caseId }).lean<RecommendationCase>() : null;
   if (input.caseId && !record) throw new HttpError(404, "Không tìm thấy hồ sơ.");
-  const text = record ? `${record.title}. ${record.description}` : input.text;
+  const text = record ? caseText(record) : input.text;
   if (!text) throw new HttpError(422, "Cần nội dung yêu cầu.");
   const service = await ServiceDefinition.findOne({ organizationId: auth.organizationId,
     key: record?.serviceKey || input.serviceKey || "", active: true }).lean<{ requiredFields: string[] }>();
@@ -157,7 +158,7 @@ recommendationsRouter.post("/recommendations", requireAiVisible(hiddenShapes.rec
     ? await Recommendation.create({ ...saved, organizationId: auth.organizationId, userId: auth.id, expiresAt: new Date() })
     : await Recommendation.findOneAndUpdate({ organizationId: auth.organizationId, userId: auth.id, fingerprint: key },
       { $setOnInsert: { ...saved, expiresAt: new Date(Date.now() + 900000) } }, { returnDocument: "after", upsert: true });
-  await logAudit({ ...auditFromReq(req), action: "recommendation.created", resource: "Recommendation",
+  if (staff || record) await logAudit({ ...auditFromReq(req), action: "recommendation.created", resource: "Recommendation",
     resourceId: String(recommendation._id), changes: { engineVersion: "rules-rag-v1", count: items.length } }, req);
   res.json({ recommendation });
 });

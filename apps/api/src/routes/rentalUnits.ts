@@ -5,6 +5,7 @@ import { requireRoles } from "../middleware/auth.js";
 import { HttpError } from "../middleware/error.js";
 import { CaseRecord, User } from "../models.js";
 import { RentalProperty, RentalUnit, UNIT_OCCUPANCY, UNIT_READINESS } from "../models/rental.js";
+import { caseScope } from "../services/casePolicy.js";
 import { auditFromReq, logAudit } from "../services/helpers.js";
 
 export const rentalUnitsRouter = Router();
@@ -23,22 +24,25 @@ rentalUnitsRouter.get("/rental/units", staff, async (req, res) => {
   const organizationId = new mongoose.Types.ObjectId(req.auth!.organizationId);
   const filter = z.object({ propertyCode: code.optional(), view: z.enum(["board", "summary"]).default("board") })
     .parse({ propertyCode: req.query.propertyCode || undefined, view: req.query.view || undefined });
+  const scope = caseScope(req.auth!);
   const [properties, units, openCases] = await Promise.all([
     RentalProperty.find({ organizationId, active: true }).select("code name address").sort({ code: 1 }).limit(100).lean(),
     RentalUnit.find({ organizationId, ...(filter.propertyCode ? { propertyCode: filter.propertyCode } : {}) })
       .select("propertyCode code floor residentIds occupancyStatus readinessStatus availableFrom statusNote statusUpdatedAt statusUpdatedByName qrEnabled")
       .sort({ propertyCode: 1, code: 1 }).limit(1000).lean<BoardUnit[]>(),
-    filter.view === "summary" ? Promise.resolve([]) : CaseRecord.aggregate<{ _id: { propertyCode: string; unitCode: string }; open: number }>([
+    filter.view === "summary" ? Promise.resolve([]) : CaseRecord.aggregate<{ _id: { propertyCode: string; unitCode: string }; open: number; visible: number }>([
       { $match: { organizationId, unitCode: { $type: "string" }, status: { $nin: ["resolved", "closed"] } } },
-      { $group: { _id: { propertyCode: "$propertyCode", unitCode: "$unitCode" }, open: { $sum: 1 } } }
+      { $group: { _id: { propertyCode: "$propertyCode", unitCode: "$unitCode" }, open: { $sum: 1 },
+        visible: { $sum: scope.team === undefined ? 1 : { $cond: [{ $eq: ["$team", scope.team] }, 1, 0] } } } }
     ])
   ]);
-  const open = new Map(openCases.map(row => [`${row._id.propertyCode}/${row._id.unitCode}`, row.open]));
+  const open = new Map(openCases.map(row => [`${row._id.propertyCode}/${row._id.unitCode}`, row]));
   const rows = units.map(unit => ({
     propertyCode: unit.propertyCode, code: unit.code, floor: unit.floor, residentCount: (unit.residentIds || []).length,
     occupancyStatus: unit.occupancyStatus || "vacant", readinessStatus: unit.readinessStatus || "ready",
     availableFrom: unit.availableFrom || null, statusNote: unit.statusNote || "", statusUpdatedAt: unit.statusUpdatedAt || null,
-    statusUpdatedByName: unit.statusUpdatedByName || "", openCases: open.get(`${unit.propertyCode}/${unit.code}`) || 0,
+    statusUpdatedByName: unit.statusUpdatedByName || "", openCases: open.get(`${unit.propertyCode}/${unit.code}`)?.open || 0,
+    visibleCases: open.get(`${unit.propertyCode}/${unit.code}`)?.visible || 0,
     rentable: isRentable(unit), qrEnabled: Boolean(unit.qrEnabled)
   }));
   const count = (predicate: (row: typeof rows[number]) => boolean) => rows.filter(predicate).length;

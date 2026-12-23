@@ -40,7 +40,8 @@ export function presentCase(record: any, viewer: Pick<AuthUser, "role" | "aiHidd
       const { metadata: _metadata, ...publicEvent } = event;
       return publicEvent;
     }),
-    ai: { ...value.ai, similarCaseIds: [], suggestedResponse: "", assistant: undefined, assistantReview: undefined }
+    ai: { ...value.ai, similarCaseIds: [], suggestedResponse: "", riskScore: undefined, riskFactors: undefined, humanCorrectedLabel: undefined,
+      reviewedById: undefined, reviewedByName: undefined, sharedIncidentCandidate: undefined, assistant: undefined, assistantReview: undefined }
   };
 }
 

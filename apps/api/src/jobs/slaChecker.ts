@@ -1,9 +1,8 @@
 import mongoose from "mongoose";
 import { CaseRecord, Organization, User } from "../models.js";
-import { predictSla } from "../services/aiClient.js";
-import { notify, notifyMany } from "../services/helpers.js";
 import { acquireJobLease, releaseJobLease } from "../services/jobLease.js";
-import { businessHoursBetween, organizationCalendar } from "../services/workingHours.js";
+import { assessSlaRisk, HIGH_SLA_RISK, warnSlaRisk } from "../services/slaRisk.js";
+import { organizationCalendar } from "../services/workingHours.js";
 
 const SLA_PREDICTION_CONCURRENCY = 5;
 
@@ -58,22 +57,7 @@ export async function runSlaCheck() {
       const caseDoc = record as any;
       const calendar = calendars.get(String(caseDoc.organizationId)) || organizationCalendar();
       const dueAt = new Date(caseDoc.dueAt);
-      const slaStart = new Date(caseDoc.slaStartedAt || caseDoc.createdAt);
-      const urgent = caseDoc.priority === "urgent";
-      const hoursUntil = (end: Date) => Math.max(0, urgent
-        ? (end.getTime() - slaStart.getTime()) / 3_600_000 - (caseDoc.slaPausedClockHours || 0)
-        : businessHoursBetween(slaStart, end, calendar) - (caseDoc.slaPausedHours || 0));
-      const elapsedHours = hoursUntil(now);
-      const dueHours = hoursUntil(dueAt);
-
-      const sla = await predictSla({
-        elapsedHours,
-        dueHours: Math.max(1, dueHours),
-        transfers: caseDoc.transferCount || 0,
-        workload: Math.max(0, (workloadByTeam.get(`${caseDoc.organizationId}:${caseDoc.team}`) || 0) - 1),
-        remainingSteps: caseDoc.status === "in_progress" ? 2 : 3,
-        priority: caseDoc.priority
-      });
+      const sla = await assessSlaRisk(caseDoc, calendar, (workloadByTeam.get(`${caseDoc.organizationId}:${caseDoc.team}`) || 0) - 1, now);
 
       const changes: any = {
         "ai.riskScore": sla.riskScore,
@@ -92,27 +76,9 @@ export async function runSlaCheck() {
         if (!saved.modifiedCount) return;
         updated++;
 
-        if (changes.slaBreached || (sla.riskScore >= 0.7 && (caseDoc.ai?.riskScore || 0) < 0.7)) {
-          const recipients: string[] = [];
-          if (caseDoc.assigneeId) recipients.push(String(caseDoc.assigneeId));
-
-          for (const managerId of managerIdsByOrganization.get(String(caseDoc.organizationId)) || []) {
-            if (!recipients.includes(managerId)) {
-              recipients.push(managerId);
-            }
-          }
-
-          if (recipients.length > 0) {
-            await notifyMany(recipients, {
-              organizationId: String(caseDoc.organizationId),
-              type: "sla_warning",
-              title: changes.slaBreached ? `${caseDoc.code} đã quá hạn SLA` : `${caseDoc.code} có nguy cơ trễ SLA`,
-              message: changes.slaBreached ? "Cần kiểm tra nguyên nhân chậm và phương án xử lý." : `Rủi ro dự báo ${Math.round(sla.riskScore * 100)}%: ${sla.factors[0] || "Cần xử lý sớm"}`,
-              relatedCaseId: String(caseDoc._id),
-              actionUrl: `/cases/${caseDoc._id}`
-            });
-            warned++;
-          }
+        if (changes.slaBreached || (sla.riskScore >= HIGH_SLA_RISK && (caseDoc.ai?.riskScore || 0) < HIGH_SLA_RISK)) {
+          const managerIds = managerIdsByOrganization.get(String(caseDoc.organizationId)) || [];
+          if (await warnSlaRisk(caseDoc, managerIds, { breached: Boolean(changes.slaBreached), ...sla })) warned++;
         }
       }
     };

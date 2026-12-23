@@ -2,6 +2,7 @@ import { CaseRecord, ServiceDefinition, Organization } from "../models.js";
 import { config } from "../config.js";
 import { classifyText, findSimilarCases, findRelatedCases, predictSla } from "../services/aiClient.js";
 import { withAiBudget } from "../services/aiBudget.js";
+import { caseText } from "../services/caseSearch.js";
 import { suggestPriority } from "../services/prioritySuggestion.js";
 
 export async function processCaseTriage(target?: { caseId: string; organizationId: string }) {
@@ -26,18 +27,18 @@ export async function processCaseTriage(target?: { caseId: string; organizationI
       CaseRecord.countDocuments({ organizationId: record.organizationId, team: record.team, status: { $nin: ["closed", "resolved"] } })
     ]);
     const result = await withAiBudget(10000, async () => {
-      const text = `${record.title}. ${record.description}`;
+      const text = caseText(record);
       const classification = await classifyText(text);
       const similar = record.propertyCode ? await findRelatedCases({
         id: String(record._id), title: record.title, text, propertyCode: record.propertyCode,
         unitCode: record.unitCode || "", assetCode: record.assetCode || "", createdAt: record.createdAt
-      }, candidates.map(item => ({ id: String(item._id), title: item.title, text: `${item.title}. ${item.description}`,
+      }, candidates.map(item => ({ id: String(item._id), title: item.title, text: caseText(item),
         propertyCode: item.propertyCode, unitCode: item.unitCode || "", assetCode: item.assetCode || "", createdAt: item.createdAt })))
-        : await findSimilarCases(text, candidates.map(item => ({ id: String(item._id), title: item.title, text: `${item.title}. ${item.description}` })));
+        : await findSimilarCases(text, candidates.map(item => ({ id: String(item._id), title: item.title, text: caseText(item) })));
       const sla = await predictSla({ elapsedHours: 0, dueHours: service?.slaHours || 24, transfers: 0, workload, remainingSteps: 3, priority: record.priority });
       return { classification, similar, sla };
     });
-    const priority = suggestPriority({ text: `${record.title}. ${record.description}`, category: result.classification.label, relatedOpenCases: result.similar.length });
+    const priority = suggestPriority({ text: caseText(record), category: result.classification.label, relatedOpenCases: result.similar.length });
     const analyzed = await CaseRecord.updateOne({ _id: record._id, __v: record.__v, "ai.reviewStatus": "pending" }, { $set: {
       "ai.processingStatus": "complete", "ai.classification": result.classification.label,
       "ai.routingMismatch": result.classification.label !== record.category, "ai.confidence": result.classification.confidence,
@@ -58,7 +59,7 @@ export async function processCaseTriage(target?: { caseId: string; organizationI
       }
     }
   } catch {
-    const priority = suggestPriority({ text: `${record.title}. ${record.description}`, category: record.category });
+    const priority = suggestPriority({ text: caseText(record), category: record.category });
     await CaseRecord.updateOne({ _id: record._id, __v: record.__v, "ai.reviewStatus": "pending" }, { $set: {
       "ai.processingStatus": "failed", "ai.suggestedPriority": priority.priority, "ai.priorityReasons": priority.reasons
     }, $inc: { __v: 1 } });
