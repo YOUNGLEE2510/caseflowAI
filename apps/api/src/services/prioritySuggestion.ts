@@ -14,14 +14,14 @@ interface Signal {
 const BENIGN_ACCENTED = [
   /phòng (chống )?cháy,? chữa cháy/g, /phòng chống cháy( nổ)?/g, /(diễn tập|tập huấn|quy định|thiết bị|an toàn) (phòng )?cháy( nổ)?/g,
   /(bình|vòi|hệ thống) chữa cháy/g, /chữa cháy/g, /(cửa|tường) chống cháy/g, /chống cháy/g,
-  /cháy (sợi đốt|hẳn|bóng|rơ-?le|cầu chì)/g,
+  /cháy (sợi đốt|hẳn|bóng|rơ-?le|cầu chì)/g, /bếp[^.!?\n]{0,20} có lửa (nhỏ|yếu|nhưng|xanh|đều)/g,
   /không (thấy|có|ngửi thấy) (khói|cháy|lửa|mùi khét)(\s*,\s*(khói|cháy|lửa|mùi khét))*\s+(hoặc|và|hay)\s+(khói|cháy|lửa|mùi khét)/g,
   /không (thấy|có|ngửi thấy) (khói|cháy|lửa|mùi khét)/g,
 ];
 const BENIGN_PLAIN = [
   /phong (chong )?chay,? chua chay/g, /phong chong chay( no)?/g, /(dien tap|tap huan|quy dinh|thiet bi|an toan) (phong )?chay( no)?/g,
   /(binh|voi|he thong) chua chay/g, /chua chay/g, /(cua|tuong) chong chay/g, /chong chay/g,
-  /chay (soi dot|han|bong|ro-?le|cau chi)/g,
+  /chay (soi dot|han|bong|ro-?le|cau chi)/g, /bep[^.!?\n]{0,20} co lua (nho|yeu|nhung|xanh|deu)/g,
   /khong (thay|co|ngui thay) (khoi|chay|lua|mui khet)(\s*,\s*(khoi|chay|lua|mui khet))*\s+(hoac|va|hay)\s+(khoi|chay|lua|mui khet)/g,
   /khong (thay|co|ngui thay) (khoi|chay|lua|mui khet)/g,
 ];
@@ -43,6 +43,11 @@ const SIGNALS: Signal[] = [
       /\b(o cam|o dien|day dien|cong tac|cau dao|aptomat|tu dien|phich cam)\b[^.!?\n]{0,20}\bchay\b/,
       /\bchay (lon|bung|lan)\b/, /\bphong chay\b(?! chua)/,
       /(?<!(bao hiem|phong chong|chong|dien tap|tap huan) )\bhoa hoan\b/,
+      /(?<!\b(nuoc|voi|ong|may|quat|mang|khong|ko)\b[^.!?\n]{0,30})\bchay nha\b(?! (ve sinh|tam|xe))/,
+      /(^|[.!?] ?)co chay\b(?! (duoc|dc|khong|ko|k|bt|binh|nhung|nma|ma|on|em|yeu|cham|tot|lai|nuoc))/,
+      /(?<!\b(khong|ko|k|chua|chang) )\bco lua\b(?! (dao|gat|chon|tuoi))/,
+      /\bno (binh gas?|bep gas?|cau dao|aptomat|tu dien|o dien|o cam)\b/,
+      /\b(binh gas?|bep gas?|bep|cau dao|aptomat|tu dien|o dien|o cam) ((bi|vua|moi|phat) )+no\b/,
       /\bkhoi\b/,
     ],
     patterns: [
@@ -72,7 +77,11 @@ const SIGNALS: Signal[] = [
       /(?<!\p{L})(rò( r\p{L})?|mùi) ga(?!\p{L})(?! (giường|gối|trải|nệm|đệm))/u,
       /(?<!\p{L})(bình|bếp|ống|van|dây) gas?(?!\p{L})[^.!?\n]{0,30}(?<!\p{L})(rò|xì|mùi)(?!\p{L})/u,
     ],
-    plainOnly: [/\b(ro ri|ro|mui) khi gas?\b/, /\bkhi gas?\b[^.!?\n]*\b(ro|mui)\b/],
+    plainOnly: [
+      /(?<!\b(khong|ko|chua|chang) )\b(ro ri|ro|mui) khi gas?\b/, /\bkhi gas?\b[^.!?\n]*(?<!\b(khong|ko|chua|chang) )\b(ro|mui)\b/,
+      /(?<!\b(nau|nuoi)\b[^.!?\n]{0,30})\bmui ga\b(?! (ran|quay|nuong|luoc|kho|chien|xao|giuong|goi|trai|nem|dem))/,
+      /(?<!\b(khong|ko|chua|chang) )\bro( ri)? ga\b/, /\b(binh|bep|ong|van|day) gas?\b[^.!?\n]{0,30}\b(ro ri|bi ro|xi|mui)\b/,
+    ],
     patterns: [/(ro ri|ro|mui) gas/, /\bgas\b.*\b(ro|mui)\b/],
   },
   {
@@ -81,6 +90,10 @@ const SIGNALS: Signal[] = [
     accented: [
       /(kẹt|mắc)[^.!?\n]{0,30}thang máy/, /thang máy[^.!?\n]{0,30}kẹt/,
       /(?<!\p{L})(?<!(cao|chất|muốn|ngột) )(ngất|ngạt)(?!\p{L}| (ngưởng|ngây|trời))/u, /đột qu[ỵị]/,
+    ],
+    plainOnly: [
+      /\bngat (xiu|tho|lim)\b/,
+      /\b(nguoi|(me|bo|ba|ong|con|chau|be|vo|chong) (em|toi|minh|noi|ngoai))\b[^.!?\n]{0,20}(?<!\b(ngot|cao|chat|muon) )\bngat\b(?! (dien|nuoc|mang|nguon|gas?|cau dao|aptomat|ket noi|wifi|internet|thang may|may|den|het|giup|ho|lien|xong))/,
     ],
     patterns: [
       /\b(ket|mac ket)\b[^.!?\n]{0,30}\bthang may\b/,

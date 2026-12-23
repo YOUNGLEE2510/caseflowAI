@@ -86,7 +86,28 @@ const cases: Array<[string, string, string | undefined, number | undefined]> = [
   ["Điều hòa bị xì gas", "normal", "appliances", 0],
   ["Không rõ khi gas hết thì gọi ai", "normal", undefined, 0],
   ["Không bật tính năng thông báo được", "normal", undefined, 0],
-  ["Tòa nhà có bảo hiểm hỏa hoạn không?", "normal", undefined, 0]
+  ["Tòa nhà có bảo hiểm hỏa hoạn không?", "normal", undefined, 0],
+  ["chay nha roi cuu voi", "urgent", undefined, 0],
+  ["co chay o tang 5", "urgent", undefined, 0],
+  ["co lua trong bep", "urgent", undefined, 0],
+  ["no binh gas", "urgent", undefined, 0],
+  ["cau dao bi no", "urgent", undefined, 0],
+  ["mui ga trong bep", "urgent", undefined, 0],
+  ["binh ga bi xi", "urgent", undefined, 0],
+  ["binh gas bi xi", "urgent", undefined, 0],
+  ["co nguoi ngat trong thang may", "urgent", undefined, 0],
+  ["me em bi ngat", "urgent", undefined, 0],
+  ["Có lửa nhỏ ở hành lang tầng 3", "urgent", undefined, 0],
+  ["Bếp ga có lửa nhỏ, nấu lâu chín", "normal", undefined, 0],
+  ["bep ga co lua yeu", "normal", undefined, 0],
+  ["nuoc khong chay nha ve sinh", "normal", undefined, 0],
+  ["dieu hoa loi. co chay nhung khong mat", "normal", undefined, 0],
+  ["co lua dao qua dien thoai", "normal", undefined, 0],
+  ["bep ga no khong len lua", "normal", undefined, 0],
+  ["nha ben nau co mui ga", "normal", undefined, 0],
+  ["khong ro khi gas het thi goi ai", "normal", undefined, 0],
+  ["nguoi ta ngat dien tu sang", "normal", undefined, 0],
+  ["moi nguoi ngot ngat qua", "normal", undefined, 0]
 ];
 
 it.each(cases)("%s → %s", (text, expected, category, related) => {
