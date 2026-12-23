@@ -44,6 +44,7 @@ for (const [role, email, routes, denied] of [
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
     await page.screenshot({ path: info.outputPath(`${role}-mobile.png`), fullPage: true, animations: "disabled" });
     await expect(page.locator(".sidebar")).toHaveCSS("box-shadow", "none");
+    await expect.poll(() => page.locator(".sidebar").evaluate(node => node.getBoundingClientRect().right)).toBeLessThanOrEqual(-1);
     await page.route(/\/api\/cases\?/, async route => {
       const response = await route.fetch();
       const body = await response.json();

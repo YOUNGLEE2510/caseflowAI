@@ -106,7 +106,7 @@
 
 @media (max-width: 900px) {
   .sidebar {
-    transform: translateX(-100%);
+    transform: translateX(calc(-100% - 2px));
     transition: transform 180ms ease;
   }
   .sidebar-open {
