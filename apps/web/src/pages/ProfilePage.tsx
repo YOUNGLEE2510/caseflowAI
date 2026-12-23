@@ -61,6 +61,7 @@ export function ProfilePage() {
   if (error || !data) return <ErrorState message={error || text("Không có dữ liệu.", "No data.")} onRetry={reload} />;
 
   const profile = data.profile;
+  const passwordMismatch = Boolean(confirmPassword) && newPassword !== confirmPassword;
 
   function startEdit() {
     setEditName(profile.name);
@@ -311,12 +312,15 @@ export function ProfilePage() {
               minLength={10}
               maxLength={128}
               autoComplete="new-password"
+              aria-invalid={passwordMismatch || undefined}
+              aria-describedby={passwordMismatch ? "password-mismatch" : undefined}
             />
           </label>
+          {passwordMismatch ? <p id="password-mismatch" className="field-error" role="status">{text("Hai mật khẩu mới chưa khớp.", "The new passwords do not match.")}</p> : null}
           <button
             type="submit"
             className="button button-primary"
-            disabled={changingPassword || !currentPassword || !newPassword || !confirmPassword}
+            disabled={changingPassword || !currentPassword || !newPassword || !confirmPassword || passwordMismatch}
           >
             {changingPassword ? <span className="spinner spinner-light" /> : <Shield size={16} />}
             {changingPassword

@@ -23,6 +23,11 @@ export interface IntakeAnalysis {
 
 type SuggestedPriority = NonNullable<IntakeAnalysis["prioritySuggestion"]>["priority"];
 
+const extractedLabels: Record<string, { vi: string; en: string }> = {
+  propertyCode: { vi: "Cơ sở", en: "Property" }, unitCode: { vi: "Căn", en: "Unit" },
+  location: { vi: "Vị trí", en: "Location" }, deadline: { vi: "Thời hạn", en: "Deadline" }
+};
+
 export function IntakeAnalysisPanel({ analysis, title, serviceKey, propertyCode, unitCode, priority, units, services = [], canSetPriority,
   onChangeService, onUseTitle, onUseLocation, onUsePriority }: {
   analysis: IntakeAnalysis; title: string; serviceKey: string; propertyCode: string; unitCode: string; priority: string;
@@ -32,6 +37,10 @@ export function IntakeAnalysisPanel({ analysis, title, serviceKey, propertyCode,
 }) {
   const { locale, text } = useLocale();
   const candidates = analysis.classification.provider === "ml-service" ? analysis.classification.topCandidates.slice(0, 3) : [];
+  const { extracted } = analysis.classification;
+  const details = Object.entries(extracted)
+    .filter(([key, value]) => value && !(key === "location" && value === extracted.unitCode))
+    .map(([key, value]) => extractedLabels[key] ? `${extractedLabels[key][locale]}: ${value}` : value);
   return (
         <aside className="panel ai-preview">
           <div className="panel-heading">
@@ -86,7 +95,7 @@ export function IntakeAnalysisPanel({ analysis, title, serviceKey, propertyCode,
                       <span>{analysis.assistant.title}</span>
                       {analysis.assistant.title !== title ? <button type="button" className="text-link" onClick={() => onUseTitle(analysis.assistant!.title!)}>{text("Dùng tiêu đề này", "Use this title")}</button> : null}
                     </> : null}
-                    {analysis.assistant.needsServiceChoice ? <span role="note">{text("Chưa chắc nên gửi đến dịch vụ nào, nhân viên sẽ xác nhận.", "The right service is unclear; staff will confirm it.")}</span> : null}
+                    {analysis.assistant.needsServiceChoice && !serviceKey ? <span role="note">{text("Chưa chắc nên gửi đến dịch vụ nào, nhân viên sẽ xác nhận.", "The right service is unclear; staff will confirm it.")}</span> : null}
                     {analysis.assistant.propertyCode && analysis.assistant.unitCode ? <>
                       <strong>{text("Vị trí được nhắc đến", "Mentioned location")}</strong>
                       <span>{analysis.assistant.propertyCode} · {analysis.assistant.unitCode}</span>
@@ -129,8 +138,8 @@ export function IntakeAnalysisPanel({ analysis, title, serviceKey, propertyCode,
                 <div>
                   <strong>{text("Thông tin trích xuất", "Extracted details")}</strong>
                   <span>
-                    {Object.keys(analysis.classification.extracted).length
-                      ? Object.values(analysis.classification.extracted).join(" · ")
+                    {details.length
+                      ? details.join(" · ")
                       : text("Chưa phát hiện trường dữ liệu đặc biệt", "No additional fields detected")}
                   </span>
                 </div>
@@ -164,7 +173,7 @@ export function IntakeAnalysisPanel({ analysis, title, serviceKey, propertyCode,
                   ? text("mô hình ML", "ML model")
                   : text("bộ phân loại dự phòng", "fallback classifier")}
               </div>
-              {analysis.needsReview ? (
+              {analysis.needsReview && !serviceKey ? (
                 <div className="analysis-review-note">
                   <TriangleAlert size={16} />
                   <span>{text("Độ tin cậy chưa đủ để tự chọn dịch vụ. Nhân viên sẽ xác nhận phân luồng.", "Confidence is too low for automatic routing. A staff member will review it.")}</span>

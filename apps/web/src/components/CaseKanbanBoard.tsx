@@ -7,6 +7,7 @@ import { useAuth } from "../auth";
 import { api } from "../api";
 import { useState } from "react";
 import { useToast } from "./Toast";
+import { dueInfo } from "../utils/due";
 
 interface BoardColumn {
   id: string;
@@ -23,7 +24,7 @@ const columns: BoardColumn[] = [
 ];
 
 export function CaseKanbanBoard({ cases, counts, onChanged }: { cases: CaseRecord[]; counts?: Record<string, number>; onChanged?: () => void }) {
-  const { text } = useLocale();
+  const { locale, text } = useLocale();
   const { user } = useAuth();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -35,6 +36,11 @@ export function CaseKanbanBoard({ cases, counts, onChanged }: { cases: CaseRecor
     catch (error) { setError(error instanceof Error ? error.message : text("Không thể cập nhật hồ sơ.", "Unable to update the case.")); }
     finally { setBusy(false); }
   }
+  const timing = (item: CaseRecord) => {
+    const due = dueInfo(item, locale, text);
+    if (!due) return `${text("Cập nhật", "Updated")} ${formatRelative(item.updatedAt).toLocaleLowerCase(locale)}`;
+    return due.detail ? `${due.label} · ${due.detail}` : `${text("Hạn", "Due")}: ${due.label}`;
+  };
   const quickMove = (item: CaseRecord): { status: CaseStatus; label: string } | null => {
     if (user?.role === "requester") return null;
     if (user?.role === "agent" && item.assigneeId !== user.id) return null;
@@ -66,7 +72,7 @@ export function CaseKanbanBoard({ cases, counts, onChanged }: { cases: CaseRecor
                     <StatusBadge status={item.status as CaseStatus} />
                     <footer>
                       <span><UserRound size={13} /> {item.assigneeName || item.requesterName}</span>
-                      <span><CalendarClock size={13} /> {formatRelative(item.dueAt)}</span>
+                      <span><CalendarClock size={13} /> {timing(item)}</span>
                     </footer>
                     <div className="case-board-actions">
                       {user?.role === "agent" && !item.assigneeId && item.ai?.reviewStatus !== "pending" && !["closed", "resolved"].includes(item.status) ? <button type="button" className="text-link" disabled={busy} onClick={() => void patch(item, { assigneeId: user.id }, text("đã nhận hồ sơ", "taken"))}>{text("Nhận hồ sơ", "Take case")}</button> : null}

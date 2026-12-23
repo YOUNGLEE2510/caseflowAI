@@ -52,6 +52,19 @@ describe("intake assistant panel", () => {
     await show({ assistant: { ...suggestion, serviceKey: null, needsServiceChoice: true } });
     expect(container.textContent).toContain("Hai cách phân loại không khớp");
     expect(button("Duyệt phân luồng").disabled).toBe(true);
+    const select = [...container.querySelectorAll("label")].find(label => label.textContent?.startsWith("Dịch vụ"))!.querySelector("select")!;
+    await act(async () => { select.value = "electrical"; select.dispatchEvent(new Event("change", { bubbles: true })); });
+    expect(container.textContent).not.toContain("Hai cách phân loại không khớp");
+    expect(button("Duyệt phân luồng").disabled).toBe(false);
+  });
+
+  it("says when approving renames the case and lets the reviewer keep the current title", async () => {
+    const { onApprove } = await show({ assistant: suggestion });
+    expect(container.textContent).toContain('Duyệt sẽ đổi tiêu đề. Tiêu đề hiện tại: "Báo khói".');
+    await act(async () => button("Giữ tiêu đề hiện tại").click());
+    expect(container.textContent).not.toContain("Duyệt sẽ đổi tiêu đề");
+    await act(async () => button("Duyệt phân luồng").click());
+    expect(onApprove.mock.calls[0][0]).not.toHaveProperty("title");
   });
 
   it("flags a priority disagreement even when the safe higher priority is kept", async () => {

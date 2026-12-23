@@ -30,6 +30,7 @@
   .personnel-table table { min-width: 0; table-layout: fixed; }
   .personnel-table th, .personnel-table td { padding: 12px 7px; white-space: normal; overflow-wrap: anywhere; }
   .personnel-table td:first-child { min-width: 0; }
+  .personnel-table .load-meter { min-width: 0; }
   .personnel-table th:nth-child(2), .personnel-table td:nth-child(2),
   .personnel-table th:nth-child(5), .personnel-table td:nth-child(5),
   .personnel-table th:nth-child(6), .personnel-table td:nth-child(6),

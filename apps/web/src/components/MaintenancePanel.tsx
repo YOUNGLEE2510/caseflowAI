@@ -67,7 +67,7 @@ export function MaintenancePanel({ assets }: { assets: { code: string; name: str
   return <div className="page-stack">
     <section className="panel repair-board">
       <div className="panel-heading"><div><span className="eyebrow">{text("Theo thiết bị", "By asset")}</span><h2>{text("Phiếu sửa chữa", "Repair tasks")}</h2></div>
-        <span className="repair-count">{openTasks.length} {text("đang mở", "open")}</span>
+        <span className="repair-count" role="status">{data ? `${openTasks.length} ${text("đang mở", "open")}` : error ? null : text("Đang tải", "Loading")}</span>
         {manage ? <button type="button" className="button button-primary button-small" onClick={() => { setFailure(""); setCreating(true); }}><Plus size={14} />{text("Tạo phiếu", "New task")}</button> : null}</div>
       {error ? <p role="alert" className="form-error">{error} <button type="button" className="text-link" onClick={reload}>{text("Thử lại", "Retry")}</button></p> : null}
       {failure ? <p role="alert" className="form-error">{failure}</p> : null}

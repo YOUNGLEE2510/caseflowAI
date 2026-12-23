@@ -87,17 +87,18 @@ export function IntakeAssistantPanel({ record, services, agents, viewer, saving,
 
   const order: Priority[] = ["low", "normal", "high", "urgent"];
   const lowering = order.indexOf(priority) < order.indexOf(record.priority);
+  const nextTitle = title.trim();
+  const renaming = nextTitle.length >= 3 && nextTitle !== record.title;
 
   function approve(event: React.FormEvent) {
     event.preventDefault();
     if (saving || !service || (lowering && reason.trim().length < 5)) return;
-    const nextTitle = title.trim();
     onApprove({
       confirmAi: true,
       serviceKey: service.key,
       priority,
       ...(lowering ? { priorityReason: reason.trim() } : {}),
-      ...(nextTitle.length >= 3 && nextTitle !== record.title ? { title: nextTitle } : {}),
+      ...(renaming ? { title: nextTitle } : {}),
       ...(assignee && assignee.id !== record.assigneeId ? { assigneeId: assignee.id }
         : !awaitingCaller && assigneeId === "" && record.assigneeId ? { assigneeId: null } : {})
     });
@@ -115,6 +116,10 @@ export function IntakeAssistantPanel({ record, services, agents, viewer, saving,
       <label className="field intake-assistant-wide"><span>{text("Tiêu đề", "Title")}</span>
         <input value={title} maxLength={160} onChange={event => setTitle(event.target.value)} />
       </label>
+      {renaming ? <p className="intake-assistant-note intake-assistant-wide" role="note">
+        {text(`Duyệt sẽ đổi tiêu đề. Tiêu đề hiện tại: "${record.title}".`, `Approving renames the case. Current title: "${record.title}".`)}{" "}
+        <button type="button" className="text-link" onClick={() => setTitle(record.title)}>{text("Giữ tiêu đề hiện tại", "Keep the current title")}</button>
+      </p> : null}
       {suggestion.propertyCode && suggestion.unitCode ? <p className="intake-assistant-note intake-assistant-wide">
         {text("Vị trí được nhắc đến", "Mentioned location")}: {suggestion.propertyCode} · {suggestion.unitCode}.
         {" "}{text("Kiểm tra với vị trí trên hồ sơ trước khi duyệt.", "Check against the case location before approving.")}
@@ -139,7 +144,7 @@ export function IntakeAssistantPanel({ record, services, agents, viewer, saving,
       {lowering && <label className="field intake-assistant-wide"><span>{text("Lý do hạ mức ưu tiên", "Why lower the priority?")}</span>
         <input value={reason} minLength={5} maxLength={500} required onChange={event => setReason(event.target.value)} />
       </label>}
-      {suggestion.needsServiceChoice && <p className="intake-assistant-flag intake-assistant-wide" role="note">
+      {suggestion.needsServiceChoice && !serviceKey && <p className="intake-assistant-flag intake-assistant-wide" role="note">
         {localName && modelName && localName !== modelName
           ? text(`Hai cách phân loại không khớp: hồ sơ đang ở "${localName}", AI đề xuất "${modelName}". Hãy chọn.`, `The two opinions differ: the case is in "${localName}", the assistant proposes "${modelName}". Please choose.`)
           : text("Chưa đủ chắc chắn để chọn dịch vụ. Hãy chọn.", "Not sure enough to pick a service. Please choose.")}

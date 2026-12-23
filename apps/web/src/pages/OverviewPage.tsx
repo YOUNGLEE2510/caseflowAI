@@ -184,10 +184,10 @@ export function OverviewPage() {
       label: text("Đã giải quyết", "Resolved"),
       value: data.metrics.resolved,
       delta: data.metrics.resolvedTrend,
-      detail: text("trong 30 ngày", "in the last 30 days"),
+      detail: text("trong 30 ngày, gồm cả đã đóng", "in the last 30 days, including closed"),
       icon: CheckCircle2,
       trend: metricTrend(data.metrics.resolvedTrend, false),
-      to: "/cases?status=resolved"
+      to: "/cases?status=completed"
     },
     {
       label: text("Sự cố đang mở", "Active incidents"),

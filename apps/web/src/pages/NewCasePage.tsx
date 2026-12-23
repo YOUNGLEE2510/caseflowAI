@@ -12,6 +12,7 @@ import { RecommendationPanel } from "../components/RecommendationPanel";
 import { retainServiceFields } from "../utils/serviceFields";
 import { AiHiddenNotice } from "../components/AiHiddenNotice";
 import { readDraft, type CaseDraft } from "../utils/caseDraft";
+import { defaultCaseTitle } from "../utils/caseTitle";
 import { IntakeAnalysisPanel, type IntakeAnalysis } from "../components/IntakeAnalysisPanel";
 
 export function NewCasePage() {
@@ -136,11 +137,14 @@ export function NewCasePage() {
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (submitting) return;
-    if (!await confirm({ title: text("Gửi yêu cầu?", "Submit request?"), message: <><p>{title || description.slice(0, 120)}</p><p>{selectedService?.name || text("Tiếp nhận chung", "General intake")} · {files.length} {text("tệp đính kèm", "attachments")}</p></> })) return;
+    const enteredTitle = title.trim();
+    const submittedTitle = enteredTitle || defaultCaseTitle(description, text("Yêu cầu hỗ trợ mới", "New support request"));
+    if (!await confirm({ title: text("Gửi yêu cầu?", "Submit request?"), message: <><p>{submittedTitle}</p>
+      {enteredTitle ? null : <p>{text("Bạn chưa nhập tiêu đề nên hệ thống tự đặt theo mô tả.", "No title was entered, so this one is taken from the details.")}</p>}<p>{selectedService?.name || text("Tiếp nhận chung", "General intake")} · {files.length} {text("tệp đính kèm", "attachments")}</p></> })) return;
     setSubmitting(true);
     setError("");
     try {
-      const body = JSON.stringify({ title, description, serviceKey: serviceKey || undefined, priority, channel, customFields,
+      const body = JSON.stringify({ title: submittedTitle, description, serviceKey: serviceKey || undefined, priority, channel, customFields,
         propertyCode: propertyCode.trim() || undefined, unitCode: unitCode.trim() || undefined,
         assetCode: assetCode || undefined,
         ...(requesterId ? { requesterId } : {}) });
@@ -213,7 +217,7 @@ export function NewCasePage() {
               <input
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
-                placeholder={text("Ví dụ: Nước yếu tại căn A301 từ sáng nay", "Example: Low water pressure in unit A301 since this morning")}
+                placeholder={text("Có thể bỏ trống. Ví dụ: Nước yếu tại căn A301 từ sáng nay", "Optional. Example: Low water pressure in unit A301 since this morning")}
                 maxLength={160}
               />
             </label>

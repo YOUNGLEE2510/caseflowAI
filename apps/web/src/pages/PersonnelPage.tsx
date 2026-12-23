@@ -19,7 +19,7 @@ function LoadMeter({ open, limit, label }: { open: number; limit: number; label:
   </div>;
 }
 
-type Member = { _id: string; name: string; email: string; role: string; team: string; title: string; employeeCode?: string; phone?: string; skills?: string[]; maxCaseload: number; employmentStatus?: string; joinedAt?: string | null; workingDays?: number[]; workStart?: string; workEnd?: string; workload: { open: number; completed30: number; overdue: number }; quality: { total: number; onTime: number; csat: number | null; rated: number } };
+type Member = { _id: string; name: string; email: string; role: string; team: string; title: string; employeeCode?: string; phone?: string; skills?: string[]; maxCaseload: number; employmentStatus?: string; joinedAt?: string | null; workingDays?: number[]; workStart?: string; workEnd?: string; scheduledNow?: boolean; workload: { open: number; completed30: number; overdue: number }; quality: { total: number; onTime: number; csat: number | null; rated: number } };
 const statuses: Record<string, { vi: string; en: string }> = {
   working: { vi: "Đang làm việc", en: "Working" },
   on_leave: { vi: "Tạm nghỉ", en: "On leave" },
@@ -81,7 +81,8 @@ export function PersonnelPage() {
       {data?.members.map(member => <tr key={member._id}>
         <td>{member.name}<div>{member.employeeCode || text("Chưa có mã", "No code")}</div></td>
         <td>{member.team}<div>{member.title}</div></td>
-        <td>{statuses[member.employmentStatus || "working"]?.[locale]}</td>
+        <td>{statuses[member.employmentStatus || "working"]?.[locale]}
+          {(member.employmentStatus || "working") === "working" && member.scheduledNow !== undefined ? <div>{member.scheduledNow ? text("Trong giờ làm", "On shift now") : text("Ngoài giờ làm lúc này", "Outside working hours now")}</div> : null}</td>
         <td><LoadMeter open={member.workload.open} limit={member.maxCaseload} label={text("công việc", "cases")} /></td><td>{member.workload.completed30}</td><td>{member.workload.overdue}</td>
         <td>{(member.workingDays || [1, 2, 3, 4, 5]).map(day => dayLabel(day, locale)).join(", ")}<div>{member.workStart || "08:00"}–{member.workEnd || "17:00"}</div></td>
         <td>{canManage && !(user?.role === "manager" && !user.personnelManager && member.role !== "agent") && <button className="button button-secondary" onClick={() => setEditing(member)} aria-label={text(`Sửa ${member.name}`, `Edit ${member.name}`)}><Pencil size={16} /></button>}</td>

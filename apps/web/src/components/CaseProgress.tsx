@@ -17,7 +17,8 @@ export function CaseProgress({ record }: { record: Pick<CaseRecord, "status" | "
   const position = ({ new: 1, triaged: 2, in_progress: 2, waiting: 2, resolved: 4, closed: steps.length } as Record<string, number>)[record.status] ?? 0;
   const previous = useRef(position);
   const [from, setFrom] = useState(position);
-  const [announce, setAnnounce] = useState("");
+  const initialStatus = useRef(record.status);
+  const [statusChanged, setStatusChanged] = useState(false);
   const labelFor = (index: number) => index !== 2 ? steps[index]
     : record.status === "waiting" ? text("Chờ phản hồi", "Waiting")
       : record.status === "in_progress" ? text("Đang xử lý", "In progress") : steps[index];
@@ -34,8 +35,8 @@ export function CaseProgress({ record }: { record: Pick<CaseRecord, "status" | "
     if (previous.current === position) return;
     setFrom(previous.current);
     previous.current = position;
-    setAnnounce(statusAnnouncement[record.status] || labelFor(Math.min(position, steps.length - 1)));
   }, [position]);
+  useEffect(() => { if (record.status !== initialStatus.current) setStatusChanged(true); }, [record.status]);
 
   const step = reducedMotion() ? 0 : STEP_DELAY;
   const due = dueInfo(record, locale, text);
@@ -69,7 +70,7 @@ export function CaseProgress({ record }: { record: Pick<CaseRecord, "status" | "
           );
         })}
       </ol>
-      <p className="sr-only" aria-live="polite" aria-atomic="true">{announce}</p>
+      <p className="sr-only" aria-live="polite" aria-atomic="true">{statusChanged ? statusAnnouncement[record.status] || labelFor(Math.min(position, steps.length - 1)) : ""}</p>
       {due ? <p className={`case-progress-due due-${due.tone}`}>
         <span>{text("Hạn xử lý", "Due")}</span>
         <b>{due.label}</b>

@@ -33,7 +33,7 @@ export function AssignmentSuggestions({ caseId, revision, saving, blockedReason,
       {options.map((option) => <li key={option.id}><div><strong>{option.name}</strong><p>{text(`${option.open}/${option.capacity} hồ sơ · ${option.overdue} quá hạn`, `${option.open}/${option.capacity} cases · ${option.overdue} overdue`)}</p>
         {option.skillMatch ? <small>{text("Khớp kỹ năng dịch vụ", "Service skill match")}</small> : null}
         {option.atCapacity ? <small>{text("Đã đạt giới hạn tải", "At workload capacity")}</small> : null}
-        {option.scheduledNow === false ? <small>{text("Ngoài lịch làm việc", "Outside working hours")}</small> : null}
+        {option.scheduledNow === false ? <small>{text("Ngoài giờ làm lúc này", "Outside working hours now")}</small> : null}
       </div>{canAssign && !canAssign(option.id) ? null : <button type="button" className="button button-small" disabled={saving || option.atCapacity || Boolean(blockedReason)} onClick={() => onAssign(option.id)} aria-label={text(`Giao cho ${option.name}`, `Assign to ${option.name}`)} title={text(`Giao cho ${option.name}`, `Assign to ${option.name}`)}><UserPlus size={16} /></button>}</li>)}
       {!options.length ? <li>{text("Chưa có nhân viên phù hợp trong đơn vị.", "No eligible agents in this team.")}</li> : null}
     </ul>}

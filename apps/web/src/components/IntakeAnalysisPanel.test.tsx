@@ -22,10 +22,10 @@ let root: Root | undefined;
 let container: HTMLDivElement;
 afterEach(async () => { if (root) await act(async () => root!.unmount()); container?.remove(); });
 
-async function show(provider: string, serviceKey = "svc-water") {
+async function show(provider: string, serviceKey = "svc-water", extra: Partial<IntakeAnalysis> = {}) {
   const onChangeService = vi.fn();
   container = document.createElement("div"); document.body.append(container); root = createRoot(container);
-  await act(async () => root!.render(<IntakeAnalysisPanel analysis={analysis(provider)} title="" serviceKey={serviceKey} propertyCode="" unitCode="" priority="normal"
+  await act(async () => root!.render(<IntakeAnalysisPanel analysis={{ ...analysis(provider), ...extra }} title="" serviceKey={serviceKey} propertyCode="" unitCode="" priority="normal"
     units={[]} services={services} canSetPriority onChangeService={onChangeService} onUseTitle={vi.fn()} onUseLocation={vi.fn()} onUsePriority={vi.fn()} />));
   return { onChangeService, items: [...container.querySelectorAll(".candidate-list li")] };
 }
@@ -52,5 +52,22 @@ describe("intake analysis panel", () => {
     expect(items).toHaveLength(0);
     await act(async () => [...container.querySelectorAll("button")].find(item => item.textContent === "Chọn dịch vụ gợi ý")!.click());
     expect(onChangeService).toHaveBeenCalledWith("svc-water");
+  });
+  it("names each extracted detail and does not repeat the apartment", async () => {
+    const { classification } = analysis("ml-service");
+    await show("ml-service", "svc-water", { classification: { ...classification, extracted: { unitCode: "A301", location: "A301", deadline: "tối nay" } } });
+    expect(container.textContent).toContain("Căn: A301 · Thời hạn: tối nay");
+    expect(container.textContent!.match(/A301/g)).toHaveLength(1);
+  });
+  it("stops asking for a service once one is chosen", async () => {
+    const unsure = { needsReview: true, assistant: { title: null, serviceKey: null, modelServiceKey: null, needsServiceChoice: true, propertyCode: null, unitCode: null,
+      assetCode: null, priority: "normal", priorityReasons: [], priorityDisagreement: false, questions: [] } } as unknown as Partial<IntakeAnalysis>;
+    const warnings = ["Chưa chắc nên gửi đến dịch vụ nào", "Độ tin cậy chưa đủ để tự chọn dịch vụ"];
+    await show("ml-service", "", unsure);
+    for (const warning of warnings) expect(container.textContent).toContain(warning);
+    await act(async () => root!.unmount());
+    container.remove();
+    await show("ml-service", "svc-water", unsure);
+    for (const warning of warnings) expect(container.textContent).not.toContain(warning);
   });
 });

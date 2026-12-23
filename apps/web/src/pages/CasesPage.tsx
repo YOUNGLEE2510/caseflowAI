@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Columns3, Eye, Filter, List, Plus, Search, X } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth";
@@ -29,7 +29,8 @@ const statusTabs: Array<{ value: string; vi: string; en: string }> = [
   { value: "waiting", vi: "Đang chờ", en: "Waiting" },
   { value: "awaiting_requester", vi: "Chờ người yêu cầu phản hồi", en: "Awaiting the requester" },
   { value: "resolved", vi: "Đã giải quyết", en: "Resolved" },
-  { value: "closed", vi: "Đã đóng", en: "Closed" }
+  { value: "closed", vi: "Đã đóng", en: "Closed" },
+  { value: "completed", vi: "Hoàn tất 30 ngày", en: "Done in 30 days" }
 ];
 
 const queueLabels: Record<string, { vi: string; en: string }> = {
@@ -57,7 +58,18 @@ export function CasesPage() {
   const [viewMode, setViewMode] = useState<"table" | "board">("table");
   const [searchInput, setSearchInput] = useState(search);
   const [preview, setPreview] = useState<CaseRecord | null>(null);
-  useEffect(() => setSearchInput(search), [search]);
+  const appliedSearch = useRef(search);
+  useEffect(() => {
+    if (appliedSearch.current === search) return;
+    appliedSearch.current = search;
+    setSearchInput(search);
+  }, [search]);
+  useEffect(() => {
+    const value = searchInput.trim();
+    if (value === search || value.length === 1) return;
+    const timer = window.setTimeout(() => applySearch(value), 500);
+    return () => window.clearTimeout(timer);
+  }, [searchInput, searchParams]);
   const path = useMemo(() => {
     const params = new URLSearchParams();
     params.set("status", status);
@@ -81,12 +93,17 @@ export function CasesPage() {
   }
   const { data, loading, error, reload } = useApiData<{ cases: CaseRecord[]; page: number; total: number; limit: number; totalPages: number; statusCounts?: Record<string, number> }>(path);
 
-  function updateFilter(key: string, value: string) {
+  function updateFilter(key: string, value: string, replace = false) {
     const next = new URLSearchParams(searchParams);
     if (value && value !== "all") next.set(key, value);
     else next.delete(key);
     if (key !== "page") next.delete("page");
-    setSearchParams(next);
+    setSearchParams(next, { replace });
+  }
+
+  function applySearch(value: string) {
+    appliedSearch.current = value;
+    updateFilter("search", value, true);
   }
 
   function clearFilters() {
@@ -168,12 +185,13 @@ export function CasesPage() {
             className="search-box"
             onSubmit={(event) => {
               event.preventDefault();
-              updateFilter("search", searchInput.trim());
+              applySearch(searchInput.trim());
             }}
           >
             <Search size={17} />
             <input
               value={searchInput}
+              minLength={2}
               onChange={(event) => setSearchInput(event.target.value)}
               placeholder={user?.role === "requester" ? text("Tìm mã hoặc nội dung", "Search ID or subject") : text("Tìm mã, nội dung hoặc người gửi", "Search ID, subject or requester")}
               aria-label={text("Tìm kiếm hồ sơ", "Search cases")}

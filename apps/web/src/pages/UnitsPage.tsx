@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { CalendarClock, Home, Inbox, Search, Users, QrCode } from "lucide-react";
 import { api } from "../api";
@@ -13,7 +13,7 @@ type Occupancy = "vacant" | "reserved" | "occupied" | "notice";
 type Readiness = "needs_cleaning" | "cleaned" | "under_repair" | "ready";
 type UnitRow = {
   propertyCode: string; code: string; floor: string; residentCount: number; occupancyStatus: Occupancy; readinessStatus: Readiness;
-  availableFrom: string | null; statusNote: string; statusUpdatedAt: string | null; statusUpdatedByName: string; openCases: number; rentable: boolean
+  availableFrom: string | null; statusNote: string; statusUpdatedAt: string | null; statusUpdatedByName: string; openCases: number; visibleCases: number; rentable: boolean
 };
 type Board = {
   properties: { code: string; name: string; address: string }[]; units: UnitRow[];
@@ -36,12 +36,12 @@ export function UnitsPage() {
   const { text, locale } = useLocale();
   const canLease = ["manager", "org_admin", "platform_admin"].includes(user?.role || "");
   const { data, error, loading, reload } = useApiData<Board>("/rental/units");
-  const [property, setProperty] = useState("");
+  const [chosenProperty, setProperty] = useState("");
+  const property = chosenProperty || data?.properties[0]?.code || "";
   const [occupancy, setOccupancy] = useState<"" | Occupancy | "rentable">("");
   const [readiness, setReadiness] = useState<"" | Readiness>("");
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<UnitRow | null>(null);
-  useEffect(() => { if (!property && data?.properties.length) setProperty(data.properties[0].code); }, [data, property]);
 
   const inProperty = useMemo(() => (data?.units || []).filter(unit => !property || unit.propertyCode === property), [data, property]);
   const matchesOccupancy = (unit: UnitRow, value = occupancy) => value === "rentable" ? unit.rentable : !value || unit.occupancyStatus === value;
@@ -101,7 +101,7 @@ export function UnitsPage() {
             <span className="unit-tag unit-tag-ready">{readinessLabels[unit.readinessStatus][locale]}</span>
             <span className="unit-tile-meta">
               {unit.residentCount ? <span><Users size={14} aria-hidden="true" />{unit.residentCount}</span> : null}
-              {unit.openCases ? <span className="unit-open-cases"><Inbox size={14} aria-hidden="true" />{unit.openCases}</span> : null}
+              {unit.openCases ? <span className="unit-open-cases" title={text(`${unit.openCases} phản ánh đang mở trong căn`, `${unit.openCases} open requests for this unit`)}><Inbox size={14} aria-hidden="true" />{unit.openCases}</span> : null}
               {unit.availableFrom ? <span><CalendarClock size={14} aria-hidden="true" />{new Date(unit.availableFrom).toLocaleDateString(locale === "vi" ? "vi-VN" : "en-GB")}</span> : null}
             </span>
           </button>)}
@@ -156,7 +156,8 @@ function UnitDialog({ unit, canLease, onClose, onSaved }: { unit: UnitRow; canLe
       {unit.statusUpdatedAt ? <p className="unit-dialog-meta">{text("Cập nhật", "Updated")} {formatDate(unit.statusUpdatedAt)}{unit.statusUpdatedByName ? ` · ${unit.statusUpdatedByName}` : ""}</p> : null}
       {canLease ? <p><Link className="button button-secondary button-small" to={`/rental?${new URLSearchParams({ tab: "qr", property: unit.propertyCode, unit: unit.code })}`}>
         <QrCode size={15} aria-hidden="true" />{text("Mã QR báo sự cố của căn", "This unit's report QR code")}</Link></p> : null}
-      {unit.openCases ? <p><Link to={`/cases?${new URLSearchParams({ propertyCode: unit.propertyCode, unitCode: unit.code, status: "open" })}`}>{text(`${unit.openCases} phản ánh đang mở`, `${unit.openCases} open requests`)}</Link></p> : null}
+      {unit.visibleCases ? <p><Link to={`/cases?${new URLSearchParams({ propertyCode: unit.propertyCode, unitCode: unit.code, status: "open" })}`}>{text(`${unit.visibleCases} phản ánh đang mở`, `${unit.visibleCases} open requests`)}</Link></p> : null}
+      {unit.openCases > unit.visibleCases ? <p>{text(`${unit.openCases - unit.visibleCases} phản ánh đang mở do tổ khác xử lý`, `${unit.openCases - unit.visibleCases} open requests handled by other teams`)}</p> : null}
       {data?.residents.length ? <div><h3>{text("Người thuê", "Tenants")}</h3><ul className="unit-residents">
         {data.residents.map(person => <li key={person._id}><Home size={14} aria-hidden="true" />{person.name} <small>{person.email}</small></li>)}</ul></div> : null}
       <form className="form-stack" onSubmit={submit}>
