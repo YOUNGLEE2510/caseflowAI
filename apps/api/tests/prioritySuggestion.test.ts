@@ -61,7 +61,32 @@ const cases: Array<[string, string, string | undefined, number | undefined]> = [
   ["Nút gọi thang máy tầng 3 bị kẹt không bấm được", "normal", undefined, 0],
   ["thang may bi ket nut goi", "normal", undefined, 0],
   ["Em bị kẹt trong thang máy, bấm nút báo động không ai trả lời", "urgent", "general_support", 0],
-  ["Góp ý đặt thêm thùng rác ở sảnh", "low", "general_support", 0]
+  ["Góp ý đặt thêm thùng rác ở sảnh", "low", "general_support", 0],
+  ["Rò rỉ khí gas trong bếp", "urgent", "appliances", 0],
+  ["co mui khi gas", "urgent", undefined, 0],
+  ["Bếp có mùi khí ga", "urgent", "appliances", 0],
+  ["Khí ga rò rỉ trong bếp", "urgent", undefined, 0],
+  ["Có mùi ga trong bếp", "urgent", undefined, 0],
+  ["Bình ga bị xì", "urgent", undefined, 0],
+  ["Nổ bình gas", "urgent", undefined, 0],
+  ["Cầu dao nổ", "urgent", "electrical", 0],
+  ["Hỏa hoạn ở tầng 5", "urgent", undefined, 0],
+  ["hoa hoan tang 5", "urgent", undefined, 0],
+  ["Có lửa trong bếp", "urgent", "electrical", 0],
+  ["Có người ngất trong thang máy", "urgent", "general_support", 0],
+  ["co nguoi bat tinh o hanh lang", "urgent", undefined, 0],
+  ["Có người đột quỵ", "urgent", undefined, 0],
+  ["Phòng ngột ngạt quá, điều hòa không mát", "normal", "appliances", 0],
+  ["Rác chất cao ngất ba ngày chưa ai thu", "normal", undefined, 0],
+  ["Phòng nóng muốn ngất", "normal", undefined, 0],
+  ["Ga giường có mùi ẩm", "normal", undefined, 0],
+  ["Nhà bên nấu có mùi gà", "normal", undefined, 0],
+  ["Bật bếp ga mãi chưa có lửa", "normal", "appliances", 0],
+  ["Bóng đèn hành lang bị nổ", "normal", "electrical", 0],
+  ["Điều hòa bị xì gas", "normal", "appliances", 0],
+  ["Không rõ khi gas hết thì gọi ai", "normal", undefined, 0],
+  ["Không bật tính năng thông báo được", "normal", undefined, 0],
+  ["Tòa nhà có bảo hiểm hỏa hoạn không?", "normal", undefined, 0]
 ];
 
 it.each(cases)("%s → %s", (text, expected, category, related) => {

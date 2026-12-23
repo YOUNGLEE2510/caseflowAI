@@ -31,11 +31,18 @@ const SIGNALS: Signal[] = [
   {
     level: "urgent",
     reason: "Có dấu hiệu nguy hiểm cháy nổ hoặc điện",
-    accented: [/cháy/, /khói/, /chạm.{0,30}giật/],
+    accented: [
+      /cháy/, /khói/, /chạm.{0,30}giật/,
+      /(?<!(bảo hiểm|phòng chống|chống|diễn tập|tập huấn) )h(ỏa|oả) hoạn/,
+      /(?<!\p{L})(?<!(không|ko|chưa|chẳng) )có lửa(?!\p{L})/u,
+      /(?<!\p{L})nổ (bình(?! thường)|bếp|cầu dao|aptomat|tủ điện|ổ điện|ổ cắm)/u,
+      /(bình(?! thường)|bếp|cầu dao|aptomat|tủ điện|ổ điện|ổ cắm)[^.!?\n]{0,15}(?<!\p{L})nổ(?!\p{L})/u,
+    ],
     plainOnly: [
       /\b(nha|phong|bep|can|can ho|tang|hanh lang|kho|xe)\b[^.!?\n]{0,12}\b(bi|dang|bat) chay\b(?! (nuoc|cham|yeu|on|binh|em|tot|ngam|khong|ko|duoc|dc|bt|lai|thu|vao|qua|tu|het|mat|lien|nhung|ma|re|ri|ra|xuong|thi))/,
       /\b(o cam|o dien|day dien|cong tac|cau dao|aptomat|tu dien|phich cam)\b[^.!?\n]{0,20}\bchay\b/,
       /\bchay (lon|bung|lan)\b/, /\bphong chay\b(?! chua)/,
+      /(?<!(bao hiem|phong chong|chong|dien tap|tap huan) )\bhoa hoan\b/,
       /\bkhoi\b/,
     ],
     patterns: [
@@ -57,17 +64,30 @@ const SIGNALS: Signal[] = [
       /no (tung|bung)/,
     ],
   },
-  { level: "urgent", reason: "Nghi rò rỉ khí gas", patterns: [/(ro ri|ro|mui) gas/, /\bgas\b.*\b(ro|mui)\b/] },
+  {
+    level: "urgent",
+    reason: "Nghi rò rỉ khí gas",
+    accented: [
+      /(?<!\p{L})(rò( r\p{L})?|mùi) khí gas?(?!\p{L})/u, /(?<!\p{L})khí gas?(?!\p{L})[^.!?\n]*(?<!\p{L})(rò|mùi)(?!\p{L})/u,
+      /(?<!\p{L})(rò( r\p{L})?|mùi) ga(?!\p{L})(?! (giường|gối|trải|nệm|đệm))/u,
+      /(?<!\p{L})(bình|bếp|ống|van|dây) gas?(?!\p{L})[^.!?\n]{0,30}(?<!\p{L})(rò|xì|mùi)(?!\p{L})/u,
+    ],
+    plainOnly: [/\b(ro ri|ro|mui) khi gas?\b/, /\bkhi gas?\b[^.!?\n]*\b(ro|mui)\b/],
+    patterns: [/(ro ri|ro|mui) gas/, /\bgas\b.*\b(ro|mui)\b/],
+  },
   {
     level: "urgent",
     reason: "Có người bị kẹt hoặc bị thương",
-    accented: [/(kẹt|mắc)[^.!?\n]{0,30}thang máy/, /thang máy[^.!?\n]{0,30}kẹt/],
+    accented: [
+      /(kẹt|mắc)[^.!?\n]{0,30}thang máy/, /thang máy[^.!?\n]{0,30}kẹt/,
+      /(?<!\p{L})(?<!(cao|chất|muốn|ngột) )(ngất|ngạt)(?!\p{L}| (ngưởng|ngây|trời))/u, /đột qu[ỵị]/,
+    ],
     patterns: [
       /\b(ket|mac ket)\b[^.!?\n]{0,30}\bthang may\b/,
       /\bthang may\b[^.!?\n]{0,30}\b(bi ket|ket roi)\b/,
       /\bthang may\b (dang |lai |tu nhien |bong nhien )?ket (giua|o|tai|cung|lai|tang)\b/,
       /\bdung (dot ngot |cung |lai )?(o )?giua hai tang\b/,
-      /bi thuong/, /cap cuu/, /\bnga\b.*(chay mau|bat tinh)/,
+      /bi thuong/, /cap cuu/, /\bbat tinh\b(?! nang)/, /\bdot quy\b/, /\bnga\b.*chay mau/,
     ],
     unless: [/\bnut\b[^.!?\n]{0,30}\bket\b/, /\bket\b[^.!?\n]{0,10}\bnut\b/],
     keepIf: [
