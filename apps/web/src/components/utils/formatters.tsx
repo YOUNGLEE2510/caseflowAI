@@ -19,10 +19,13 @@ export function formatFullDate(value: Date = new Date()) {
 }
 
 export function formatRelative(value: string | Date) {
-  const diffMinutes = Math.round((new Date(value).getTime() - Date.now()) / 60_000);
+  const date = new Date(value);
+  const now = new Date();
+  const diffMinutes = Math.round((date.getTime() - now.getTime()) / 60_000);
   const formatter = new Intl.RelativeTimeFormat(getStoredLocale(), { numeric: "auto" });
   if (Math.abs(diffMinutes) < 60) return formatter.format(diffMinutes, "minute");
   const diffHours = Math.round(diffMinutes / 60);
   if (Math.abs(diffHours) < 24) return formatter.format(diffHours, "hour");
-  return formatter.format(Math.round(diffHours / 24), "day");
+  const dayStart = (day: Date) => new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime();
+  return formatter.format(Math.round((dayStart(date) - dayStart(now)) / 86_400_000), "day");
 }

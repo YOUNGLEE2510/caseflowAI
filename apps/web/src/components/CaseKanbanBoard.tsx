@@ -55,11 +55,12 @@ export function CaseKanbanBoard({ cases, counts, onChanged }: { cases: CaseRecor
       <div className="case-board">
         {columns.map((column) => {
           const items = cases.filter((item) => column.statuses.includes(item.status as CaseStatus));
+          const total = counts ? column.statuses.reduce((sum, status) => sum + (counts[status] || 0), 0) : items.length;
           return (
             <div className="case-board-column" key={column.id}>
               <header>
                 <h2>{text(column.vi, column.en)}</h2>
-                <span>{items.length}{counts ? ` / ${column.statuses.reduce((sum, status) => sum + (counts[status] || 0), 0)}` : ""}</span>
+                <span>{items.length}{counts ? ` / ${total}` : ""}</span>
               </header>
               <div className="case-board-cards">
                 {items.map((item) => (
@@ -80,7 +81,7 @@ export function CaseKanbanBoard({ cases, counts, onChanged }: { cases: CaseRecor
                     </div>
                   </article>
                 ))}
-                {!items.length ? <div className="case-board-empty">{text("Không có hồ sơ", "No cases")}</div> : null}
+                {!items.length ? <div className="case-board-empty">{total ? text(`${total} hồ sơ nằm ở trang khác`, `${total} on another page`) : text("Không có hồ sơ", "No cases")}</div> : null}
               </div>
             </div>
           );

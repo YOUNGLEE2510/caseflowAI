@@ -45,7 +45,7 @@ export function DashboardCharts({ data }: { data: DashboardData }) {
     new: text("Mới", "New"),
     triaged: text("Đã phân loại", "Triaged"),
     in_progress: text("Đang xử lý", "In progress"),
-    waiting: text("Đang chờ", "Waiting"),
+    waiting: text("Chờ phản hồi", "Waiting"),
     resolved: text("Đã giải quyết", "Resolved"),
     closed: text("Đã đóng", "Closed")
   };

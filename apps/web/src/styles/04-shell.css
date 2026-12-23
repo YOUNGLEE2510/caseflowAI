@@ -249,6 +249,8 @@
 @media (max-width: 900px) {
   .sidebar {
     z-index: 50;
+  }
+  .sidebar-open {
     box-shadow: 16px 0 40px rgba(17, 26, 23, 0.16);
   }
   .sidebar-scrim {

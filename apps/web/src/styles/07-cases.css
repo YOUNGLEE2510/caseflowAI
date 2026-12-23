@@ -783,11 +783,11 @@
   .cases-table .cell-code { grid-area: code; }
   .cases-table .cell-title { grid-area: title; }
   .cases-table .cell-requester { display: none; }
-  .cases-table tr { grid-template-areas: "code updated" "title title" "status status" "priority preview"; }
+  .cases-table tr { grid-template-areas: "code code" "title title" "status updated" "priority preview"; }
   .cases-table .cell-status { grid-area: status; align-self: center; }
   .cases-table .cell-priority { grid-area: priority; display: flex; align-items: center; justify-content: flex-start; gap: 8px; flex-wrap: wrap; }
   .cases-table .cell-preview { grid-area: preview; justify-self: end; align-self: center; width: auto; }
-  .cases-table .cell-updated { grid-area: updated; color: var(--subtle); font-size: 11px; text-align: right; }
+  .service-workspace .cases-table .cell-updated { grid-area: updated; align-self: center; color: var(--subtle); font-size: var(--text-caption); text-align: right; }
 }
 
 .data-table td.cell-updated, .priority-table td:last-child { white-space: nowrap; }

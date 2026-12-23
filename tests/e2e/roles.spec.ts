@@ -43,6 +43,26 @@ for (const [role, email, routes, denied] of [
     await page.setViewportSize({ width: 375, height: 900 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
     await page.screenshot({ path: info.outputPath(`${role}-mobile.png`), fullPage: true, animations: "disabled" });
+    await expect(page.locator(".sidebar")).toHaveCSS("box-shadow", "none");
+    await page.route(/\/api\/cases\?/, async route => {
+      const response = await route.fetch();
+      const body = await response.json();
+      const updatedAt = new Date(Date.now() - 59 * 60_000).toISOString();
+      await route.fulfill({ response, json: { ...body, cases: body.cases.map((item: object) => ({ ...item, code: "CF-2026-4DFCEBB1DEB3", updatedAt })) } });
+    });
+    await page.goto("/cases");
+    const rows = page.locator(".cases-table tbody tr");
+    await expect(rows.first()).toBeVisible();
+    const collisions = await rows.evaluateAll(items => items.filter(item => {
+      const range = document.createRange();
+      range.selectNodeContents(item.querySelector(".cell-updated")!);
+      const time = range.getBoundingClientRect();
+      return [".case-link", ".badge-status"].some(selector => {
+        const box = item.querySelector(selector)!.getBoundingClientRect();
+        return box.right > time.left && box.left < time.right && box.bottom > time.top && box.top < time.bottom;
+      });
+    }).length);
+    expect(collisions).toBe(0);
     expect(errors).toEqual([]);
   });
 }
@@ -71,6 +91,7 @@ test("an agent sees a colleague's case as read-only and can only take unassigned
   await page.goto(`/cases/${owned._id}`);
   const bar = page.locator("#case-routing");
   await expect(bar.getByText("Hồ sơ do Bùi Quốc Huy phụ trách")).toBeVisible();
+  await expect(page.locator(".risk-badge")).toBeVisible();
   for (const label of ["Trạng thái", "Mức ưu tiên", "Dịch vụ"]) await expect(bar.getByLabel(label, { exact: true })).toBeDisabled();
   await expect(bar.getByRole("button", { name: /Người xử lý/ })).toBeDisabled();
   // Shortcuts elsewhere on the page follow the same rule, and the workload list stays readable.
@@ -124,6 +145,7 @@ test("the board and closed cases offer only actions the API accepts", async ({ p
   await page.goto(`/cases/${closed._id}`);
   await expect(page.getByRole("heading", { name: "Phản hồi và ghi chú" })).toBeVisible();
   await expect(page.getByText("Hồ sơ đã đóng. Mở lại hồ sơ để tiếp tục trao đổi.")).toBeVisible();
+  await expect(page.locator(".risk-badge")).toHaveCount(0);
   await expect(page.getByLabel("Nội dung phản hồi", { exact: true })).toHaveCount(0);
 });
 

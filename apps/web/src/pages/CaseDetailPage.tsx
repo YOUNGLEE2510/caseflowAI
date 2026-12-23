@@ -48,7 +48,7 @@ const statusOptions: Array<{ value: CaseStatus; vi: string; en: string }> = [
   { value: "new", vi: "Mới", en: "New" },
   { value: "triaged", vi: "Đã phân loại", en: "Triaged" },
   { value: "in_progress", vi: "Đang xử lý", en: "In progress" },
-  { value: "waiting", vi: "Đang chờ", en: "Waiting" },
+  { value: "waiting", vi: "Chờ phản hồi", en: "Waiting" },
   { value: "resolved", vi: "Đã giải quyết", en: "Resolved" },
   { value: "closed", vi: "Đã đóng", en: "Closed" }
 ];
@@ -415,7 +415,7 @@ function CaseDetail() {
         {canOperate ? <div className="detail-header-actions">
           {user && ["manager", "org_admin", "platform_admin"].includes(user.role) && !record.mergedIntoId && !["resolved", "closed"].includes(record.status) && <CaseMergeButton caseId={record._id} onMerged={reload} />}
           <PriorityBadge priority={record.priority} />
-          {!aiHidden ? <RiskBadge score={record.ai.riskScore} /> : null}
+          {!aiHidden && !["resolved", "closed"].includes(record.status) ? <RiskBadge score={record.ai.riskScore} /> : null}
         </div> : null}
       </div>
 
