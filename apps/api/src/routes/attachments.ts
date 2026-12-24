@@ -15,6 +15,7 @@ import { Attachment, CaseRecord, Organization } from "../models.js";
 
 interface DownloadableAttachment {
   caseId: { toString(): string };
+  uploaderId: { toString(): string };
   originalName: string;
   mimeType: string;
   storagePath: string;
@@ -23,7 +24,7 @@ interface DownloadableAttachment {
   internal?: boolean;
 }
 import { auditFromReq, logAudit } from "../services/helpers.js";
-import { caseScope } from "../services/casePolicy.js";
+import { caseReadScope, caseViewer } from "../services/casePolicy.js";
 import { validateObjectId } from "../middleware/validateId.js";
 import { Types } from "mongoose";
 import { uploadDirectory, settleUpload, reconcileLegacyAttachmentCounters, type UploadReservation } from "../services/attachmentUploads.js";
@@ -72,13 +73,14 @@ function uploadPolicy(settings?: { maxFileSizeMB?: number; allowedFileTypes?: st
 
 const uploadLimit = rateLimit({ windowMs: 60_000, limit: 10, keyGenerator: req => req.auth!.id, standardHeaders: "draft-7", legacyHeaders: false });
 attachmentRouter.post("/cases/:caseId/attachments", uploadLimit, raw({ type: "application/octet-stream", limit: ABSOLUTE_MAX_FILE_SIZE }), async (req, res) => {
-  const caseFilter: Record<string, unknown> = { _id: req.params.caseId, ...caseScope(req.auth!) };
+  const caseFilter: Record<string, unknown> = { _id: req.params.caseId, ...caseReadScope(req.auth!) };
   const caseRecord = await CaseRecord.findOne(caseFilter);
   if (!caseRecord) throw new HttpError(404, "Không tìm thấy hồ sơ.");
   if (caseRecord.status === "closed") throw new HttpError(422, "Hãy mở lại hồ sơ trước khi tải tệp.");
   const internalHeader = z.enum(["true", "false"]).optional().parse(req.get("X-Internal"));
-  const internal = req.auth!.role === "requester" ? false : internalHeader !== "false";
-  if (req.auth!.role === "requester" && internalHeader === "true") throw new HttpError(403, "Người yêu cầu không thể tải tệp nội bộ.");
+  const viewer = caseViewer(req.auth!, caseRecord);
+  const internal = viewer.role === "requester" ? false : internalHeader !== "false";
+  if (viewer.role === "requester" && internalHeader === "true") throw new HttpError(403, "Người yêu cầu không thể tải tệp nội bộ.");
 
   const organization = await Organization.findById(req.auth!.organizationId)
     .select("settings.maxFileSizeMB settings.allowedFileTypes")
@@ -129,7 +131,7 @@ attachmentRouter.post("/cases/:caseId/attachments", uploadLimit, raw({ type: "ap
   const upload: UploadReservation = { _id: attachmentId, filename, size: buffer.length,
     storageProvider: config.STORAGE_PROVIDER, expiresAt: new Date(Date.now() + 10 * 60000) };
   if (!await reconcileLegacyAttachmentCounters(caseRecord._id)) throw new HttpError(409, "Hồ sơ đang được cập nhật. Vui lòng thử lại.");
-  const reservation = await CaseRecord.updateOne({ _id: caseRecord._id, ...caseScope(req.auth!), status: { $ne: "closed" },
+  const reservation = await CaseRecord.updateOne({ _id: caseRecord._id, ...caseReadScope(req.auth!), status: { $ne: "closed" },
     attachmentReservations: { $not: { $elemMatch: { _id: attachmentId } } },
     attachmentCount: { $lt: 10 }, attachmentBytes: { $lte: 50 * 1024 * 1024 - buffer.length } },
     { $inc: { attachmentCount: 1, attachmentBytes: buffer.length, __v: 1 }, $push: { attachmentReservations: upload } });
@@ -204,16 +206,14 @@ attachmentRouter.post("/cases/:caseId/attachments", uploadLimit, raw({ type: "ap
 });
 
 attachmentRouter.get("/cases/:caseId/attachments", async (req, res) => {
-  const caseFilter: Record<string, unknown> = { _id: req.params.caseId, ...caseScope(req.auth!) };
-
-  const caseExists = await CaseRecord.exists(caseFilter);
-  if (!caseExists) throw new HttpError(404, "Không tìm thấy hồ sơ.");
+  const caseRecord = await CaseRecord.findOne({ _id: req.params.caseId, ...caseReadScope(req.auth!) }).select("team").lean<{ team?: string }>();
+  if (!caseRecord) throw new HttpError(404, "Không tìm thấy hồ sơ.");
 
   const attachments = await Attachment.find({
     deletedAt: null, deleting: { $ne: true },
     organizationId: req.auth!.organizationId,
     caseId: req.params.caseId,
-    ...(req.auth!.role === "requester" ? { $or: [{ internal: false }, { internal: { $exists: false }, uploaderId: req.auth!.id }] } : {})
+    ...(caseViewer(req.auth!, caseRecord).role === "requester" ? { $or: [{ internal: false }, { uploaderId: req.auth!.id }] } : {})
   })
     .select("-storagePath -filename -objectKey")
     .sort({ createdAt: -1 })
@@ -226,12 +226,12 @@ attachmentRouter.get("/attachments/:id/download", async (req, res) => {
   const attachment = await Attachment.findOne({
     deletedAt: null, deleting: { $ne: true },
     _id: req.params.id,
-    organizationId: req.auth!.organizationId,
-    ...(req.auth!.role === "requester" ? { $or: [{ internal: false }, { internal: { $exists: false }, uploaderId: req.auth!.id }] } : {})
+    organizationId: req.auth!.organizationId
   }).lean<DownloadableAttachment>().exec();
   if (!attachment) throw new HttpError(404, "Không tìm thấy tệp đính kèm.");
 
-  const canAccess = await CaseRecord.exists({ _id: attachment.caseId, ...caseScope(req.auth!) });
+  const caseRecord = await CaseRecord.findOne({ _id: attachment.caseId, ...caseReadScope(req.auth!) }).select("team").lean<{ team?: string }>();
+  const canAccess = caseRecord && (caseViewer(req.auth!, caseRecord).role !== "requester" || attachment.internal === false || String(attachment.uploaderId) === req.auth!.id);
   if (!canAccess) throw new HttpError(404, "Không tìm thấy tệp đính kèm.");
 
   let realFile = "";
@@ -277,7 +277,7 @@ attachmentRouter.delete("/attachments/:id", validateObjectId("id"), async (req, 
   const filter = { _id: req.params.id, organizationId: req.auth!.organizationId,
     ...(!isAdmin(req.auth) ? { uploaderId: req.auth!.id } : {}) };
   const attachment = await Attachment.findOne(filter);
-  if (!attachment || !await CaseRecord.exists({ _id: attachment.caseId, ...caseScope(req.auth!) })) throw new HttpError(404, "Không tìm thấy tệp đính kèm.");
+  if (!attachment || !await CaseRecord.exists({ _id: attachment.caseId, ...caseReadScope(req.auth!) })) throw new HttpError(404, "Không tìm thấy tệp đính kèm.");
   if (attachment.deletedAt) { res.json({ deleted: true }); return; }
   const lease = randomUUID();
   const locked = await Attachment.updateOne({ ...filter, deletedAt: null, $or: [

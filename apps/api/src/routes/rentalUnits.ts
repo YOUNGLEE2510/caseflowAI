@@ -5,7 +5,6 @@ import { requireRoles } from "../middleware/auth.js";
 import { HttpError } from "../middleware/error.js";
 import { CaseRecord, User } from "../models.js";
 import { RentalProperty, RentalUnit, UNIT_OCCUPANCY, UNIT_READINESS } from "../models/rental.js";
-import { caseScope } from "../services/casePolicy.js";
 import { auditFromReq, logAudit } from "../services/helpers.js";
 
 export const rentalUnitsRouter = Router();
@@ -24,7 +23,6 @@ rentalUnitsRouter.get("/rental/units", staff, async (req, res) => {
   const organizationId = new mongoose.Types.ObjectId(req.auth!.organizationId);
   const filter = z.object({ propertyCode: code.optional(), view: z.enum(["board", "summary"]).default("board") })
     .parse({ propertyCode: req.query.propertyCode || undefined, view: req.query.view || undefined });
-  const scope = caseScope(req.auth!);
   const [properties, units, openCases] = await Promise.all([
     RentalProperty.find({ organizationId, active: true }).select("code name address").sort({ code: 1 }).limit(100).lean(),
     RentalUnit.find({ organizationId, ...(filter.propertyCode ? { propertyCode: filter.propertyCode } : {}) })
@@ -33,7 +31,8 @@ rentalUnitsRouter.get("/rental/units", staff, async (req, res) => {
     filter.view === "summary" ? Promise.resolve([]) : CaseRecord.aggregate<{ _id: { propertyCode: string; unitCode: string }; open: number; visible: number }>([
       { $match: { organizationId, unitCode: { $type: "string" }, status: { $nin: ["resolved", "closed"] } } },
       { $group: { _id: { propertyCode: "$propertyCode", unitCode: "$unitCode" }, open: { $sum: 1 },
-        visible: { $sum: scope.team === undefined ? 1 : { $cond: [{ $eq: ["$team", scope.team] }, 1, 0] } } } }
+        visible: { $sum: req.auth!.role !== "agent" ? 1 : { $cond: [{ $or: [{ $eq: ["$team", req.auth!.team] },
+          { $eq: ["$requesterId", new mongoose.Types.ObjectId(req.auth!.id)] }] }, 1, 0] } } } }
     ])
   ]);
   const open = new Map(openCases.map(row => [`${row._id.propertyCode}/${row._id.unitCode}`, row]));

@@ -1,13 +1,14 @@
 import { Router } from "express";
 import mongoose from "mongoose";
 import { CASE_STATUSES, CaseRecord, Incident, Organization } from "../models.js";
-import { caseScope, presentCase } from "../services/casePolicy.js";
+import { caseReadScope, caseScope, presentCase } from "../services/casePolicy.js";
 import { isAiHidden } from "../services/aiVisibility.js";
 export const dashboardRouter = Router();
 dashboardRouter.get("/dashboard", async (req, res) => {
   const organizationId = new mongoose.Types.ObjectId(req.auth!.organizationId);
   const canViewOperations = req.auth!.role !== "requester";
   const scope: any = caseScope(req.auth!);
+  const readScope: any = caseReadScope(req.auth!);
   const org = await Organization.findById(organizationId).select("settings.serviceDomain").lean<{ settings?: { serviceDomain?: string } }>();
   const isRental = org?.settings?.serviceDomain === "rental";
   const workloadGroupKey = isRental ? { $ifNull: ["$propertyCode", "Chưa gắn cơ sở"] } : "$team";
@@ -32,16 +33,16 @@ dashboardRouter.get("/dashboard", async (req, res) => {
     totalCases, statusRows, teamWorkloadRows, recentCases,
     riskCases, activeIncidents, resolutionStats, urgentCases
   ] = await Promise.all([
-    CaseRecord.countDocuments(openScope),
+    CaseRecord.countDocuments({ ...readScope, status: { $nin: ["resolved", "closed"] } }),
     CaseRecord.countDocuments(riskScope),
-    CaseRecord.countDocuments({ ...scope, status: { $in: ["resolved", "closed"] }, resolvedAt: { $gte: thirtyDaysAgo } }),
+    CaseRecord.countDocuments({ ...readScope, status: { $in: ["resolved", "closed"] }, resolvedAt: { $gte: thirtyDaysAgo } }),
     canViewOperations
       ? Incident.countDocuments({ ...incidentScope, status: { $nin: ["resolved"] } })
       : Promise.resolve(0),
-    CaseRecord.countDocuments({ ...scope, status: { $in: ["resolved", "closed"] }, resolvedAt: { $gte: sixtyDaysAgo, $lt: thirtyDaysAgo } }),
-    CaseRecord.countDocuments(scope),
+    CaseRecord.countDocuments({ ...readScope, status: { $in: ["resolved", "closed"] }, resolvedAt: { $gte: sixtyDaysAgo, $lt: thirtyDaysAgo } }),
+    CaseRecord.countDocuments(readScope),
     CaseRecord.aggregate([
-      { $match: aggregateScope },
+      { $match: readScope },
       { $group: { _id: "$status", value: { $sum: 1 } } }
     ]),
     canViewOperations

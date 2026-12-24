@@ -16,7 +16,7 @@ import { emailCaseUpdate } from "../services/emailService.js";
 import { config } from "../config.js";
 import { RentalUnit } from "../models/rental.js";
 import { isAiHidden } from "../services/aiVisibility.js";
-import { caseScope, presentCase } from "../services/casePolicy.js";
+import { caseReadScope, caseScope, caseViewer, presentCase } from "../services/casePolicy.js";
 import { organizationCalendar } from "../services/workingHours.js";
 export const caseActionsRouter = Router();
 
@@ -179,12 +179,13 @@ caseActionsRouter.post("/cases/:id/reopen", validateObjectId("id"), requireRoles
 
 caseActionsRouter.post("/cases/:id/comments", validateObjectId("id"), async (req, res) => {
   const input = commentSchema.parse(req.body);
-  if (input.internal && req.auth!.role === "requester") {
-    throw new HttpError(403, "Người yêu cầu không thể tạo ghi chú nội bộ.");
-  }
-  const filter: any = { _id: req.params.id, ...caseScope(req.auth!) };
+  const filter: any = { _id: req.params.id, ...caseReadScope(req.auth!) };
   const record = await CaseRecord.findOne(filter);
   if (!record) throw new HttpError(404, "Không tìm thấy hồ sơ.");
+  const viewer = caseViewer(req.auth!, record);
+  if (input.internal && viewer.role === "requester") {
+    throw new HttpError(403, "Người yêu cầu không thể tạo ghi chú nội bộ.");
+  }
 
   const rawKey = req.get("Idempotency-Key");
   const clientKeyHash = rawKey === undefined ? undefined
@@ -193,14 +194,14 @@ caseActionsRouter.post("/cases/:id/comments", validateObjectId("id"), async (req
     const previous = record.comments.find((comment: any) => comment.clientKeyHash === clientKeyHash);
     if (previous) {
       if (previous.body !== input.body || Boolean(previous.internal) !== input.internal) throw new HttpError(409, "Khóa gửi phản hồi đã được dùng cho nội dung khác.");
-      res.set("Idempotency-Replayed", "true").status(200).json({ case: presentCase(record, req.auth!) });
+      res.set("Idempotency-Replayed", "true").status(200).json({ case: presentCase(record, viewer) });
       return;
     }
   }
 
   if (record.status === "closed") throw new HttpError(422, "Hãy mở lại hồ sơ trước khi gửi phản hồi.");
   if (record.comments.length >= 500) throw new HttpError(422, "Hồ sơ đã đạt giới hạn trao đổi. Vui lòng liên hệ người phụ trách.");
-  if (req.auth!.role === "requester" && record.status === "waiting") {
+  if (viewer.role === "requester" && record.status === "waiting") {
     const organization = await Organization.findById(req.auth!.organizationId).select("settings.holidayDates").lean<{ settings?: { holidayDates?: string[] } }>();
     record.status = record.assigneeId ? "in_progress" : "triaged";
     updateSlaPause(record, "waiting", new Date(), organizationCalendar(organization?.settings));
@@ -231,7 +232,7 @@ caseActionsRouter.post("/cases/:id/comments", validateObjectId("id"), async (req
       const stored = current?.comments.find((comment: any) => comment.clientKeyHash === clientKeyHash);
       if (current && stored) {
         if (stored.body !== input.body || Boolean(stored.internal) !== input.internal) throw new HttpError(409, "Khóa gửi phản hồi đã được dùng cho nội dung khác.");
-        res.set("Idempotency-Replayed", "true").status(200).json({ case: presentCase(current, req.auth!) });
+        res.set("Idempotency-Replayed", "true").status(200).json({ case: presentCase(current, viewer) });
         return;
       }
     }
@@ -258,7 +259,7 @@ caseActionsRouter.post("/cases/:id/comments", validateObjectId("id"), async (req
     });
   }
 
-  if (!input.internal && !record.assigneeId && req.auth!.role === "requester") {
+  if (!input.internal && !record.assigneeId && viewer.role === "requester") {
     const recipients = await User.find({ organizationId: req.auth!.organizationId, active: true,
       $or: [{ role: "agent", team: record.team }, { role: { $in: ["manager", "org_admin"] } }] }).select("_id").lean();
     await notifyMany(recipients.map(user => String(user._id)), { organizationId: req.auth!.organizationId,
@@ -284,5 +285,5 @@ caseActionsRouter.post("/cases/:id/comments", validateObjectId("id"), async (req
     } catch { console.warn("[Case comment] Unable to enqueue notification email."); }
   }
 
-  res.status(201).json({ case: presentCase(record, req.auth!) });
+  res.status(201).json({ case: presentCase(record, viewer) });
 });

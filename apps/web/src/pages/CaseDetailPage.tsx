@@ -117,7 +117,8 @@ function CaseDetail() {
   const [needsReason, setNeedsReason] = useState<{ field: "waitingReason" | "priorityReason" | "closureNote"; payload: Record<string, unknown>; label: string } | null>(null);
   const [reason, setReason] = useState("");
   const [satisfactionComment, setSatisfactionComment] = useState("");
-  const canOperate = user?.role !== "requester";
+  const reporterOnly = user?.role === "agent" && Boolean(data) && data?.case.team !== user.team;
+  const canOperate = user?.role !== "requester" && !reporterOnly;
   const toast = useToast();
   const narrow = useMediaQuery("(max-width: 760px)");
   const aiPending = ["queued", "running"].includes(data?.case.ai.processingStatus || "");
@@ -428,6 +429,8 @@ function CaseDetail() {
       {uploadWarning ? <ErrorState message={uploadWarning} /> : null}
       {(location.state as { created?: boolean } | null)?.created ? <div role="status" className="analysis-review-note">{text("Đã tiếp nhận hồ sơ. Bạn có thể theo dõi tiến độ và bổ sung thông tin tại đây.", "Request received. Track progress and add information here.")}</div> : null}
 
+      {reporterOnly ? <p role="note" className="analysis-review-note">{text(`Hồ sơ do đơn vị ${record.team} xử lý. Bạn là người báo nên xem được tiến độ, trả lời và gửi thêm tệp.`, `${record.team} handles this case. As the reporter you can follow progress, reply and add files.`)}</p> : null}
+
       {canOperate && record.intakeVerification ?
         <IntakeVerificationPanel caseId={record._id} unitCode={record.unitCode} intake={record.intakeVerification} onChanged={reload} /> : null}
       {aiHidden && canOperate ? <AiHiddenNotice /> : null}
@@ -463,7 +466,7 @@ function CaseDetail() {
             onAction={action => { const target = document.getElementById(["assign", "review_routing", "review_sla"].includes(action) ? "case-routing" : "case-conversation"); target?.scrollIntoView({ block: "center" }); target?.focus(); }}
             onDraft={value => { setComment(value.replace(/\s*\[S\d+\]/g, "").trim()); setInternal(false); }} />}
 
-          {!canOperate && !record.mergedIntoId && ["resolved", "closed"].includes(record.status) ? (
+          {user?.role === "requester" && !record.mergedIntoId && ["resolved", "closed"].includes(record.status) ? (
             <section className="panel requester-resolution-panel">
               <div className="panel-heading">
                 <div>

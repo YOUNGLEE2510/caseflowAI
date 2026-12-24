@@ -50,7 +50,7 @@ beforeAll(async () => {
   await new Promise<void>(resolve => server.once("listening", resolve));
   base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
   org = await models.Organization.create({ slug: "man-hinh", name: "Màn hình", settings: { serviceDomain: "rental" } });
-  for (const [key, role, team] of [["manager", "manager", ""], ["agent", "agent", "Kỹ thuật"], ["electrician", "agent", "Điện"], ["resident", "requester", ""]]) {
+  for (const [key, role, team] of [["manager", "manager", ""], ["agent", "agent", "Kỹ thuật"], ["electrician", "agent", "Điện"], ["cleaner", "agent", "Buồng phòng"], ["cleaner2", "agent", "Buồng phòng"], ["resident", "requester", ""]]) {
     people[key] = await models.User.create({ organizationId: org._id, email: `${key}@manhinh.test`, name: key, role, team, passwordHash: "x".repeat(60), active: true });
   }
   await models.ServiceDefinition.create({ organizationId: org._id, key: "water", name: "Cấp thoát nước", category: "water", team: "Kỹ thuật", slaHours: 24, active: true });
@@ -151,4 +151,55 @@ it("keeps suggestions shown while typing out of the resident's activity log", as
   const record = await makeCase();
   expect((await call("manager", "POST", "/recommendations", { caseId: String(record._id) })).status).toBe(200);
   expect(await logged()).toBe(1);
+});
+
+it("lets staff follow a case they reported to another department without handling it", async () => {
+  await models.CaseRecord.deleteMany({ organizationId: org._id });
+  const upload = (who: string, id: string, headers: Record<string, string> = {}) => fetch(`${base}/api/cases/${id}/attachments`, { method: "POST",
+    headers: { Authorization: `Bearer ${bearer(people[who])}`, "Content-Type": "application/octet-stream", "X-Filename": "anh.pdf", ...headers }, body: new Uint8Array(Buffer.from("%PDF-1.4 anh")) });
+  const created = await call("cleaner", "POST", "/cases", { ...place, title: "Vòi bếp rò nước", description: "Lúc dọn phòng thấy vòi bếp rò nước liên tục", serviceKey: "water" });
+  expect([created.status, created.body.case.team]).toEqual([201, "Kỹ thuật"]);
+  const id = created.body.case._id as string;
+  await models.CaseRecord.updateOne({ _id: id }, { $set: { status: "waiting", assigneeId: people.agent._id, assigneeName: "agent", "ai.reviewStatus": "confirmed", "ai.riskScore": 0.8, "ai.suggestedResponse": "nội bộ",
+    comments: [{ authorId: people.agent._id, authorName: "agent", body: "Ghi chú riêng của kỹ thuật", internal: true }, { authorId: people.agent._id, authorName: "agent", body: "Nhờ bạn chụp giúp chỗ rò", internal: false }] } });
+
+  const seen = await call("cleaner", "GET", `/cases/${id}`);
+  expect(seen.status).toBe(200);
+  expect(seen.body.case.comments.map((comment: any) => comment.body)).toEqual(["Nhờ bạn chụp giúp chỗ rò"]);
+  expect(seen.body.case.events.some((event: any) => event.internal)).toBe(false);
+  expect([seen.body.case.ai.riskScore, seen.body.case.ai.suggestedResponse]).toEqual([undefined, ""]);
+  for (const path of ["/cases", "/cases?status=open", "/cases?search=v%C3%B2i%20b%E1%BA%BFp", "/cases?mine=true", "/cases?propertyCode=TOWER-A&unitCode=A301&status=open"]) {
+    const list = (await call("cleaner", "GET", path)).body;
+    expect([path, list.total, list.cases[0].ai.riskScore]).toEqual([path, 1, undefined]);
+  }
+  for (const queue of ["team", "unassigned", "assigned", "overdue", "at_risk"]) expect((await call("cleaner", "GET", `/cases?queue=${queue}`)).body.total).toBe(0);
+  const overview = (await call("cleaner", "GET", "/dashboard")).body;
+  expect([overview.metrics.open, overview.metrics.atRisk, overview.recentCases.length]).toEqual([1, 0, 0]);
+  expect((await call("cleaner", "GET", "/rental/units")).body.units[0]).toMatchObject({ openCases: 1, visibleCases: 1 });
+
+  expect((await call("cleaner", "PATCH", `/cases/${id}`, { status: "in_progress" })).status).toBe(404);
+  expect((await call("cleaner", "GET", `/cases/${id}/assignment-options`)).status).toBe(404);
+  expect((await call("cleaner", "POST", `/cases/${id}/comments`, { body: "Ghi chú riêng", internal: true })).status).toBe(403);
+  const replied = await call("cleaner", "POST", `/cases/${id}/comments`, { body: "Rò ở chân vòi, đã đặt chậu hứng" });
+  expect([replied.status, replied.body.case.status]).toEqual([201, "in_progress"]);
+  expect(replied.body.case.comments).toHaveLength(2);
+
+  expect((await upload("cleaner", id, { "X-Internal": "true" })).status).toBe(403);
+  const own = await upload("cleaner", id);
+  const ownFile = (await own.json()).attachment;
+  expect([own.status, ownFile.internal]).toEqual([201, false]);
+  const hidden = (await (await upload("agent", id, { "X-Filename": "noi-bo.pdf" })).json()).attachment;
+  expect(hidden.internal).toBe(true);
+  expect((await call("cleaner", "GET", `/cases/${id}/attachments`)).body.attachments.map((file: any) => file._id)).toEqual([ownFile._id]);
+  const download = (who: string, file: string) => fetch(`${base}/api/attachments/${file}/download`, { headers: { Authorization: `Bearer ${bearer(people[who])}` } }).then(response => response.status);
+  expect([await download("cleaner", ownFile._id), await download("cleaner", hidden._id), await download("agent", hidden._id)]).toEqual([200, 404, 200]);
+
+  for (const who of ["cleaner2", "electrician"]) {
+    expect((await call(who, "GET", `/cases/${id}`)).status).toBe(404);
+    expect((await call(who, "POST", `/cases/${id}/comments`, { body: "Không liên quan" })).status).toBe(404);
+    expect((await call(who, "GET", `/cases/${id}/attachments`)).status).toBe(404);
+    expect((await upload(who, id)).status).toBe(404);
+    expect(await download(who, ownFile._id)).toBe(404);
+    expect((await call(who, "GET", "/cases")).body.total).toBe(0);
+  }
 });

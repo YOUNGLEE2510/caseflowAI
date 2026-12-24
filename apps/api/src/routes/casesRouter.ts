@@ -32,7 +32,7 @@ import { auditFromReq, logAudit, notify, notifyMany } from "../services/helpers.
 import { canUseAiRouting } from "../services/routing.js";
 import { assistIntake } from "../services/intakeAssistant.js";
 import { intakeOptions } from "../services/intakeOptions.js";
-import { caseScope, pageNumber, presentCase, validateStatusTransition } from "../services/casePolicy.js";
+import { caseReadScope, caseScope, caseViewer, pageNumber, presentCase, validateStatusTransition } from "../services/casePolicy.js";
 import { organizationCalendar } from "../services/workingHours.js";
 import { caseDueAt } from "../services/caseDeadline.js";
 import { caseText, searchTerms } from "../services/caseSearch.js";
@@ -92,7 +92,7 @@ casesRouter.get("/cases/requester-options", requireRoles("agent", "manager", "or
 
 
 casesRouter.get("/cases/counts", async (req, res) => {
-  const scope = caseScope(req.auth!);
+  const scope = caseReadScope(req.auth!);
   const result = await CaseRecord.aggregate([
     { $match: scope },
     { $group: { _id: "$status", count: { $sum: 1 } } }
@@ -107,7 +107,8 @@ casesRouter.get("/cases/counts", async (req, res) => {
 
 
 casesRouter.get("/cases", async (req, res) => {
-  const filter: any = caseScope(req.auth!);
+  const queue = z.enum(["all", "team", "unassigned", "assigned", "overdue", "due_soon", "at_risk"]).parse(req.query.queue || "all");
+  const filter: any = queue === "all" ? caseReadScope(req.auth!) : caseScope(req.auth!);
   if (req.auth!.role === "requester" || req.query.mine === "true") {
     filter.requesterId = req.auth!.id;
   }
@@ -126,7 +127,6 @@ casesRouter.get("/cases", async (req, res) => {
   }
   if (typeof req.query.priority === "string" && req.query.priority !== "all") filter.priority = z.enum(["low", "normal", "high", "urgent"]).parse(req.query.priority);
   if (typeof req.query.serviceKey === "string" && req.query.serviceKey !== "all") filter.serviceKey = req.query.serviceKey.slice(0, 50);
-  const queue = z.enum(["all", "team", "unassigned", "assigned", "overdue", "due_soon", "at_risk"]).parse(req.query.queue || "all");
   if (queue !== "all") {
     if (req.auth!.role === "requester") throw new HttpError(403, "Hàng đợi vận hành chỉ dành cho nhân viên.");
     const conditions: any[] = [{ status: { $nin: ["resolved", "closed"] } }];
@@ -161,7 +161,7 @@ casesRouter.get("/cases", async (req, res) => {
   const statusCounts = req.query.includeCounts === "true" ? Object.fromEntries(await Promise.all(CASE_STATUSES.map(async status => [status,
     await CaseRecord.countDocuments({ $and: [filter, { status }] })]))) : undefined;
 
-  res.json({ cases: cases.map((item) => presentCase(item, req.auth!)), total, page, limit, totalPages, statusCounts });
+  res.json({ cases: cases.map((item) => presentCase(item, caseViewer(req.auth!, item as { team?: string }))), total, page, limit, totalPages, statusCounts });
 });
 
 
@@ -234,12 +234,12 @@ casesRouter.post("/cases", (_req, _res, next) => withAiBudget(config.CASE_TRIAGE
   };
   const replay = async () => {
     if (!idempotencyKeyHash) return false;
-    const existing = await CaseRecord.findOne(replayFilter).lean<{ _id: mongoose.Types.ObjectId; requestFingerprint?: string }>();
+    const existing = await CaseRecord.findOne(replayFilter).lean<{ _id: mongoose.Types.ObjectId; requestFingerprint?: string; team?: string }>();
     if (!existing) return false;
     if (existing.requestFingerprint !== requestFingerprint) throw new HttpError(409, "Khóa gửi yêu cầu đã được dùng cho nội dung khác.");
-    const visible = await CaseRecord.exists({ _id: existing._id, ...caseScope(req.auth!) });
+    const visible = await CaseRecord.exists({ _id: existing._id, ...caseReadScope(req.auth!) });
     if (!visible) throw new HttpError(403, "Bạn không còn quyền truy cập hồ sơ này.");
-    res.set("Idempotency-Replayed", "true").status(200).json({ case: presentCase(existing, req.auth!), similar: [] });
+    res.set("Idempotency-Replayed", "true").status(200).json({ case: presentCase(existing, caseViewer(req.auth!, existing)), similar: [] });
     return true;
   };
   if (await replay()) return;
@@ -417,12 +417,12 @@ casesRouter.post("/cases", (_req, _res, next) => withAiBudget(config.CASE_TRIAGE
   lap("push_urgent");
   const serverTiming = formatServerTiming(req.stageTimings);
   if (serverTiming) res.set("Server-Timing", serverTiming);
-  res.status(201).json({ case: presentCase(record, req.auth!), similar: isAiHidden(req.auth) ? [] : similar });
+  res.status(201).json({ case: presentCase(record, caseViewer(req.auth!, record)), similar: isAiHidden(req.auth) ? [] : similar });
 });
 
 
 casesRouter.get("/cases/:id", validateObjectId("id"), async (req, res) => {
-  const filter: any = { _id: req.params.id, ...caseScope(req.auth!) };
+  const filter: any = { _id: req.params.id, ...caseReadScope(req.auth!) };
   const record = await CaseRecord.findOne(filter).lean<any>();
   if (!record) throw new HttpError(404, "Không tìm thấy hồ sơ.");
   await recordStudyOpen(req.auth!, String(record._id));
@@ -430,7 +430,7 @@ casesRouter.get("/cases/:id", validateObjectId("id"), async (req, res) => {
     .select("code title status mergedAt").sort({ mergedAt: -1 }).limit(100).lean();
   const requester = req.auth!.role === "requester" ? null : await User.findOne({ _id: record.requesterId, organizationId: req.auth!.organizationId, role: "requester" })
     .select("phone").lean<{ phone?: string }>();
-  res.json({ case: presentCase({ ...record, mergedCases }, req.auth!), requesterPhone: requester?.phone || "" });
+  res.json({ case: presentCase({ ...record, mergedCases }, caseViewer(req.auth!, record)), requesterPhone: requester?.phone || "" });
 });
 
 

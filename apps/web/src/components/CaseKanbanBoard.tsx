@@ -76,7 +76,7 @@ export function CaseKanbanBoard({ cases, counts, onChanged }: { cases: CaseRecor
                       <span><CalendarClock size={13} /> {timing(item)}</span>
                     </footer>
                     <div className="case-board-actions">
-                      {user?.role === "agent" && !item.assigneeId && item.ai?.reviewStatus !== "pending" && !["closed", "resolved"].includes(item.status) ? <button type="button" className="text-link" disabled={busy} onClick={() => void patch(item, { assigneeId: user.id }, text("đã nhận hồ sơ", "taken"))}>{text("Nhận hồ sơ", "Take case")}</button> : null}
+                      {user?.role === "agent" && item.team === user.team && !item.assigneeId && item.ai?.reviewStatus !== "pending" && !["closed", "resolved"].includes(item.status) ? <button type="button" className="text-link" disabled={busy} onClick={() => void patch(item, { assigneeId: user.id }, text("đã nhận hồ sơ", "taken"))}>{text("Nhận hồ sơ", "Take case")}</button> : null}
                       {(() => { const move = quickMove(item); return move ? <button type="button" className="text-link" disabled={busy} onClick={() => void patch(item, { status: move.status }, move.label)}>{move.label} →</button> : null; })()}
                     </div>
                   </article>

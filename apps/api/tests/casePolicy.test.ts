@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { caseScope, pageNumber, presentCase, validateStatusTransition } from "../src/services/casePolicy.js";
+import { caseReadScope, caseScope, caseViewer, pageNumber, presentCase, validateStatusTransition } from "../src/services/casePolicy.js";
 
 describe("case policy", () => {
   it("rejects skipping triage", () => {
@@ -28,6 +28,20 @@ describe("case policy", () => {
   it("scopes agents to their assigned team", () => {
     const scope = caseScope({ id: "111111111111111111111111", organizationId: "222222222222222222222222", role: "agent", team: "IT" } as Parameters<typeof caseScope>[0]);
     expect(scope.team).toBe("IT");
+  });
+  it("lets agents read the cases they reported, without the rights of the team that handles them", () => {
+    const agent = { id: "111111111111111111111111", organizationId: "222222222222222222222222", role: "agent", team: "IT" } as Parameters<typeof caseScope>[0];
+    const scope = caseReadScope(agent) as any;
+    expect(String(scope.organizationId)).toBe("222222222222222222222222");
+    expect(scope.$or[0]).toEqual({ team: "IT" });
+    expect(String(scope.$or[1].requesterId)).toBe("111111111111111111111111");
+    expect(caseViewer(agent, { team: "Điện" }).role).toBe("requester");
+    expect(caseViewer(agent, { team: "IT" })).toBe(agent);
+    for (const role of ["requester", "manager"] as const) {
+      const person = { ...agent, role };
+      expect(caseReadScope(person)).toEqual(caseScope(person));
+      expect(caseViewer(person, { team: "Điện" })).toBe(person);
+    }
   });
   it("redacts internal content without mutating the record", () => {
     const record = { comments: [{ internal: true }, { internal: false }], events: [{ internal: true }], ai: { similarCaseIds: ["private"], suggestedResponse: "private" } };

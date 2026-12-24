@@ -21,6 +21,18 @@ export function caseScope(auth: AuthUser): Record<string, unknown> {
   };
 }
 
+export function caseReadScope(auth: AuthUser): Record<string, unknown> {
+  if (auth.role !== "agent") return caseScope(auth);
+  return {
+    organizationId: new mongoose.Types.ObjectId(auth.organizationId),
+    $or: [{ team: auth.team }, { requesterId: new mongoose.Types.ObjectId(auth.id) }]
+  };
+}
+
+export function caseViewer(auth: AuthUser, record: { team?: string }): AuthUser {
+  return auth.role === "agent" && record.team !== auth.team ? { ...auth, role: "requester" } : auth;
+}
+
 export function presentCase(record: any, viewer: Pick<AuthUser, "role" | "aiHidden">) {
   const role = viewer.role;
   const value = typeof record.toObject === "function" ? record.toObject({ flattenMaps: true }) : { ...record };
