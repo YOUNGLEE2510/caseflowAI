@@ -183,6 +183,8 @@ export function ProfilePage() {
               <span>{text("Họ tên", "Full name")}</span>
               <input
                 value={editName}
+                pattern=".*\S.*"
+                title={text("Nhập nội dung, không chỉ dấu cách.", "Enter text, not only spaces.")}
                 onChange={(e) => setEditName(e.target.value)}
                 required
                 minLength={2}

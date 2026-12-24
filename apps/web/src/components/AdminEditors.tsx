@@ -106,7 +106,7 @@ export function ArticleEditor({ article, canPublish, onClose, onSaved }: EditorA
   }
   return <Modal title={article ? text("Sửa tài liệu", "Edit document") : text("Thêm tài liệu", "Add document")} onClose={onClose}>
     <form className="form-stack" onSubmit={submit}>
-      <label className="field"><span>{text("Tên tài liệu", "Document title")}</span><input required minLength={5} maxLength={200} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></label>
+      <label className="field"><span>{text("Tên tài liệu", "Document title")}</span><input required pattern=".*\S.*" title={text("Nhập nội dung, không chỉ dấu cách.", "Enter text, not only spaces.")} minLength={5} maxLength={200} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></label>
       <label className="field"><span>{text("Nội dung", "Content")}</span><textarea rows={10} required minLength={20} maxLength={50000} value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} /></label>
       <label className="field"><span>{text("Nhóm phân loại", "Category")}</span><select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>{Array.from(new Set([...categories, form.category])).map((category) => <option key={category} value={category}>{categoryLabels[category]?.[locale] || category}</option>)}</select></label>
       <label className="checkbox-field"><input type="checkbox" checked={form.audience === "all"} onChange={(e) => setForm({ ...form, audience: e.target.checked ? "all" : "staff" })} />{text("Người thuê được đọc (bỏ chọn nếu là quy trình nội bộ)", "Residents may read this (leave off for staff procedures)")}</label>

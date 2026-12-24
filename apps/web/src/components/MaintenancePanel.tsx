@@ -100,7 +100,7 @@ export function MaintenancePanel({ assets }: { assets: { code: string; name: str
       finally { setBusy(false); }
     }}>
       <div className="rental-form-body">
-        <label className="field"><span>{text("Nội dung sửa chữa", "Repair task")}</span><input name="title" required minLength={3} maxLength={160} /></label>
+        <label className="field"><span>{text("Nội dung sửa chữa", "Repair task")}</span><input name="title" required pattern=".*\S.*" title={text("Nhập nội dung, không chỉ dấu cách.", "Enter text, not only spaces.")} minLength={3} maxLength={160} /></label>
         <label className="field"><span>{text("Mã hồ sơ liên quan (nếu có)", "Related request code (optional)")}</span><input name="caseCode" maxLength={64} /></label>
         <label className="field"><span>{text("Thiết bị", "Asset")}</span><select required name="assetCode"><option value="">{text("Chọn thiết bị", "Select asset")}</option>
           {assets.map(asset => <option key={asset.code} value={asset.code}>{asset.code} · {asset.name}</option>)}</select></label>

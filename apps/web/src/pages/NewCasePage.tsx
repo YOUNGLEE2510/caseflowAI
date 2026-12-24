@@ -139,7 +139,7 @@ export function NewCasePage() {
     if (submitting) return;
     const enteredTitle = title.trim();
     const submittedTitle = enteredTitle || defaultCaseTitle(description, text("Yêu cầu hỗ trợ mới", "New support request"));
-    if (!await confirm({ title: text("Gửi yêu cầu?", "Submit request?"), message: <><p>{submittedTitle}</p>
+    if (!await confirm({ title: text("Gửi yêu cầu?", "Submit request?"), message: <><p>{text("Tiêu đề", "Title")}: <strong>{submittedTitle}</strong></p>
       {enteredTitle ? null : <p>{text("Bạn chưa nhập tiêu đề nên hệ thống tự đặt theo mô tả.", "No title was entered, so this one is taken from the details.")}</p>}<p>{selectedService?.name || text("Tiếp nhận chung", "General intake")} · {files.length} {text("tệp đính kèm", "attachments")}</p></> })) return;
     setSubmitting(true);
     setError("");

@@ -426,7 +426,7 @@ export function AppShell() {
             <input
               value={globalSearch}
               onChange={(event) => setGlobalSearch(event.target.value)}
-              placeholder={text("Tìm hồ sơ...", "Search cases...")}
+              placeholder={text("Tìm hồ sơ, nhấn Enter", "Find cases, press Enter")}
               aria-label={text("Tìm hồ sơ", "Search cases")}
             />
             <button type="button" className="global-search-shortcut" onClick={() => setPaletteOpen(true)} title={text("Đi nhanh tới trang hoặc hồ sơ", "Jump to a page or case")} aria-label={text("Ctrl K — Mở bảng đi nhanh", "Ctrl K — Open quick jump")}>
